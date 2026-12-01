@@ -28,7 +28,7 @@
 4. **Storage:** Build → Storage → Get started. בלשונית Rules הדבק את `storage.rules` ולחץ Publish. (בפרויקטים חדשים Storage דורש תוכנית Blaze; בלי זה הכול עובד חוץ מהעלאת תמונות.)
 5. **GitHub Pages:** Settings → Pages → Source: **GitHub Actions**. כל push ל-`main` בונה ומפרסם אוטומטית.
 
-הכתובת: https://dvircederboim.github.io/protrack/
+הכתובת: https://dvircederboim.github.io/Protrack/
 
 ## פיתוח מקומי
 
