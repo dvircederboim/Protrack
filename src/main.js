@@ -168,7 +168,7 @@ me(){return`<h1>אני</h1>
  <p class="s12 m30 mt24 mb12">זמן מנוחה</p>${chipsRest()}
  <p class="note mt12">טיימר המנוחה מתחיל מהזמן שבחרת כאן, ואפשר להאריך אותו ב-30 שניות בכל פעם.</p>
  ${installHint()}
- <div class="mt32 stack">${store.cloud?"":`<button class="btn2" data-act="demo">טען נתוני דוגמה לבדיקה</button>`}<button class="btn2 danger" data-act="confirm" data-arg="wipe">מחק את כל הנתונים</button></div>
+ <div class="mt32 stack"><button class="btn2 danger" data-act="confirm" data-arg="wipe">מחק את כל הנתונים</button></div>
  <p class="note mt24" style="text-align:center">ProTrack · גרסה ${APP_VERSION}</p>`},
 login(){return`<div style="min-height:80vh;display:flex;flex-direction:column;justify-content:center">
  <div class="logo">${ic("dumb")}</div><h1 style="text-align:center;font-size:30px;margin-top:16px">ProTrack</h1><p class="s14 m40 mt4" style="text-align:center">יומן האימונים שלך</p>
@@ -285,12 +285,7 @@ const A={
   const bw=g("cBw").checked,repsLabel=g("cReps").value.trim()||"10",reps=parseInt(repsLabel)||10,sets=Math.min(10,Math.max(1,parseInt(g("cSets").value)||3));
   S.custom=S.custom||[];S.custom.push({name,muscles:g("cMus").value.trim()||"כללי",sets,reps,repsLabel,weight:bw?"bw":(parseFloat(g("cW").value)||0),rest:null,restLabel:"—",guide:url,custom:true});
   store.meta();modal={...modal,t:"picker"};A.pick(name)},
- demo(){if(store.cloud)return;const D=864e5,now=Date.now();S.workouts=[];S.runs=[];S.weights=[];
-  for(let i=9;i>=1;i--){const k=CYCLE[(9-i)%3],p=PROGRAM[k],bump=Math.floor((9-i)/3)*2;
-   if(i%2){S.workouts.unshift({id:uid(),date:new Date(now-i*D).toISOString(),program_key:k,program_name:p.name,duration_minutes:45+i,rpe:3+(i%3),exercises:p.exercises.map(e=>({name:e.name,muscles:e.muscles,sets:[...Array(e.sets)].map(()=>({weight:e.weight==="bw"?0:e.weight+bump,reps:e.reps+(e.weight==="bw"?bump/2:0),bodyweight:e.weight==="bw"}))}))})}
-   else S.runs.unshift({id:uid(),date:new Date(now-i*D).toISOString(),run_type:"easy",km:5,minutes:28,pace_seconds:336});
-   S.weights.unshift({id:uid(),date:new Date(now-i*D).toISOString(),kg:+(82-(9-i)*0.2).toFixed(1)})}
-  S.settings.cycle_index=0;store.meta();render();toast("נטענו נתוני דוגמה")}
+
 };
 const IN={
  w(v){sess.sets.find(s=>!s.done).weight=v},r(v){sess.sets.find(s=>!s.done).reps=v},
