@@ -1,0 +1,350 @@
+import "./style.css";
+import * as store from "./store.js";
+import { empty } from "./store.js";
+
+const APP_VERSION = "1.0.0";
+let user = null;
+
+const PROGRAM={
+ a:{key:"a",letter:"א",name:"גב, כתפיים, טרייספס",exercises:[
+  {name:"עליות מתח",sets:3,reps:8,repsLabel:"8-10",weight:"bw",muscles:"גב",rest:120,restLabel:"2 דק׳",guide:"https://www.youtube.com/watch?v=yq5sKhDyFfA"},
+  {name:"חתירה במשקולת יד בצד אחד",sets:3,reps:10,repsLabel:"10-12 לכל צד",weight:16,muscles:"גב",rest:90,restLabel:"90 שנ׳",guide:"https://www.youtube.com/watch?v=qlw3eT8wWME"},
+  {name:"לחיצת כתפיים בישיבה עם משקולות יד",sets:3,reps:10,repsLabel:"10-12",weight:12,muscles:"כתפיים",rest:120,restLabel:"2 דק׳",guide:"https://www.youtube.com/watch?v=3Kj1i4tMxm4"},
+  {name:"הרמה צידית במשקולות יד",sets:2,reps:12,repsLabel:"12-15",weight:6,muscles:"כתפיים",rest:60,restLabel:"60 שנ׳",guide:"https://www.youtube.com/watch?v=9XCmBpmDG7g"},
+  {name:"מקבילים (דיפס)",sets:2,reps:12,repsLabel:"12-15",weight:"bw",muscles:"טרייספס",rest:90,restLabel:"90 שנ׳",guide:"https://www.youtube.com/watch?v=i1S0n--wHJo"},
+  {name:"הארכת טרייספס מעל הראש במשקולת",sets:2,reps:10,repsLabel:"10-12",weight:10,muscles:"טרייספס",rest:60,restLabel:"60 שנ׳",guide:"https://www.youtube.com/watch?v=R_C3K-AeUQg"}]},
+ b:{key:"b",letter:"ג",name:"חזה, ביספס, אמות",exercises:[
+  {name:"לחיצת חזה בשכיבה עם מוט",sets:3,reps:6,repsLabel:"6-8",weight:40,muscles:"חזה",rest:150,restLabel:"2-3 דק׳",guide:"https://www.youtube.com/watch?v=_H12oKb095E"},
+  {name:"לחיצת חזה בשיפוע במשקולות יד",sets:3,reps:8,repsLabel:"8-10",weight:16,muscles:"חזה",rest:120,restLabel:"2 דק׳",guide:"https://www.youtube.com/watch?v=0F4Cea8OTpA"},
+  {name:"כפיפת מרפקים במשקולות יד",sets:3,reps:10,repsLabel:"10-12",weight:12,muscles:"ביספס",rest:90,restLabel:"90 שנ׳",guide:"https://www.youtube.com/watch?v=QHQ8Zn-cqe4"},
+  {name:"כפיפת פטיש במשקולות יד",sets:2,reps:10,repsLabel:"10-12",weight:12,muscles:"ביספס",rest:60,restLabel:"60 שנ׳",guide:"https://www.youtube.com/watch?v=akF1REQ8RD0"},
+  {name:"כפיפת מפרקים במשקולות יד",sets:2,reps:12,repsLabel:"12-15",weight:8,muscles:"אמות",rest:60,restLabel:"60 שנ׳",guide:"https://www.youtube.com/watch?v=Ws6HyaJsE94"},
+  {name:"הליכת איכרים עם משקולות יד",sets:2,reps:30,repsLabel:"30-40 מטר",weight:16,muscles:"אמות",rest:60,restLabel:"60 שנ׳",guide:"https://www.youtube.com/watch?v=cj1FllWnz_s"}]},
+ c:{key:"c",letter:"ה",name:"גב וחזה",exercises:[
+  {name:"חתירה עם תמיכה בחזה",sets:3,reps:6,repsLabel:"6-8",weight:30,muscles:"גב",rest:120,restLabel:"2 דק׳",guide:"https://www.youtube.com/watch?v=J3DhFFdDUm4"},
+  {name:"פולאובר במשקולת יד על ספסל",sets:3,reps:10,repsLabel:"10-12",weight:12,muscles:"גב",rest:90,restLabel:"90 שנ׳",guide:"https://www.youtube.com/watch?v=snm4csCL3NY"},
+  {name:"לחיצת חזה בשכיבה עם מוט",sets:3,reps:6,repsLabel:"6-8",weight:40,muscles:"חזה",rest:150,restLabel:"2-3 דק׳",guide:"https://www.youtube.com/watch?v=_H12oKb095E"},
+  {name:"פרפר בשכיבה במשקולות יד",sets:3,reps:10,repsLabel:"10-12",weight:12,muscles:"חזה",rest:90,restLabel:"90 שנ׳",guide:"https://www.youtube.com/watch?v=AVJUvoqRJsE"}]}
+};
+const CYCLE=["a","b","c"];
+const RUN_TYPES=[["easy","קלה"],["intervals","אינטרוולים"],["sprints","ספרינטים"],["long","ארוכה"],["tempo","טמפו"],["recovery","התאוששות"]];
+const DIST=["easy","long","tempo","recovery"];
+const REST_OPTIONS=[60,90,120,180];
+const BASE=(()=>{const seen=new Set(),o=[];Object.values(PROGRAM).forEach(p=>p.exercises.forEach(e=>{if(!seen.has(e.name)){seen.add(e.name);o.push(e)}}));return o})();
+const allEx=()=>[...BASE,...(S.custom||[])];
+const byName=n=>allEx().find(e=>e.name===n);
+let S=empty();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"";
+
+/* program + session helpers (same logic as the Base44 app) */
+function prog(k){const p=PROGRAM[k]||PROGRAM.a;const ov=S.overrides[p.key]||{};
+ return{...p,exercises:p.exercises.map((e,i)=>ov[i]&&byName(ov[i])?{...byName(ov[i]),orig:e.name}:e)}}
+const totalSets=p=>p.exercises.reduce((s,e)=>s+e.sets,0);
+const guideFor=n=>S.guides[n]||byName(n)?.guide||"";
+const lastWorkoutFor=k=>S.workouts.find(w=>w.program_key===k)||null;
+function lastSetMap(w){const m={};(w?.exercises||[]).forEach(e=>{if(e.sets?.length)m[e.name]=e.sets[e.sets.length-1]});return m}
+function lastText(w,n){const s=lastSetMap(w)[n];if(!s)return"אין נתונים מהפעם הקודמת";return`בפעם הקודמת: ${s.bodyweight||!s.weight?"משקל גוף":s.weight+" ק״ג"} × ${s.reps}`}
+function best(n,bw){let weight=0,reps=0;S.workouts.forEach(w=>(w.exercises||[]).forEach(e=>{if(e.name!==n)return;(e.sets||[]).forEach(s=>{if(!bw&&+s.weight>weight)weight=+s.weight;if(bw&&+s.reps>reps)reps=+s.reps})}));return{weight,reps}}
+function bestText(n,bw){const b=best(n,bw);return bw?(b.reps?`שיא: ${b.reps} חזרות`:""):(b.weight?`שיא: ${b.weight} ק״ג`:"")}
+function setsFor(ex,idx,prev){const bw=ex.weight==="bw",p=prev[ex.name],o=[];
+ for(let i=0;i<ex.sets;i++)o.push({exerciseIndex:idx,exerciseName:ex.name,muscles:ex.muscles,setNumber:i+1,setsCount:ex.sets,bodyweight:bw,weight:bw?0:(p?.weight??ex.weight),reps:p?.reps??ex.reps,repsLabel:ex.repsLabel,rest:ex.rest,done:false});return o}
+function buildSets(p,last){const prev=lastSetMap(last);return p.exercises.flatMap((e,i)=>setsFor(e,i,prev))}
+function group(done){const g=new Map();done.forEach(s=>{if(!g.has(s.exerciseIndex))g.set(s.exerciseIndex,{name:s.exerciseName,muscles:s.muscles,sets:[]});g.get(s.exerciseIndex).sets.push({weight:+s.weight||0,reps:+s.reps||0,bodyweight:!!s.bodyweight})});return[...g.values()]}
+
+/* dates */
+const dayKey=v=>{const d=new Date(v);d.setHours(0,0,0,0);return d.getTime()};
+const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay());return d};
+const hebDate=v=>new Date(v).toLocaleDateString("he-IL",{day:"numeric",month:"numeric",year:"2-digit"});
+const shortDate=v=>new Date(v).toLocaleDateString("he-IL",{day:"2-digit",month:"2-digit"});
+function weekly(){const f=weekStart().getTime();return S.workouts.filter(w=>dayKey(w.date)>=f).length+S.runs.filter(r=>dayKey(r.date)>=f).length}
+function streak(){const days=new Set([...S.workouts,...S.runs].map(x=>dayKey(x.date)));if(!days.size)return 0;const t=dayKey(new Date()),D=864e5;let c=days.has(t)?t:days.has(t-D)?t-D:null;if(c===null)return 0;let n=0;while(days.has(c)){n++;c-=D}return n}
+
+/* run math */
+function parsePace(v){const r=String(v||"").trim();if(!r)return 0;const p=r.split(/[:.]/);if(p.length===1){const m=parseFloat(p[0]);return isFinite(m)?Math.round(m*60):0}return(parseInt(p[0])||0)*60+(parseInt(p[1].padEnd(2,"0").slice(0,2))||0)}
+function fmtPace(s){const t=Math.round(s);return`${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`}
+const rnd=(v,d=1)=>String(Math.round(v*10**d)/10**d);
+const runLabel=k=>(RUN_TYPES.find(t=>t[0]===k)||[,"ריצה"])[1];
+
+/* icons */
+const IC={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ dumb:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+ trend:'<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ act:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+ left:'<path d="m15 18-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>',
+ swap:'<path d="M7 4 3 8l4 4"/><path d="M3 8h13a5 5 0 0 1 0 10h-1"/>',
+ play:'<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/>',
+ trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'};
+const ic=(n,c="i")=>`<svg class="${c}" viewBox="0 0 24 24">${IC[n]}</svg>`;
+
+/* state */
+let view="home",arg=null,sess=null,modal=null,runType="easy",restTimer=null;
+const NONAV=new Set(["session","login"]);
+const app=document.getElementById("app"),mroot=document.getElementById("modal");
+
+function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2200)}
+function celebrate(text){const e=document.getElementById("pr");let bits="";const cols=["#E11D2E","#FFD166","#3B82F6","#fff"];
+ for(let i=0;i<28;i++){const a=Math.random()*Math.PI*2,d=120+Math.random()*180;bits+=`<s style="background:${cols[i%4]};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;--r:${Math.random()*720}deg"></s>`}
+ e.innerHTML=bits+`<div class="box"><div class="tro"><svg viewBox="0 0 24 24">${IC.trophy}</svg></div><h2>שיא אישי חדש!</h2><p>${esc(text)}</p></div>`;
+ e.classList.add("on");try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(x){}
+ clearTimeout(celebrate.t);celebrate.t=setTimeout(()=>e.classList.remove("on"),2300)}
+const tile=(v,l)=>`<div class="tile"><b>${v}</b><span>${l}</span></div>`;
+const back=to=>`<button class="back" data-act="go" data-arg="${to}">${ic("right")} חזור</button>`;
+const chipsRest=()=>`<div class="chips">${REST_OPTIONS.map(s=>`<button class="chip${S.settings.rest_seconds===s?" on":""}" data-act="rest" data-arg="${s}">${s} שנ׳</button>`).join("")}</div>`;
+const guideBtn=n=>{const u=safeUrl(guideFor(n));return u?`<a class="mini" href="${esc(u)}" target="_blank" rel="noopener">${ic("play")} הדרכה</a>`:`<button class="mini" data-act="guideEdit" data-arg="${esc(n)}">+ הדרכה</button>`};
+
+const V={
+home(){const p=prog(CYCLE[S.settings.cycle_index%3]);
+ return`<p class="s13 m40">${new Date().toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"})}</p>
+ <h1>מה בתוכנית היום?</h1>
+ <div class="card p20 mt24"><div class="row"><span class="pill">האימון הבא</span><span class="s13 m40">אימון ${p.letter}</span></div>
+ <h2 class="mt16">${p.name}</h2><p class="s13 m40 mt4">${p.exercises.length} תרגילים · ${totalSets(p)} סטים</p>
+ <button class="btn mt20" data-act="start" data-arg="${p.key}">התחל אימון</button></div>
+ <div class="grid2 mt12">${tile(`<bdi>${weekly()}/5</bdi>`,"אימונים השבוע")}${tile(streak()+" ימים","ברצף")}</div>
+ <p class="s12 m30 mt24 mb12">עוד היום</p>
+ <button class="card listrow" data-act="go" data-arg="run"><span class="ico red">${ic("act")}</span><span style="flex:1"><span class="s15" style="display:block">ריצה</span><span class="s12 m40">בחירת סוג אימון</span></span><span class="m30">${ic("left")}</span></button>`},
+workouts(){return`<h1>האימונים שלי</h1><p class="s13 m40 mt4">סבב של שלושה אימונים: ${CYCLE.map(k=>PROGRAM[k].letter+"׳").join(" ")}</p>
+ <div class="stack mt24">${CYCLE.map(k=>{const p=prog(k);return`<button class="card p20" style="display:block;width:100%" data-act="go" data-arg="detail:${k}">
+ <div class="row"><span class="s12 red">אימון ${p.letter}</span><span class="s12 m40">${p.exercises.length} תרגילים</span></div>
+ <h2 class="mt8" style="font-size:20px">${p.name}</h2>
+ <div class="row mt16"><span class="s12 m40">${totalSets(p)} סטים</span><span class="tag" style="border:1px solid var(--line);color:#fff;padding:6px 16px">פתח</span></div></button>`}).join("")}</div>`},
+detail(){const p=prog(arg),prev=lastWorkoutFor(p.key);
+ return`${back("workouts")}<p class="s12 red">אימון ${p.letter}</p><h1>${p.name}</h1><p class="s13 m40 mt4">${p.exercises.length} תרגילים · ${totalSets(p)} סטים</p>
+ <p class="s12 m30 mt24 mb12">זמן מנוחה</p>${chipsRest()}
+ <div class="stack mt24">${p.exercises.map((e,i)=>{const bw=e.weight==="bw",bt=bestText(e.name,bw);return`<div class="card" style="padding:14px 16px">
+ <div class="row" style="align-items:flex-start"><div><p class="s15">${esc(e.name)}</p><p class="s12 red mt4">${esc(e.muscles)}</p></div><span class="tag" dir="ltr">${e.sets} × ${esc(e.repsLabel)}</span></div>
+ <div class="wrapr s11 m30 mt8"><span>${lastText(prev,e.name)}</span>${bt?`<span class="m55">${bt}</span>`:""}<span>מנוחה מומלצת: ${esc(e.restLabel)}</span></div>
+ ${e.orig?`<p class="s11 m40 mt8">הוחלף במקום: ${esc(e.orig)}</p>`:""}
+ <div class="wrapr mt8" style="gap:8px">${guideBtn(e.name)}<button class="mini w" data-act="swapDetail" data-arg="${i}">${ic("swap")} החלף תרגיל</button>${e.orig?`<button class="mini w" data-act="restore" data-arg="${i}">שחזר מקורי</button>`:""}</div></div>`}).join("")}</div>
+ <button class="btn mt24" data-act="start" data-arg="${p.key}">התחל אימון</button>`},
+session(){const sets=sess.sets,ci=sets.findIndex(s=>!s.done),cur=sets[ci],p=prog(sess.key);
+ if(!cur)return`<p class="s13 m40">שומר…</p>`;
+ const done=sets.filter(s=>s.done).length,next=sets[ci+1],prev=lastWorkoutFor(sess.key),bt=bestText(cur.exerciseName,cur.bodyweight);
+ const nl=!next?"סיום האימון":next.exerciseIndex===cur.exerciseIndex?`סט ${next.setNumber} מתוך ${next.setsCount}`:next.exerciseName;
+ return`${back("home")}<div class="row s12 m40"><span>אימון ${p.letter} · ${p.name}</span><span dir="ltr">${done}/${sets.length} סטים</span></div>
+ <div class="bar"><i style="width:${done/sets.length*100}%"></i></div>
+ <div class="mt32"><p class="s12 m30">סט <span dir="ltr">${cur.setNumber}/${cur.setsCount}</span></p>
+ <h1 style="font-size:28px">${esc(cur.exerciseName)}</h1><p class="s13 red mt4">${esc(cur.muscles)}</p>
+ <div class="wrapr mt8" style="gap:8px">${guideBtn(cur.exerciseName)}<button class="mini w" data-act="swapSess">${ic("swap")} החלף תרגיל</button></div>
+ <div class="wrapr s11 m40 mt8"><span>${lastText(prev,cur.exerciseName)}</span>${bt?`<span class="m55">· ${bt}</span>`:""}</div></div>
+ <div class="grid2 mt24"><label><span class="lb">משקל (ק״ג)</span>${cur.bodyweight?`<input class="field" style="font-size:16px" value="משקל גוף" readonly>`:`<input class="field" type="number" inputmode="decimal" dir="ltr" data-in="w" value="${esc(cur.weight)}">`}</label>
+ <label><span class="lb">חזרות</span><input class="field" type="number" inputmode="numeric" dir="ltr" data-in="r" value="${esc(cur.reps)}"></label></div>
+ <p class="s11 m30 mt12" style="text-align:center">יעד: ${esc(cur.repsLabel)} · מנוחה ${S.settings.rest_seconds} שנ׳</p>
+ <button class="btn mt24" data-act="doneSet">סיום סט</button><p class="s12 m40 mt16" style="text-align:center">הבא: ${esc(nl)}</p>
+ <div class="mt32"><button class="btn2" data-act="confirm" data-arg="early">סיום אימון מוקדם</button><button class="ghost mt8" data-act="confirm" data-arg="cancel">בטל</button></div>`},
+run(){const dist=DIST.includes(runType);
+ return`${back("home")}<h1>ריצה</h1><p class="s13 m40 mt4">בחר סוג אימון ומלא את הפרטים</p>
+ <div class="chips mt24">${RUN_TYPES.map(([k,l])=>`<button class="chip${runType===k?" on":""}" data-act="runType" data-arg="${k}">${l}</button>`).join("")}</div>
+ ${dist?`<div class="grid3 mt24"><label><span class="lb">ק״מ</span><input id="rkm" class="field" type="number" inputmode="decimal" dir="ltr" data-in="km"></label>
+ <label><span class="lb">זמן (דק׳)</span><input id="rmin" class="field" type="number" inputmode="decimal" dir="ltr" data-in="min"></label>
+ <label><span class="lb">קצב (דק׳:שנ׳)</span><input id="rpace" class="field" placeholder="5:30" dir="ltr" data-in="pace"></label></div>`
+ :`<div class="grid2 mt24"><label><span class="lb">זמן כולל (דק׳)</span><input id="rmin" class="field" type="number" inputmode="decimal" dir="ltr"></label>
+ <label><span class="lb">סבבים</span><input id="rrounds" class="field" type="number" inputmode="numeric" dir="ltr"></label></div>`}
+ <p id="rerr" class="s12 red mt16"></p><button class="btn mt16" data-act="saveRun">שמור ריצה</button>
+ <p class="s12 m30 mt32 mb12">שלוש הריצות האחרונות</p>
+ ${S.runs.length?`<div class="stack">${S.runs.slice(0,3).map(r=>`<div class="card row" style="padding:14px 16px"><div><p class="s14">${runLabel(r.run_type)}</p><p class="s11 m30 mt4">${hebDate(r.date)}</p></div>
+ <div class="s12 m55" dir="ltr">${[r.km?r.km+" ק״מ":"",r.pace_seconds?fmtPace(r.pace_seconds)+"/ק״מ":"",!r.km&&r.minutes?r.minutes+" דק׳":"",r.rounds?r.rounds+" סבבים":""].filter(Boolean).join(" · ")}</div></div>`).join("")}</div>`:`<p class="s13 m30">עוד לא נרשמו ריצות.</p>`}`},
+progress(){const ws=weekStart(),days=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(ws.getDate()+i);return d.getTime()});
+ const cnt=(arr,t)=>arr.filter(x=>{const v=new Date(x.date).getTime();return v>=t&&v<t+864e5}).length;
+ const data=days.map(t=>({w:cnt(S.workouts,t),r:cnt(S.runs,t)})),mx=Math.max(1,...data.map(d=>Math.max(d.w,d.r)));
+ return`<h1>התקדמות</h1>
+ <div class="grid3 mt20">${tile(S.workouts.length,"אימוני כוח")}${tile(S.runs.length,"ריצות")}${tile(S.weights[0]?`<bdi>${S.weights[0].kg}</bdi>`:"—","משקל אחרון")}</div>
+ <div class="card p16 mt24"><p class="s13 m55">משקל גוף לאורך זמן</p>${S.weights.length>=2?`<div class="fig"><svg id="wchart" direction="ltr" style="direction:ltr"></svg></div>`:`<p class="s12 m30 mt12">רשום לפחות שתי מדידות לתצוגת גרף.</p>`}</div>
+ <div class="card p16 mt24"><div class="row"><div><p class="s13 m55">סיכום שבועי</p><p class="s11 m30 mt4">${hebDate(days[0])} - ${hebDate(days[6])}</p></div><button class="mini w" data-act="report">ייצוא דוח</button></div>
+ <div class="week">${data.map(d=>`<div class="d"><i style="height:${d.w/mx*100}%;background:var(--red)"></i><i style="height:${d.r/mx*100}%;background:var(--blue)"></i></div>`).join("")}</div>
+ <div class="wl">${["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"].map(x=>`<span>${x}</span>`).join("")}</div>
+ <div class="lg"><span><i style="background:var(--red)"></i>כוח</span><span><i style="background:var(--blue)"></i>ריצות</span></div></div>
+ <div class="card p16 mt24"><div class="row"><p class="s13 m55">תמונות מעקב</p><label class="s12 red" style="cursor:pointer;min-height:32px;display:flex;align-items:center">+ הוסף תמונה<input type="file" accept="image/*" id="photoIn" hidden></label></div>
+ ${S.photos.length?`<div class="photos">${S.photos.map(p=>`<button data-act="photo" data-arg="${esc(p.id)}" aria-label="פתח תמונה"><img alt="" src="${esc(p.src)}"></button>`).join("")}</div>`:`<p class="s12 m30 mt12">העלה תמונה כדי לעקוב אחרי השינוי הוויזואלי לאורך זמן.</p>`}</div>
+ <div class="card p16 mt24"><p class="s13 m55">רישום משקל גוף</p><div class="mt12" style="display:flex;gap:10px"><input id="kgIn" class="field" type="number" inputmode="decimal" placeholder="ק״ג" dir="ltr"><button class="btn" style="width:110px;flex:none" data-act="saveKg">שמור</button></div>
+ ${S.weights.length?`<div class="stack mt16">${S.weights.slice(0,5).map(w=>`<div class="row s13"><span class="m40">${hebDate(w.date)}</span><span dir="ltr">${w.kg} ק״ג</span></div>`).join("")}</div>`:""}</div>
+ <p class="s12 m30 mt32 mb12">5 האימונים האחרונים</p>
+ ${S.workouts.length?`<div class="stack">${S.workouts.slice(0,5).map(w=>`<div class="card row" style="padding:14px 16px"><div><p class="s14">${esc(w.program_name)}</p><p class="s11 m30 mt4">${hebDate(w.date)}</p></div><div class="s12 m55" dir="ltr">${w.duration_minutes||0} דק׳${w.rpe?` <span class="m40">· RPE ${w.rpe}</span>`:""}</div></div>`).join("")}</div>`:`<p class="s13 m30">עוד לא הושלם אימון.</p>`}`},
+me(){return`<h1>אני</h1>
+ <div class="card p16 mt24">${store.cloud?`<p class="s12 m30">החשבון המחובר</p><p class="s15 mt4" dir="ltr" style="text-align:right;overflow-wrap:anywhere">${esc(user?.email||user?.displayName||"—")}</p><button class="mini mt12" data-act="logout">התנתקות</button>`
+  :`<p class="s12 m30">מצב מקומי</p><p class="s14 mt4">הנתונים נשמרים רק בדפדפן הזה. כשמחברים את Firebase נכנסים עם חשבון, והנתונים מסונכרנים בין המכשירים.</p>`}</div>
+ <p class="s12 m30 mt24 mb12">זמן מנוחה</p>${chipsRest()}
+ <p class="note mt12">טיימר המנוחה מתחיל מהזמן שבחרת כאן, ואפשר להאריך אותו ב-30 שניות בכל פעם.</p>
+ ${installHint()}
+ <div class="mt32 stack">${store.cloud?"":`<button class="btn2" data-act="demo">טען נתוני דוגמה לבדיקה</button>`}<button class="btn2 danger" data-act="confirm" data-arg="wipe">מחק את כל הנתונים</button></div>
+ <p class="note mt24" style="text-align:center">ProTrack · גרסה ${APP_VERSION}</p>`},
+login(){return`<div style="min-height:80vh;display:flex;flex-direction:column;justify-content:center">
+ <div class="logo">${ic("dumb")}</div><h1 style="text-align:center;font-size:30px;margin-top:16px">ProTrack</h1><p class="s14 m40 mt4" style="text-align:center">יומן האימונים שלך</p>
+ <button class="btn2 mt32" data-act="google"><svg viewBox="0 0 48 48" width="20" height="20" style="margin-inline-end:10px"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3A12 12 0 1 1 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7A20 20 0 1 0 44 24c0-1.2-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8A12 12 0 0 1 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7A20 20 0 0 0 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A12 12 0 0 1 12.7 28l-6.5 5A20 20 0 0 0 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.2-.1-2.3-.4-3.5z"/></svg>כניסה עם Google</button>
+ <div class="or"><span>או עם אימייל</span></div>
+ <div class="stack"><input id="lEmail" class="field sm" type="email" autocomplete="email" placeholder="אימייל" dir="ltr"><input id="lPw" class="field sm" type="password" autocomplete="current-password" placeholder="סיסמה (6 תווים לפחות)" dir="ltr"></div>
+ <p id="lErr" class="s12 red mt12" style="min-height:18px"></p>
+ <div class="grid2 mt8"><button class="btn" data-act="emailIn">כניסה</button><button class="btn2" data-act="emailUp">הרשמה</button></div>
+ <button class="ghost mt8" data-act="forgot">שכחתי סיסמה</button></div>`}
+};
+
+function nav(){const t=[["home","בית","home"],["workouts","אימונים","dumb"],["progress","התקדמות","trend"],["me","אני","user"]];
+ const act=view==="detail"?"workouts":view==="run"?"home":view;
+ return`<nav><div class="g">${t.map(([k,l,i])=>`<button class="${act===k?"on":""}" data-act="go" data-arg="${k}">${ic(i)}<span>${l}</span></button>`).join("")}</div></nav>`}
+
+function render(){app.innerHTML=`<div class="wrap${NONAV.has(view)?" nonav":""}">${V[view]()}</div>${NONAV.has(view)?"":nav()}`;renderModal();if(view==="progress")drawWeight()}
+
+let roW=null;
+function drawWeight(){const s=document.getElementById("wchart");if(!s)return;
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight,d=[...S.weights].reverse();const ks=d.map(x=>+x.kg);let mn=Math.min(...ks),mx=Math.max(...ks);if(mx-mn<1){mn-=.5;mx+=.5}
+ const pl=36,pr=8,pt=10,pb=22,x=i=>pl+i*(W-pl-pr)/(d.length-1),y=v=>pt+(mx-v)*(H-pt-pb)/(mx-mn);
+ const pts=d.map((p,i)=>`${x(i)},${y(+p.kg)}`).join(" ");const step=Math.max(1,Math.ceil(d.length/(W<360?3:5)));
+ s.innerHTML=`<line x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}" stroke="#2A2A2E"/>
+ <text x="${pl-6}" y="${y(mx)+4}" fill="rgba(255,255,255,.4)" font-size="11" text-anchor="end">${rnd(mx)}</text><text x="${pl-6}" y="${y(mn)+4}" fill="rgba(255,255,255,.4)" font-size="11" text-anchor="end">${rnd(mn)}</text>
+ <polyline points="${pts}" fill="none" stroke="#E11D2E" stroke-width="2"/>${d.map((p,i)=>`<circle cx="${x(i)}" cy="${y(+p.kg)}" r="3" fill="#E11D2E"/>`).join("")}
+ ${d.map((p,i)=>i%step===0||i===d.length-1?`<text x="${x(i)}" y="${H-6}" fill="rgba(255,255,255,.4)" font-size="11" text-anchor="middle">${shortDate(p.date)}</text>`:"").join("")}`};
+ draw();if(roW)roW.disconnect();roW=new ResizeObserver(draw);roW.observe(s)}
+
+/* modals */
+function renderModal(){if(!modal){mroot.innerHTML="";return}const m=modal;let h="";
+ if(m.t==="rest")h=`<p class="s13 m40" style="text-align:center">זמן מנוחה</p><p class="big" dir="ltr" id="restLeft">${fmtPace(m.left)}</p>
+ <div class="stack mt24"><button class="btn2" data-act="rest30">+30 שניות</button><button class="btn" data-act="closeRest">דלג</button></div>`;
+ if(m.t==="picker")h=`<h3>בחר תרגיל חלופי</h3><p class="s12 m40 mt4">במקום: ${esc(m.exclude)}${m.ctx==="detail"?" · יישמר בתוכנית":" · לאימון הזה בלבד"}</p>
+ <input class="field sm mt12" placeholder="חיפוש לפי שם או שריר…" data-in="pq"><button class="addman mt12" data-act="manual">＋ הוספה ידנית</button><div class="stack mt12" id="pickList">${pickList("")}</div><button class="btn2 mt12" data-act="close">ביטול</button>`;
+ if(m.t==="custom")h=`<button class="back" data-act="backPick">${ic("right")} חזרה לרשימה</button><h3>תרגיל חדש</h3><p class="s12 m40 mt4">יתווסף לספרייה ויחליף את: ${esc(m.exclude)}</p>
+ <div class="stack mt16"><label><span class="lb2">שם התרגיל</span><input id="cName" class="field sm" placeholder="למשל: לחיצת רגליים"></label>
+ <label><span class="lb2">קבוצת שריר</span><input id="cMus" class="field sm" placeholder="למשל: רגליים"></label>
+ <div class="grid3"><label><span class="lb">סטים</span><input id="cSets" class="field" type="number" inputmode="numeric" dir="ltr" value="3"></label>
+ <label><span class="lb">חזרות</span><input id="cReps" class="field" placeholder="10-12" dir="ltr" value="10-12"></label>
+ <label><span class="lb">משקל (ק״ג)</span><input id="cW" class="field" type="number" inputmode="decimal" dir="ltr" placeholder="0"></label></div>
+ <label class="tog"><input type="checkbox" id="cBw"><span>תרגיל במשקל גוף</span></label>
+ <label><span class="lb2">קישור הדרכה (לא חובה)</span><input id="cUrl" class="field sm" placeholder="https://youtube.com/..." dir="ltr"></label></div>
+ <p id="cErr" class="s12 red mt12"></p><div class="stack mt12"><button class="btn" data-act="saveCustom">הוסף והחלף</button><button class="btn2" data-act="close">ביטול</button></div>`;
+ if(m.t==="guide")h=`<h3>קישור הדרכה לתרגיל</h3><p class="s12 m40 mt4">${esc(m.name)}</p><input id="guideIn" class="field sm mt12" placeholder="https://..." dir="ltr" value="${esc(S.guides[m.name]||"")}">
+ <div class="stack mt16"><button class="btn" data-act="saveGuide">שמור</button><button class="btn2" data-act="close">ביטול</button></div>`;
+ if(m.t==="confirm"){const c={cancel:["לבטל את האימון?","הסטים שביצעת בסבב הזה לא יישמרו.","כן, בטל אימון"],early:["לסיים את האימון עכשיו?","יישמרו רק הסטים שהשלמת, והמחזור יתקדם לאימון הבא.","סיים ושמור"],wipe:["למחוק את כל הנתונים?","כל האימונים, הריצות, מדידות המשקל והתמונות יימחקו לצמיתות.","כן, מחק הכול"]}[m.k];
+ h=`<h3>${c[0]}</h3><p class="s13 m40 mt8" style="line-height:1.6">${c[1]}</p><div class="stack mt20"><button class="btn" data-act="yes">${c[2]}</button><button class="btn2" data-act="close">חזרה</button></div>`}
+ if(m.t==="rpe")h=`<h3>איך היה האימון?</h3><p class="s12 m40 mt8">דרג את המאמץ מ-1 (קל) עד 5 (קשה מאוד)</p><div class="rpe mt16">${[1,2,3,4,5].map(n=>`<button data-act="rate" data-arg="${n}">${n}</button>`).join("")}</div><button class="ghost mt8" data-act="rate" data-arg="0">דלג</button>`;
+ if(m.t==="photo"){const p=S.photos.find(x=>x.id===m.id);h=`<img alt="" src="${esc(p?.src)}" style="width:100%;max-height:52vh;object-fit:contain;border-radius:10px"><p class="s12 m40 mt8">${p?hebDate(p.date):""}</p>
+ <div class="stack mt12"><button class="btn2" data-act="close">סגור</button><button class="btn" data-act="delPhoto">מחק תמונה</button></div>`}
+ if(m.t==="report")h=reportHtml();
+ mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true">${h}</div></div>`}
+function pickList(q){q=q.trim();const l=allEx().filter(e=>e.name!==modal.exclude&&(!q||e.name.includes(q)||e.muscles.includes(q)));
+ return l.length?l.map(e=>`<button class="pick" data-act="pick" data-arg="${esc(e.name)}"><p class="s14">${esc(e.name)}</p><p class="s11 m40 mt4">${esc(e.muscles)} · ${e.sets}×${esc(e.repsLabel)}${e.custom?" · שלי":""}</p></button>`).join(""):`<p class="s12 m30" style="text-align:center;padding:16px 0">אין תוצאות.</p>`}
+function reportHtml(){const ws=weekStart().getTime(),we=ws+7*864e5,inW=x=>{const t=new Date(x.date).getTime();return t>=ws&&t<we};
+ const w=S.workouts.filter(inW),r=S.runs.filter(inW),min=w.reduce((s,x)=>s+(x.duration_minutes||0),0)+r.reduce((s,x)=>s+(+x.minutes||0),0),km=r.reduce((s,x)=>s+(+x.km||0),0);
+ const rows=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"].map((d,i)=>{const t=ws+i*864e5,c=a=>a.filter(x=>{const v=new Date(x.date).getTime();return v>=t&&v<t+864e5}).length;return`<tr><td style="text-align:right">${d}</td><td>${c(w)}</td><td>${c(r)}</td></tr>`}).join("");
+ return`<h3>דוח אימונים שבועי</h3><div class="rep" id="repBox"><b style="font-size:16px">דוח אימונים שבועי</b><p style="font-size:12px;color:#555;margin-top:2px">${hebDate(ws)} - ${hebDate(we-864e5)}</p>
+ <div class="st"><div><b>${w.length}</b>אימוני כוח</div><div><b>${r.length}</b>ריצות</div><div><b>${Math.round(min)}</b>סה״כ דקות</div><div><b>${km.toFixed(1)}</b>סה״כ ק״מ</div></div>
+ <table><thead><tr><th style="text-align:right">יום</th><th>כוח</th><th>ריצות</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <div class="stack mt16"><button class="btn" data-act="pdf">הורד PDF</button><button class="btn2" data-act="close">סגור</button></div>`}
+
+function go(to){if(to.startsWith("detail:")){view="detail";arg=to.slice(7)}else view=to;modal=null;stopRest();render();window.scrollTo(0,0)}
+function stopRest(){clearInterval(restTimer);restTimer=null}
+function openRest(sec){modal={t:"rest",end:Date.now()+sec*1000,left:sec};renderModal();stopRest();restTimer=setInterval(()=>{if(!modal||modal.t!=="rest"){stopRest();return}modal.left=Math.max(0,Math.ceil((modal.end-Date.now())/1000));if(modal.left<=0){stopRest();modal=null;renderModal();try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}return}const e=document.getElementById("restLeft");if(e)e.textContent=fmtPace(modal.left)},1000)}
+
+function checkPr(set){const b=best(set.exerciseName,set.bodyweight),has=set.bodyweight?b.reps>0:b.weight>0;if(!has)return;
+ const sb=sess.sets.filter(s=>s.done&&s.exerciseName===set.exerciseName).reduce((a,s)=>Math.max(a,set.bodyweight?+s.reps||0:+s.weight||0),0);
+ const top=set.bodyweight?Math.max(b.reps,sb):Math.max(b.weight,sb),v=set.bodyweight?+set.reps:+set.weight;
+ if(v>top)celebrate(set.bodyweight?`${set.reps} חזרות`:`${set.weight} ק״ג`)}
+function finish(){const done=sess.sets.filter(s=>s.done);if(!done.length){sess=null;go("home");return}
+ const p=prog(sess.key),rec={id:uid(),date:new Date().toISOString(),program_key:sess.key,program_name:p.name,duration_minutes:Math.max(1,Math.round((Date.now()-sess.started)/6e4)),exercises:group(done)};
+ S.workouts.unshift(rec);S.settings.cycle_index=(S.settings.cycle_index+1)%3;store.put("workouts",rec);store.meta();releaseWake();sess.savedId=rec.id;modal={t:"rpe"};renderModal()}
+
+const A={
+ go,
+ start(k){sess={key:k,sets:buildSets(prog(k),lastWorkoutFor(k)),started:Date.now()};go("session");holdWake()},
+ rest(s){S.settings.rest_seconds=+s;store.meta();render()},
+ guideEdit(n){modal={t:"guide",name:n};renderModal()},
+ saveGuide(){const v=document.getElementById("guideIn").value.trim();if(!safeUrl(v)){toast("הקישור צריך להתחיל ב-https://");return}S.guides[modal.name]=v;store.meta();modal=null;render()},
+ swapDetail(i){const p=prog(arg);modal={t:"picker",ctx:"detail",idx:+i,exclude:p.exercises[i].name};renderModal()},
+ restore(i){const o=S.overrides[arg]||{};delete o[i];S.overrides[arg]=o;store.meta();render();toast("התרגיל המקורי הוחזר")},
+ swapSess(){const c=sess.sets.find(s=>!s.done);modal={t:"picker",ctx:"session",exclude:c.exerciseName};renderModal()},
+ pick(name){const ex=byName(name);if(modal.ctx==="detail"){const o=S.overrides[arg]||{};if(PROGRAM[arg].exercises[modal.idx].name===name)delete o[modal.idx];else o[modal.idx]=name;S.overrides[arg]=o;store.meta()}
+ else{const ci=sess.sets.findIndex(s=>!s.done),c=sess.sets[ci],idx=c.exerciseIndex,doneOf=sess.sets.filter(s=>s.exerciseIndex===idx&&s.done).length;
+  const nw=setsFor(ex,idx,lastSetMap(lastWorkoutFor(sess.key))).slice(doneOf);const keep=sess.sets.filter(s=>!(s.exerciseIndex===idx&&!s.done));
+  const pos=keep.findIndex(s=>s.exerciseIndex>idx);if(doneOf){sess.sets.forEach(s=>{if(s.exerciseIndex===idx&&s.done)s.exerciseIndex=idx-0.5})}
+  keep.splice(pos<0?keep.length:pos,0,...nw);sess.sets=keep}
+ modal=null;render();toast("התרגיל הוחלף")},
+ doneSet(){const ci=sess.sets.findIndex(s=>!s.done),c=sess.sets[ci];checkPr(c);c.done=true;if(ci===sess.sets.length-1){render();finish()}else{render();openRest(S.settings.rest_seconds)}},
+ rest30(){modal.end+=30000;modal.left+=30;const e=document.getElementById("restLeft");if(e)e.textContent=fmtPace(modal.left)},
+ closeRest(){stopRest();modal=null;renderModal()},
+ confirm(k){modal={t:"confirm",k};renderModal()},
+ yes(){const k=modal.k;modal=null;if(k==="cancel"){sess=null;releaseWake();go("home")}else if(k==="early")finish();else{const keep=S.settings.rest_seconds;S=empty();S.settings.rest_seconds=keep;render();store.wipe().then(()=>toast("כל הנתונים נמחקו")).catch(()=>toast("המחיקה נכשלה, נסה שוב"))}},
+ close(){modal=null;renderModal()},
+ rate(n){const w=S.workouts.find(x=>x.id===sess.savedId);if(w&&+n){w.rpe=+n;store.put("workouts",w)}sess=null;go("home");toast("האימון נשמר")},
+ runType(k){runType=k;render()},
+ saveRun(){const err=document.getElementById("rerr");const val=id=>document.getElementById(id)?.value;
+ if(DIST.includes(runType)){const km=parseFloat(val("rkm")),mn=parseFloat(val("rmin")),pc=parsePace(val("rpace"));
+  if([km>0,mn>0,pc>0].filter(Boolean).length<2){err.textContent="מלא לפחות שניים מהשלושה: ק״מ, זמן או קצב.";return}
+  addRun({id:uid(),date:new Date().toISOString(),run_type:runType,km:km>0?km:+(mn*60/pc).toFixed(2),minutes:mn>0?mn:+(km*pc/60).toFixed(1),pace_seconds:pc>0?pc:Math.round(mn*60/km)})}
+ else addRun({id:uid(),date:new Date().toISOString(),run_type:runType,minutes:parseFloat(val("rmin"))||0,rounds:parseFloat(val("rrounds"))||0});
+ render();toast("הריצה נשמרה")},
+ saveKg(){const kg=parseFloat(document.getElementById("kgIn").value);if(!kg)return;const wr={id:uid(),date:new Date().toISOString(),kg};S.weights.unshift(wr);store.put("weights",wr);render();toast("המשקל נשמר")},
+ photo(id){modal={t:"photo",id};renderModal()},
+ delPhoto(){const p=S.photos.find(x=>x.id===modal.id);S.photos=S.photos.filter(x=>x.id!==modal.id);modal=null;if(p)store.delPhoto(p);render()},
+ report(){modal={t:"report"};renderModal()},
+ manual(){modal={...modal,t:"custom"};renderModal();document.getElementById("cName").focus()},
+ backPick(){modal={...modal,t:"picker"};renderModal()},
+ saveCustom(){const g=id=>document.getElementById(id),name=g("cName").value.trim(),err=g("cErr");
+  if(!name){err.textContent="צריך לתת שם לתרגיל.";return}
+  if(byName(name)){err.textContent="כבר יש תרגיל בשם הזה. בחר אותו מהרשימה.";return}
+  const url=g("cUrl").value.trim();if(url&&!safeUrl(url)){err.textContent="הקישור צריך להתחיל ב-https://";return}
+  const bw=g("cBw").checked,repsLabel=g("cReps").value.trim()||"10",reps=parseInt(repsLabel)||10,sets=Math.min(10,Math.max(1,parseInt(g("cSets").value)||3));
+  S.custom=S.custom||[];S.custom.push({name,muscles:g("cMus").value.trim()||"כללי",sets,reps,repsLabel,weight:bw?"bw":(parseFloat(g("cW").value)||0),rest:null,restLabel:"—",guide:url,custom:true});
+  store.meta();modal={...modal,t:"picker"};A.pick(name)},
+ demo(){if(store.cloud)return;const D=864e5,now=Date.now();S.workouts=[];S.runs=[];S.weights=[];
+  for(let i=9;i>=1;i--){const k=CYCLE[(9-i)%3],p=PROGRAM[k],bump=Math.floor((9-i)/3)*2;
+   if(i%2){S.workouts.unshift({id:uid(),date:new Date(now-i*D).toISOString(),program_key:k,program_name:p.name,duration_minutes:45+i,rpe:3+(i%3),exercises:p.exercises.map(e=>({name:e.name,muscles:e.muscles,sets:[...Array(e.sets)].map(()=>({weight:e.weight==="bw"?0:e.weight+bump,reps:e.reps+(e.weight==="bw"?bump/2:0),bodyweight:e.weight==="bw"}))}))})}
+   else S.runs.unshift({id:uid(),date:new Date(now-i*D).toISOString(),run_type:"easy",km:5,minutes:28,pace_seconds:336});
+   S.weights.unshift({id:uid(),date:new Date(now-i*D).toISOString(),kg:+(82-(9-i)*0.2).toFixed(1)})}
+  S.settings.cycle_index=0;store.meta();render();toast("נטענו נתוני דוגמה")}
+};
+const IN={
+ w(v){sess.sets.find(s=>!s.done).weight=v},r(v){sess.sets.find(s=>!s.done).reps=v},
+ pq(v){document.getElementById("pickList").innerHTML=pickList(v)},
+ km(v,t){runCalc("km")},min(){runCalc("min")},pace(){runCalc("pace")}
+};
+function runCalc(f){const g=id=>document.getElementById(id),K=g("rkm"),M=g("rmin"),P=g("rpace");g("rerr").textContent="";
+ const km=parseFloat(K.value),mn=parseFloat(M.value),pc=parsePace(P.value);
+ if(f==="km"){if(km>0&&mn>0)P.value=fmtPace(mn*60/km);else if(km>0&&pc>0)M.value=rnd(km*pc/60)}
+ else if(f==="min"){if(km>0&&mn>0)P.value=fmtPace(mn*60/km);else if(mn>0&&pc>0)K.value=rnd(mn*60/pc,2)}
+ else if(km>0&&pc>0)M.value=rnd(km*pc/60);else if(mn>0&&pc>0)K.value=rnd(mn*60/pc,2)}
+
+document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(!t)return;e.preventDefault();A[t.dataset.act]?.(t.dataset.arg,t)});
+document.addEventListener("input",e=>{const t=e.target.closest("[data-in]");if(t)IN[t.dataset.in]?.(t.value,t)});
+document.addEventListener("change",e=>{if(e.target.id!=="photoIn")return;const f=e.target.files?.[0];e.target.value="";if(!f)return;const r=new FileReader();
+ r.onload=()=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,1080/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+ const dataUrl=c.toDataURL("image/jpeg",.82);toast("מעלה תמונה…");c.toBlob(async blob=>{try{const rec=await store.addPhoto(blob,dataUrl,uid());S.photos.unshift(rec);store.put("photos",rec);render();toast("התמונה נשמרה")}catch(err){console.error(err);toast("העלאת התמונה נכשלה")}},"image/jpeg",.82)};img.src=r.result};r.readAsDataURL(f)});
+
+/* ---------- app (real version) additions ---------- */
+function addRun(r){S.runs.unshift(r);store.put("runs",r)}
+let wake=null;
+async function holdWake(){try{wake=await navigator.wakeLock?.request("screen")}catch(e){wake=null}}
+function releaseWake(){try{wake?.release()}catch(e){}wake=null}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&sess&&!wake)holdWake()});
+const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+function installHint(){if(standalone())return"";const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ return`<div class="card p16 mt24"><p class="s13 m55">התקנה בטלפון</p><p class="s13 mt8" style="line-height:1.6">${ios?"ב-Safari: לחץ על כפתור השיתוף ובחר \"הוסף למסך הבית\".":"ב-Chrome: לחץ על ⋮ ובחר \"התקן אפליקציה\" או \"הוסף למסך הבית\"."}</p>
+ ${deferredInstall?`<button class="btn mt12" data-act="install">התקן עכשיו</button>`:""}</div>`}
+let deferredInstall=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;if(view==="me")render()});
+const AUTH_ERR={"auth/invalid-email":"האימייל לא תקין.","auth/missing-password":"צריך להזין סיסמה.","auth/weak-password":"הסיסמה צריכה להיות באורך 6 תווים לפחות.","auth/email-already-in-use":"כבר יש חשבון עם האימייל הזה. לחץ \"כניסה\".","auth/invalid-credential":"האימייל או הסיסמה לא נכונים.","auth/wrong-password":"האימייל או הסיסמה לא נכונים.","auth/user-not-found":"אין חשבון עם האימייל הזה. לחץ \"הרשמה\".","auth/too-many-requests":"יותר מדי ניסיונות. נסה שוב בעוד כמה דקות.","auth/network-request-failed":"אין חיבור לאינטרנט.","auth/popup-closed-by-user":"החלון נסגר לפני שהכניסה הסתיימה.","auth/unauthorized-domain":"הכתובת הזו עוד לא אושרה ב-Firebase (Authorized domains)."};
+const authErr=e=>{const el=document.getElementById("lErr");if(el)el.textContent=AUTH_ERR[e?.code]||"משהו השתבש. נסה שוב.";console.error(e)};
+const creds=()=>[document.getElementById("lEmail").value.trim(),document.getElementById("lPw").value];
+Object.assign(A,{
+ google(){store.signInGoogle().catch(authErr)},
+ emailIn(){const[e,p]=creds();store.signInEmail(e,p).catch(authErr)},
+ emailUp(){const[e,p]=creds();store.signUpEmail(e,p).catch(authErr)},
+ forgot(){const[e]=creds();if(!e){authErr({code:"auth/invalid-email"});return}store.resetPassword(e).then(()=>{document.getElementById("lErr").textContent="שלחנו לך מייל לאיפוס הסיסמה."}).catch(authErr)},
+ logout(){store.logout()},
+ async install(){if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;render()},
+ async pdf(){const box=document.getElementById("repBox");if(!box)return;toast("מכין PDF…");
+  try{const[{default:html2canvas},{jsPDF}]=await Promise.all([import("html2canvas"),import("jspdf")]);
+   const c=await html2canvas(box,{backgroundColor:"#ffffff",scale:2});const pdf=new jsPDF({orientation:"portrait",unit:"pt",format:"a4"});
+   const W=pdf.internal.pageSize.getWidth()-40;pdf.addImage(c.toDataURL("image/png"),"PNG",20,20,W,c.height*W/c.width);pdf.save("protrack-weekly.pdf")}
+  catch(e){console.error(e);toast("יצירת ה-PDF נכשלה")}}
+});
+
+store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
+app.innerHTML=`<div class="wrap"><p class="s13 m40">טוען…</p></div>`;
+store.init(async u=>{
+ if(!u){user=null;S=empty();sess=null;modal=null;view="login";render();return}
+ user=u;app.innerHTML=`<div class="wrap"><p class="s13 m40">טוען את הנתונים שלך…</p></div>`;
+ try{S=await store.load()}catch(e){console.error(e);S=empty();toast("טעינת הנתונים נכשלה")}
+ view="home";render();
+}).catch(e=>{console.error(e);app.innerHTML=`<div class="wrap"><p class="s14">לא הצלחנו להתחבר ל-Firebase. בדוק את ההגדרות ב-firebase-config.js.</p></div>`});
+
+if("serviceWorker" in navigator&&import.meta.env.PROD)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));

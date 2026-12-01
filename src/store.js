@@ -1,0 +1,144 @@
+// Data layer: Firebase (Auth + Firestore + Storage) when firebase-config.js is filled in,
+// otherwise everything stays in this browser's localStorage.
+import { firebaseConfig } from "./firebase-config.js";
+
+export const COLS = ["workouts", "runs", "weights", "photos"];
+export const cloud = !!(firebaseConfig && firebaseConfig.apiKey);
+export const empty = () => ({
+  settings: { rest_seconds: 60, cycle_index: 0 },
+  workouts: [], runs: [], weights: [], photos: [],
+  guides: {}, overrides: {}, custom: [],
+});
+
+const LKEY = "protrack-v1";
+let getS = () => empty();
+let onError = () => {};
+let F = null; // firebase modules + instances
+let uid = null;
+
+export function bind(getter, errorHandler) {
+  getS = getter;
+  onError = errorHandler;
+}
+
+const clean = (o) => JSON.parse(JSON.stringify(o));
+const fire = (p) => p.catch((e) => { console.error(e); onError(e); });
+
+function saveLocal() {
+  try { localStorage.setItem(LKEY, JSON.stringify(getS())); }
+  catch { onError(new Error("storage-full")); }
+}
+
+/* ---------- auth ---------- */
+export async function init(onUser) {
+  if (!cloud) { onUser({ local: true }); return; }
+  const [appM, authM, fsM, stM] = await Promise.all([
+    import("firebase/app"), import("firebase/auth"),
+    import("firebase/firestore"), import("firebase/storage"),
+  ]);
+  const app = appM.initializeApp(firebaseConfig);
+  const auth = authM.getAuth(app);
+  let db;
+  try {
+    db = fsM.initializeFirestore(app, {
+      localCache: fsM.persistentLocalCache({ tabManager: fsM.persistentMultipleTabManager() }),
+    });
+  } catch {
+    db = fsM.getFirestore(app);
+  }
+  F = { auth, db, storage: stM.getStorage(app), a: authM, f: fsM, s: stM };
+  authM.getRedirectResult(auth).catch(() => {});
+  authM.onAuthStateChanged(auth, (u) => { uid = u ? u.uid : null; onUser(u); });
+}
+
+export async function signInGoogle() {
+  const { a, auth } = F;
+  const provider = new a.GoogleAuthProvider();
+  try { await a.signInWithPopup(auth, provider); }
+  catch (e) {
+    if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/cancelled-popup-request"].includes(e.code)) {
+      await a.signInWithRedirect(auth, provider);
+    } else throw e;
+  }
+}
+export const signInEmail = (email, pw) => F.a.signInWithEmailAndPassword(F.auth, email, pw);
+export const signUpEmail = (email, pw) => F.a.createUserWithEmailAndPassword(F.auth, email, pw);
+export const resetPassword = (email) => F.a.sendPasswordResetEmail(F.auth, email);
+export const logout = () => (F ? F.a.signOut(F.auth) : Promise.resolve());
+
+/* ---------- read ---------- */
+export async function load() {
+  const S = empty();
+  if (!cloud) {
+    try { const r = localStorage.getItem(LKEY); if (r) Object.assign(S, JSON.parse(r)); } catch { /* empty */ }
+    return S;
+  }
+  const { f, db } = F;
+  const m = await f.getDoc(f.doc(db, "users", uid));
+  if (m.exists()) {
+    const d = m.data();
+    if (d.settings) S.settings = { ...S.settings, ...d.settings };
+    S.guides = d.guides || {};
+    S.overrides = d.overrides || {};
+    S.custom = d.custom || [];
+  }
+  await Promise.all(COLS.map(async (c) => {
+    const q = f.query(f.collection(db, "users", uid, c), f.orderBy("date", "desc"), f.limit(500));
+    S[c] = (await f.getDocs(q)).docs.map((x) => x.data());
+  }));
+  return S;
+}
+
+/* ---------- write ---------- */
+export function put(col, rec) {
+  if (!cloud) return saveLocal();
+  const { f, db } = F;
+  fire(f.setDoc(f.doc(db, "users", uid, col, rec.id), clean(rec)));
+}
+
+export function meta() {
+  if (!cloud) return saveLocal();
+  const { f, db } = F;
+  const S = getS();
+  fire(f.setDoc(f.doc(db, "users", uid), clean({
+    settings: S.settings, guides: S.guides, overrides: S.overrides, custom: S.custom,
+    updated_at: new Date().toISOString(),
+  })));
+}
+
+export async function addPhoto(blob, dataUrl, id) {
+  const rec = { id, date: new Date().toISOString(), src: dataUrl };
+  if (!cloud) return rec;
+  const { s, storage } = F;
+  const path = `users/${uid}/photos/${id}.jpg`;
+  const r = s.ref(storage, path);
+  await s.uploadBytes(r, blob, { contentType: "image/jpeg" });
+  rec.src = await s.getDownloadURL(r);
+  rec.path = path;
+  return rec;
+}
+
+export function delPhoto(p) {
+  if (!cloud) return saveLocal();
+  const { f, s, db, storage } = F;
+  if (p.path) fire(s.deleteObject(s.ref(storage, p.path)));
+  fire(f.deleteDoc(f.doc(db, "users", uid, "photos", p.id)));
+}
+
+export async function wipe() {
+  if (!cloud) return saveLocal();
+  const { f, s, db, storage } = F;
+  for (const c of COLS) {
+    const snap = await f.getDocs(f.collection(db, "users", uid, c));
+    const docs = snap.docs;
+    for (let i = 0; i < docs.length; i += 400) {
+      const b = f.writeBatch(db);
+      docs.slice(i, i + 400).forEach((d) => {
+        if (c === "photos" && d.data().path) s.deleteObject(s.ref(storage, d.data().path)).catch(() => {});
+        b.delete(d.ref);
+      });
+      await b.commit();
+    }
+  }
+  meta();
+}
