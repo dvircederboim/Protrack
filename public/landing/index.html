@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ProTrack למאמני כושר</title>
+<meta name="description" content="ProTrack מובילה את הלקוחות שלך בתוכנית שלך, סט אחרי סט: המשקל מהפעם הקודמת, טיימר מנוחה, ריצות, משקל גוף ודוח שבועי.">
+<meta name="theme-color" content="#0b0b0c">
+<meta property="og:title" content="ProTrack למאמני כושר">
+<meta property="og:description" content="התוכנית שבנית ללקוח. בכיס שלו, בכל אימון.">
+<meta property="og:image" content="img/home.jpg">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Varela+Round&amp;family=Rubik:wght@500;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0b0c}
+a{color:#fff}a:hover{color:#ff5a67}
+.ph{flex:none;border-radius:44px;padding:9px;background:linear-gradient(160deg,#3a3a40,#141416 45%,#2a2a2e);box-shadow:0 40px 80px -20px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.07)}
+.ph img{display:block;width:100%;border-radius:36px}
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(250px,auto);gap:16px}
+.tile{position:relative;overflow:hidden;border-radius:28px;border:1px solid #232327;background:linear-gradient(180deg,#18181b,#111113);padding:30px;transition:border-color .25s}
+.tile:hover,.card:hover{border-color:rgba(225,29,46,.55)}
+.card{border-radius:24px;border:1px solid #232327;background:#131315;padding:28px;transition:border-color .25s}
+.track{display:flex;gap:44px;width:max-content;animation:mq 38s linear infinite}
+@keyframes mq{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+@media(max-width:960px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}.span2r{grid-row:auto!important}}
+@media(max-width:640px){.bento{grid-template-columns:minmax(0,1fr)}.bento>*{grid-column:auto!important}.hide-sm{display:none}.chip{display:none!important}}
+@media(prefers-reduced-motion:reduce){.track{animation:none}}
+@media(max-width:640px){
+header nav a:not([href="#how"]){display:none}
+#features,#coach,#dashboard,#how{padding-top:84px!important}
+.gs-hero{padding-top:52px!important}
+.gs-hero h1{font-size:40px!important}
+.gs-hero .gs-sub{font-size:16.5px!important}
+.gs-cta a{width:100%;justify-content:center}
+.gs-pills span{font-size:12.5px;padding:6px 11px!important}
+.tile{padding:24px!important}
+.bento .tile h3{font-size:26px!important}
+}
+</style>
+</head>
+<body>
+<div dir="rtl" data-gs-root="rd" style="font-family:'Varela Round',system-ui,sans-serif;color:#fff;background:#0b0b0c;overflow:hidden">
+
+<div style="position:relative;background-image:radial-gradient(ellipse 70% 55% at 50% 100%,rgba(225,29,46,.32),transparent 70%),linear-gradient(180deg,#19191c 0%,#0b0b0c 100%)">
+<div aria-hidden="true" style="position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 40%,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse 80% 70% at 50% 40%,#000 30%,transparent 75%)"></div>
+
+<header style="position:relative;max-width:1200px;margin:0 auto;padding:22px 24px 0">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border:1px solid rgba(255,255,255,.08);background:rgba(20,20,22,.6);backdrop-filter:blur(14px);border-radius:99px;padding:8px 10px 8px 22px">
+<div style="display:flex;align-items:center;gap:10px">
+<div style="width:40px;height:40px;border-radius:12px;background:#E11D2E;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 28px rgba(225,29,46,.45)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"></path></svg></div>
+<span style="font-family:Rubik,sans-serif;font-weight:800;font-size:21px">ProTrack</span>
+</div>
+<nav style="display:flex;gap:26px;align-items:center;flex-wrap:wrap;font-size:15px;padding-inline-end:12px">
+<a href="#features" style="color:rgba(255,255,255,.7);text-decoration:none">מה הלקוח מקבל</a>
+<a href="#coach" style="color:rgba(255,255,255,.7);text-decoration:none">למה זה טוב לך</a>
+<a href="#how" style="color:rgba(255,255,255,.7);text-decoration:none">איך זה עובד</a>
+</nav>
+</div>
+</header>
+
+<section class="gs-hero" style="position:relative;max-width:1200px;margin:0 auto;padding:84px 24px 0;text-align:center">
+<h1 class="gs-h1" style="font-family:Rubik,sans-serif;font-weight:900;font-size:clamp(42px,6.4vw,86px);line-height:1;margin:0 auto;max-width:980px;letter-spacing:-.01em;text-wrap:balance">התוכנית שבנית ללקוח. <span style="color:#E11D2E">בכיס שלו,</span> בכל אימון.</h1>
+<p class="gs-sub" style="font-size:19px;line-height:1.65;color:rgba(255,255,255,.66);margin:26px auto 0;max-width:640px">ProTrack מובילה את הלקוח שלך בתוכנית שלך, סט אחרי סט: עם המשקל מהפעם הקודמת, טיימר מנוחה, סרטון הדרכה לכל תרגיל ושיאים אישיים שנחגגים באמת. בלי דפים מקומטים, בלי הודעות "כמה הרמתי בפעם שעברה?".</p>
+<div class="gs-cta" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:34px">
+<a href="../" style="background:#E11D2E;color:#fff;text-decoration:none;border-radius:16px;padding:0 30px;height:58px;display:inline-flex;align-items:center;gap:10px;font-size:17px;box-shadow:0 18px 50px -12px rgba(225,29,46,.8),inset 0 1px 0 rgba(255,255,255,.25)">נסו את האפליקציה <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></a>
+<a href="#how" style="border:1px solid rgba(255,255,255,.12);background:rgba(28,28,31,.7);color:#fff;text-decoration:none;border-radius:16px;padding:0 28px;height:58px;display:inline-flex;align-items:center;font-size:17px">איך זה עובד</a>
+</div>
+<div class="gs-pills" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:26px;font-size:13.5px;color:rgba(255,255,255,.62)">
+<span style="border:1px solid rgba(255,255,255,.1);border-radius:99px;padding:7px 14px">מותקנת מהדפדפן, בלי חנות אפליקציות</span>
+<span style="border:1px solid rgba(255,255,255,.1);border-radius:99px;padding:7px 14px">עובדת גם בלי קליטה בחדר הכושר</span>
+<span style="border:1px solid rgba(255,255,255,.1);border-radius:99px;padding:7px 14px">עברית מלאה</span>
+</div>
+
+<div style="position:relative;display:flex;justify-content:center;align-items:flex-end;margin-top:70px;height:560px">
+<div class="gs-arc" aria-hidden="true" style="position:absolute;bottom:-60px;left:50%;transform:translateX(-50%);width:min(1000px,120%);height:300px;border-radius:50%;border-top:1px solid rgba(255,90,103,.55);background:radial-gradient(ellipse 50% 60% at 50% 0%,rgba(225,29,46,.45),transparent 70%);filter:blur(.3px)"></div>
+<div class="ph hide-sm gs-phone-s" style="width:236px;transform:translate(-36px,70px) rotate(7deg);opacity:.85"><img loading="lazy" decoding="async" src="img/session.jpg" alt="מסך אימון: סט, משקל וחזרות"></div>
+<div class="ph gs-phone-c" style="width:290px;position:relative;z-index:2;box-shadow:0 50px 100px -20px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.08),0 0 120px -20px rgba(225,29,46,.55)"><img decoding="async" fetchpriority="high" src="img/home.jpg" alt="מסך הבית: האימון הבא ורצף אימונים"></div>
+<div class="ph hide-sm gs-phone-s" style="width:236px;transform:translate(36px,70px) rotate(-7deg);opacity:.85"><img loading="lazy" decoding="async" src="img/pr.jpg" alt="שיא אישי חדש"></div>
+<div class="chip gs-chip" style="position:absolute;z-index:3;top:120px;right:calc(50% + 150px);display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.12);background:rgba(22,22,24,.82);backdrop-filter:blur(10px);border-radius:16px;padding:12px 16px;box-shadow:0 20px 40px -10px rgba(0,0,0,.7)"><span style="width:10px;height:10px;border-radius:99px;background:#E11D2E;box-shadow:0 0 0 4px rgba(225,29,46,.2)"></span><span style="font-size:14px">בפעם הקודמת: 36 ק״ג × 6</span></div>
+<div class="chip gs-chip" style="position:absolute;z-index:3;top:300px;left:calc(50% + 150px);display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.12);background:rgba(22,22,24,.82);backdrop-filter:blur(10px);border-radius:16px;padding:12px 16px;box-shadow:0 20px 40px -10px rgba(0,0,0,.7)"><span style="font-family:Rubik,sans-serif;font-weight:800;font-size:20px;color:#E11D2E">2</span><span style="font-size:14px">ימים ברצף</span></div>
+</div>
+</section>
+</div>
+
+<div style="border-block:1px solid #1d1d20;background:#0e0e10;padding:22px 0;overflow:hidden;direction:ltr">
+<div class="track" style="font-family:Rubik,sans-serif;font-weight:700;font-size:22px;color:rgba(255,255,255,.32);white-space:nowrap" dir="rtl">
+<span>אימון מודרך</span><span style="color:#E11D2E">●</span><span>טיימר מנוחה</span><span style="color:#E11D2E">●</span><span>ריצות וחישוב קצב</span><span style="color:#E11D2E">●</span><span>משקל גוף</span><span style="color:#E11D2E">●</span><span>תמונות מעקב</span><span style="color:#E11D2E">●</span><span>דוח שבועי ב-PDF</span><span style="color:#E11D2E">●</span><span>עובד בלי קליטה</span><span style="color:#E11D2E">●</span>
+<span>אימון מודרך</span><span style="color:#E11D2E">●</span><span>טיימר מנוחה</span><span style="color:#E11D2E">●</span><span>ריצות וחישוב קצב</span><span style="color:#E11D2E">●</span><span>משקל גוף</span><span style="color:#E11D2E">●</span><span>תמונות מעקב</span><span style="color:#E11D2E">●</span><span>דוח שבועי ב-PDF</span><span style="color:#E11D2E">●</span><span>עובד בלי קליטה</span><span style="color:#E11D2E">●</span>
+</div>
+</div>
+
+<section id="features" style="max-width:1200px;margin:0 auto;padding:110px 24px 0">
+<div class="bento">
+<div class="gs-tile tile span2r" style="grid-column:span 2;grid-row:span 2;padding:36px 36px 0;display:flex;flex-direction:column">
+<span style="font-family:Rubik,sans-serif;font-size:14px;color:#ff5a67">אימון מודרך</span>
+<h3 style="font-family:Rubik,sans-serif;font-weight:800;font-size:36px;line-height:1.1;margin:10px 0 0">הדרכה אישית</h3>
+<p style="font-size:16.5px;line-height:1.7;color:rgba(255,255,255,.62);margin:14px 0 0;max-width:440px">האפליקציה יודעת איזה אימון בתור בסבב. בכל סט הלקוח רואה את התרגיל, את קבוצת השריר, את היעד שקבעת ואת מה שהרים בפעם הקודמת.</p>
+<div style="flex:1;display:flex;justify-content:center;align-items:flex-end;margin-top:30px;min-height:320px;overflow:hidden">
+<div class="ph gs-rise" style="width:280px;margin-bottom:-230px;border-bottom-left-radius:0;border-bottom-right-radius:0"><img loading="lazy" decoding="async" src="img/session.jpg" alt="מסך אימון"></div>
+</div>
+</div>
+<div class="gs-tile tile" style="grid-column:span 2;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between">
+<div style="flex:1 1 220px;min-width:0">
+<span style="font-family:Rubik,sans-serif;font-size:14px;color:#ff5a67">בין סט לסט</span>
+<h3 style="font-family:Rubik,sans-serif;font-weight:800;font-size:28px;line-height:1.15;margin:8px 0 0">טיימר מנוחה</h3>
+<p style="font-size:15.5px;line-height:1.65;color:rgba(255,255,255,.6);margin:10px 0 0">נפתח לבד אחרי כל סט. 60 שניות, ואפשר להאריך ב-30.</p>
+</div>
+<div style="text-align:center;flex:0 0 auto">
+<p dir="ltr" style="font-family:Rubik,sans-serif;font-weight:800;font-size:76px;line-height:1;margin:0;color:#fff;text-shadow:0 0 40px rgba(225,29,46,.5)">1:00</p>
+<span style="display:inline-block;margin-top:12px;border:1px solid #2A2A2E;background:#1C1C1F;border-radius:12px;padding:8px 16px;font-size:14px">+30 שניות</span>
+</div>
+</div>
+<div class="gs-tile tile" style="padding:30px 30px 0;display:flex;flex-direction:column">
+<span style="font-family:Rubik,sans-serif;font-size:14px;color:#ff5a67">ריצות</span>
+<h3 style="font-family:Rubik,sans-serif;font-weight:800;font-size:24px;line-height:1.15;margin:8px 0 0">הקצב מחושב לבד</h3>
+<p dir="ltr" style="font-family:Rubik,sans-serif;font-weight:800;font-size:46px;margin:18px 0 0;text-align:right">5:24<span style="font-size:17px;color:rgba(255,255,255,.5);font-weight:500"> /ק״מ</span></p>
+<p style="font-size:14px;color:rgba(255,255,255,.5);margin:6px 0 24px">6 ק״מ · 32.4 דק׳</p>
+</div>
+<div class="gs-tile tile" style="display:flex;flex-direction:column;justify-content:space-between">
+<div style="width:52px;height:52px;border-radius:16px;background:rgba(225,29,46,.14);display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ff5a67" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 11 5M12 20h.01"></path></svg></div>
+<div>
+<h3 style="font-family:Rubik,sans-serif;font-weight:800;font-size:24px;line-height:1.15;margin:18px 0 0">עובד בלי קליטה</h3>
+<p style="font-size:15px;line-height:1.6;color:rgba(255,255,255,.6);margin:8px 0 0">הנתונים נשמרים בטלפון ומסתנכרנים כשהחיבור חוזר.</p>
+</div>
+</div>
+<div class="gs-tile tile" style="grid-column:span 4;padding:36px 36px 0;display:flex;flex-wrap:wrap;gap:30px 48px;align-items:flex-end">
+<div style="flex:1 1 320px;min-width:0;padding-bottom:36px;align-self:center">
+<span style="font-family:Rubik,sans-serif;font-size:14px;color:#ff5a67">התקדמות</span>
+<h3 style="font-family:Rubik,sans-serif;font-weight:800;font-size:36px;line-height:1.1;margin:10px 0 0">משקל, ריצות ודוח שבועי</h3>
+<p style="font-size:16.5px;line-height:1.7;color:rgba(255,255,255,.62);margin:14px 0 0;max-width:480px">הלקוח רואה גרף של משקל הגוף, סיכום שבועי של אימוני כוח וריצות, ותמונות מעקב. ריצות נרשמות לפי סוג (קלה, טמפו, אינטרוולים ועוד), והאפליקציה מחשבת קצב לבד. בסוף השבוע הלקוח מוריד דוח PDF ושולח לך.</p>
+</div>
+<div style="display:flex;gap:20px;flex:1 1 440px;justify-content:center;min-width:0;height:340px;overflow:hidden;align-items:flex-start">
+<div class="ph gs-rise" style="width:240px"><img loading="lazy" decoding="async" src="img/progress.jpg" alt="מסך התקדמות עם גרף משקל"></div>
+<div class="ph hide-sm gs-rise" style="width:240px;margin-top:50px"><img loading="lazy" decoding="async" src="img/run.jpg" alt="רישום ריצה עם חישוב קצב"></div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="coach" style="max-width:1200px;margin:0 auto;padding:140px 24px 0">
+<div style="display:flex;flex-wrap:wrap;gap:20px 60px;align-items:flex-end;justify-content:space-between">
+<div style="flex:1 1 480px;min-width:0">
+<p style="color:#E11D2E;font-size:15px;margin:0">למה זה טוב לך כמאמן</p>
+<h2 class="gs-head" style="font-family:Rubik,sans-serif;font-weight:800;font-size:clamp(34px,4.4vw,56px);line-height:1.05;margin:12px 0 0;text-wrap:balance">הלקוח מגיע לפגישה עם נתונים, לא עם ניחושים</h2>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:48px">
+<div class="card gs-tile">
+<div style="display:flex;justify-content:space-between;align-items:center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ff5a67" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 16l2 2 4-4"></path></svg><span style="font-family:Rubik,sans-serif;font-weight:800;font-size:15px;color:rgba(255,255,255,.22)">01</span></div>
+<p style="font-family:Rubik,sans-serif;font-weight:700;font-size:20px;margin:22px 0 0">התמדה בין הפגישות</p>
+<p style="font-size:15.5px;line-height:1.65;color:rgba(255,255,255,.6);margin:10px 0 0">רצף ימים, יעד שבועי ושיאים שומרים על הלקוח פעיל גם בשבועות שאתם לא נפגשים.</p>
+</div>
+<div class="card gs-tile">
+<div style="display:flex;justify-content:space-between;align-items:center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ff5a67" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"></path></svg><span style="font-family:Rubik,sans-serif;font-weight:800;font-size:15px;color:rgba(255,255,255,.22)">02</span></div>
+<p style="font-family:Rubik,sans-serif;font-weight:700;font-size:20px;margin:22px 0 0">התוכנית שלך, לא שלנו</p>
+<p style="font-size:15.5px;line-height:1.65;color:rgba(255,255,255,.6);margin:10px 0 0">התרגילים, הסטים, החזרות, זמני המנוחה והסרטונים מותאמים אישית לכל מתאמן.</p>
+</div>
+<div class="card gs-tile">
+<div style="display:flex;justify-content:space-between;align-items:center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ff5a67" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"></path></svg><span style="font-family:Rubik,sans-serif;font-weight:800;font-size:15px;color:rgba(255,255,255,.22)">03</span></div>
+<p style="font-family:Rubik,sans-serif;font-weight:700;font-size:20px;margin:22px 0 0">החלטות על בסיס מספרים</p>
+<p style="font-size:15.5px;line-height:1.65;color:rgba(255,255,255,.6);margin:10px 0 0">משקלים, חזרות, משך אימון ודירוג מאמץ נשמרים לכל אימון, כדי שתדע מתי להעלות עומס.</p>
+</div>
+<div class="card gs-tile">
+<div style="display:flex;justify-content:space-between;align-items:center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ff5a67" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-5A8 8 0 1 1 21 12zM9 10h.01M12 10h.01M15 10h.01"></path></svg><span style="font-family:Rubik,sans-serif;font-weight:800;font-size:15px;color:rgba(255,255,255,.22)">04</span></div>
+<p style="font-family:Rubik,sans-serif;font-weight:700;font-size:20px;margin:22px 0 0">פחות שאלות בוואטסאפ</p>
+<p style="font-size:15.5px;line-height:1.65;color:rgba(255,255,255,.6);margin:10px 0 0">"איך עושים את זה?" ו"כמה הרמתי?" נענים באפליקציה, עם הסרטון והמשקל מהפעם הקודמת.</p>
+</div>
+</div>
+</section>
+
+<section id="dashboard" style="max-width:1200px;margin:0 auto;padding:140px 24px 0">
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><p style="color:#E11D2E;font-size:15px;margin:0">המסך שלך כמאמן</p></div>
+<h2 class="gs-head" style="font-family:Rubik,sans-serif;font-weight:800;font-size:clamp(34px,4.4vw,56px);line-height:1.05;margin:12px 0 0;max-width:820px;text-wrap:balance">כל המתאמנים שלך, במבט אחד</h2>
+<p style="font-size:17px;line-height:1.7;color:rgba(255,255,255,.62);margin:16px 0 0;max-width:620px">רואים מי התאמן השבוע, מי שבר שיא ומי נעלם, ונכנסים לכל מתאמן כדי לראות שיאים, משקל גוף ואימונים לאורך זמן.</p>
+<div class="gs-tile" style="margin-top:44px;border-radius:28px;border:1px solid #2A2A2E;background:#0f0f11;box-shadow:0 50px 100px -30px rgba(0,0,0,.9),0 0 120px -40px rgba(225,29,46,.45);overflow:hidden">
+<div style="display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid #1f1f22;background:#141416"><span style="width:11px;height:11px;border-radius:99px;background:#3a3a40"></span><span style="width:11px;height:11px;border-radius:99px;background:#3a3a40"></span><span style="width:11px;height:11px;border-radius:99px;background:#3a3a40"></span><span style="margin-inline-start:12px;font-size:13px;color:rgba(255,255,255,.45)">ProTrack · מאמן</span></div>
+<div style="display:flex;flex-wrap:wrap">
+<div style="flex:1 1 300px;max-width:100%;min-width:0;padding:20px;border-inline-end:1px solid #1f1f22">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><p style="margin:0;font-family:Rubik,sans-serif;font-weight:700;font-size:17px">המתאמנים שלי</p><span style="font-size:12.5px;color:rgba(255,255,255,.45)">4 פעילים</span></div>
+<div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:12px;border:1px solid #232327;background:rgba(225,29,46,.08);border-color:rgba(225,29,46,.45);border-radius:16px;padding:12px 14px">
+<span style="width:40px;height:40px;border-radius:99px;background:#232327;display:flex;align-items:center;justify-content:center;font-family:Rubik,sans-serif;font-weight:700;font-size:15px;flex:none">נכ</span>
+<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><p style="margin:0;font-size:15px">נועה כהן</p><span style="font-size:11.5px;color:#ff5a67;white-space:nowrap">שיא חדש</span></div>
+<p style="margin:3px 0 0;font-size:12px;color:rgba(255,255,255,.45)">אימון אחרון: היום</p>
+<div style="display:flex;align-items:center;gap:8px;margin-top:7px"><div style="flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden"><div style="width:80%;height:100%;border-radius:99px;background:#E11D2E"></div></div><span dir="ltr" style="font-size:11.5px;color:rgba(255,255,255,.55)">4/5</span></div></div>
+</div>
+<div style="display:flex;align-items:center;gap:12px;border:1px solid #232327;border-radius:16px;padding:12px 14px">
+<span style="width:40px;height:40px;border-radius:99px;background:#232327;display:flex;align-items:center;justify-content:center;font-family:Rubik,sans-serif;font-weight:700;font-size:15px;flex:none">אל</span>
+<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><p style="margin:0;font-size:15px">איתי לוי</p><span style="font-size:11.5px;color:rgba(255,255,255,.5);white-space:nowrap">במסלול</span></div>
+<p style="margin:3px 0 0;font-size:12px;color:rgba(255,255,255,.45)">אימון אחרון: אתמול</p>
+<div style="display:flex;align-items:center;gap:8px;margin-top:7px"><div style="flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden"><div style="width:60%;height:100%;border-radius:99px;background:#E11D2E"></div></div><span dir="ltr" style="font-size:11.5px;color:rgba(255,255,255,.55)">3/5</span></div></div>
+</div>
+<div style="display:flex;align-items:center;gap:12px;border:1px solid #232327;border-radius:16px;padding:12px 14px">
+<span style="width:40px;height:40px;border-radius:99px;background:#232327;display:flex;align-items:center;justify-content:center;font-family:Rubik,sans-serif;font-weight:700;font-size:15px;flex:none">מב</span>
+<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><p style="margin:0;font-size:15px">מאיה ברק</p><span style="font-size:11.5px;color:rgba(255,255,255,.5);white-space:nowrap">במסלול</span></div>
+<p style="margin:3px 0 0;font-size:12px;color:rgba(255,255,255,.45)">אימון אחרון: לפני יומיים</p>
+<div style="display:flex;align-items:center;gap:8px;margin-top:7px"><div style="flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden"><div style="width:40%;height:100%;border-radius:99px;background:#E11D2E"></div></div><span dir="ltr" style="font-size:11.5px;color:rgba(255,255,255,.55)">2/5</span></div></div>
+</div>
+<div style="display:flex;align-items:center;gap:12px;border:1px solid #232327;border-radius:16px;padding:12px 14px">
+<span style="width:40px;height:40px;border-radius:99px;background:#232327;display:flex;align-items:center;justify-content:center;font-family:Rubik,sans-serif;font-weight:700;font-size:15px;flex:none">יא</span>
+<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><p style="margin:0;font-size:15px">יוסי אזולאי</p><span style="font-size:11.5px;color:#FFB020;white-space:nowrap">לא התאמן 5 ימים</span></div>
+<p style="margin:3px 0 0;font-size:12px;color:rgba(255,255,255,.45)">אימון אחרון: לפני 5 ימים</p>
+<div style="display:flex;align-items:center;gap:8px;margin-top:7px"><div style="flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden"><div style="width:0%;height:100%;border-radius:99px;background:#E11D2E"></div></div><span dir="ltr" style="font-size:11.5px;color:rgba(255,255,255,.55)">0/5</span></div></div>
+</div></div>
+</div>
+<div style="flex:999 1 520px;min-width:0;padding:22px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:12px"><span style="width:48px;height:48px;border-radius:99px;background:#E11D2E;display:flex;align-items:center;justify-content:center;font-family:Rubik,sans-serif;font-weight:700;font-size:17px">נכ</span><div><p style="margin:0;font-family:Rubik,sans-serif;font-weight:700;font-size:20px">נועה כהן</p><p style="margin:2px 0 0;font-size:12.5px;color:rgba(255,255,255,.45)">הבא בתור: אימון ג׳ · חזה, ביספס, אמות</p></div></div>
+<span style="border-radius:99px;background:rgba(225,29,46,.14);color:#ff5a67;padding:6px 12px;font-size:12.5px">שיא חדש היום</span></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:18px"><div style="border:1px solid #232327;background:#161618;border-radius:16px;padding:14px"><p style="margin:0;font-family:Rubik,sans-serif;font-weight:700;font-size:22px"><bdi>4/5</bdi></p><p style="margin:4px 0 0;font-size:12px;color:rgba(255,255,255,.45)">אימונים השבוע</p></div><div style="border:1px solid #232327;background:#161618;border-radius:16px;padding:14px"><p style="margin:0;font-family:Rubik,sans-serif;font-weight:700;font-size:22px">6 ימים</p><p style="margin:4px 0 0;font-size:12px;color:rgba(255,255,255,.45)">ברצף</p></div><div style="border:1px solid #232327;background:#161618;border-radius:16px;padding:14px"><p style="margin:0;font-family:Rubik,sans-serif;font-weight:700;font-size:22px"><bdi>64.2</bdi></p><p style="margin:4px 0 0;font-size:12px;color:rgba(255,255,255,.45)">משקל גוף (ק״ג)</p><p style="margin:4px 0 0;font-size:11.5px;color:#4ade80">−1.1 ק״ג בחודש</p></div><div style="border:1px solid #232327;background:#161618;border-radius:16px;padding:14px"><p style="margin:0;font-family:Rubik,sans-serif;font-weight:700;font-size:22px">שישה חודשים</p><p style="margin:4px 0 0;font-size:12px;color:rgba(255,255,255,.45)">סוג תוכנית</p></div></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px">
+<div style="border:1px solid #232327;background:#161618;border-radius:16px;padding:16px"><p style="margin:0 0 6px;font-size:13px;color:rgba(255,255,255,.55)">שיאים אחרונים</p><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #232327"><span style="font-size:13.5px;min-width:0">לחיצת חזה בשכיבה עם מוט</span><span dir="ltr" style="white-space:nowrap;font-size:13.5px">42.5 ק״ג <span style="color:#4ade80;font-size:12px">+2.5</span></span></div><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #232327"><span style="font-size:13.5px;min-width:0">חתירה עם תמיכה בחזה</span><span dir="ltr" style="white-space:nowrap;font-size:13.5px">32 ק״ג <span style="color:#4ade80;font-size:12px">+2</span></span></div><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #232327"><span style="font-size:13.5px;min-width:0">עליות מתח</span><span dir="ltr" style="white-space:nowrap;font-size:13.5px">9 חזרות <span style="color:#4ade80;font-size:12px">+1</span></span></div></div>
+<div style="border:1px solid #232327;background:#161618;border-radius:16px;padding:16px;display:flex;flex-direction:column;justify-content:space-between"><div><p style="margin:0;font-size:13px;color:rgba(255,255,255,.55)">משקל גוף, 30 יום</p><svg aria-hidden="true" viewBox="0 0 300 90" preserveAspectRatio="none" style="display:block;width:100%;height:90px;margin-top:10px"><defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E11D2E" stop-opacity=".35"></stop><stop offset="1" stop-color="#E11D2E" stop-opacity="0"></stop></linearGradient></defs><path d="M0 22 L30 28 L60 26 L90 36 L120 40 L150 38 L180 50 L210 55 L240 58 L270 66 L300 70 L300 90 L0 90 Z" fill="url(#wg)"></path><polyline points="0,22 30,28 60,26 90,36 120,40 150,38 180,50 210,55 240,58 270,66 300,70" fill="none" stroke="#E11D2E" stroke-width="2.5" vector-effect="non-scaling-stroke"></polyline></svg></div>
+<div style="margin-top:14px"><p style="margin:0 0 8px;font-size:13px;color:rgba(255,255,255,.55)">השבוע</p><div style="display:flex;gap:6px"><div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1"><div style="width:100%;max-width:18px;height:60px;display:flex;align-items:flex-end"><div style="width:100%;height:100%;border-radius:4px 4px 0 0;background:#E11D2E"></div></div><span style="font-size:11px;color:rgba(255,255,255,.4)">א׳</span></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1"><div style="width:100%;max-width:18px;height:60px;display:flex;align-items:flex-end"><div style="width:100%;height:70%;border-radius:4px 4px 0 0;background:#3B82F6"></div></div><span style="font-size:11px;color:rgba(255,255,255,.4)">ב׳</span></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1"><div style="width:100%;max-width:18px;height:60px;display:flex;align-items:flex-end"><div style="width:100%;height:100%;border-radius:4px 4px 0 0;background:#E11D2E"></div></div><span style="font-size:11px;color:rgba(255,255,255,.4)">ג׳</span></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1"><div style="width:100%;max-width:18px;height:60px;display:flex;align-items:flex-end"><div style="width:100%;height:0%;border-radius:4px 4px 0 0;background:#E11D2E"></div></div><span style="font-size:11px;color:rgba(255,255,255,.4)">ד׳</span></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1"><div style="width:100%;max-width:18px;height:60px;display:flex;align-items:flex-end"><div style="width:100%;height:100%;border-radius:4px 4px 0 0;background:#E11D2E"></div></div><span style="font-size:11px;color:rgba(255,255,255,.4)">ה׳</span></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1"><div style="width:100%;max-width:18px;height:60px;display:flex;align-items:flex-end"><div style="width:100%;height:80%;border-radius:4px 4px 0 0;background:#3B82F6"></div></div><span style="font-size:11px;color:rgba(255,255,255,.4)">ו׳</span></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1"><div style="width:100%;max-width:18px;height:60px;display:flex;align-items:flex-end"><div style="width:100%;height:0%;border-radius:4px 4px 0 0;background:#E11D2E"></div></div><span style="font-size:11px;color:rgba(255,255,255,.4)">ש׳</span></div></div></div></div>
+</div></div>
+</div>
+</div>
+<p style="margin:14px 0 0;font-size:13px;color:rgba(255,255,255,.4)">הדגמה של המסך, עם מתאמנים ונתונים לדוגמה.</p>
+</section>
+
+<section id="how" style="max-width:1200px;margin:0 auto;padding:140px 24px 0;display:flex;flex-wrap:wrap;gap:56px 80px;align-items:center">
+<div style="flex:1 1 460px;min-width:0">
+<p style="color:#E11D2E;font-size:15px;margin:0">איך זה עובד</p>
+<h2 class="gs-head" style="font-family:Rubik,sans-serif;font-weight:800;font-size:clamp(34px,4.4vw,56px);line-height:1.05;margin:12px 0 0">שלושה צעדים, ואתם באוויר</h2>
+<div class="gs-steps" style="position:relative;margin-top:44px;padding-inline-start:44px">
+<div class="gs-line" aria-hidden="true" style="position:absolute;top:8px;bottom:8px;right:15px;width:2px;background:linear-gradient(180deg,#E11D2E,rgba(225,29,46,.1))"></div>
+<div class="gs-step" style="position:relative">
+<span style="position:absolute;right:-44px;top:0;width:32px;height:32px;border-radius:99px;background:#E11D2E;display:flex;align-items:center;justify-content:center;font-family:Rubik,sans-serif;font-weight:800;font-size:15px;box-shadow:0 0 0 6px rgba(225,29,46,.18)">1</span>
+<p style="font-family:Rubik,sans-serif;font-weight:700;font-size:21px;margin:2px 0 0">שולחים את התוכנית</p>
+<p style="font-size:15.5px;line-height:1.65;color:rgba(255,255,255,.6);margin:8px 0 0">טבלה פשוטה: יום, תרגיל, קבוצת שריר, סטים, חזרות, מנוחה וקישור לסרטון.</p>
+</div>
+<div class="gs-step" style="position:relative;margin-top:36px">
+<span style="position:absolute;right:-44px;top:0;width:32px;height:32px;border-radius:99px;background:#1C1C1F;border:2px solid #E11D2E;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-family:Rubik,sans-serif;font-weight:800;font-size:15px">2</span>
+<p style="font-family:Rubik,sans-serif;font-weight:700;font-size:21px;margin:2px 0 0">הלקוח מתקין ונכנס</p>
+<p style="font-size:15.5px;line-height:1.65;color:rgba(255,255,255,.6);margin:8px 0 0">פותח קישור, מוסיף למסך הבית ונכנס עם Google או אימייל. הנתונים נשמרים בענן ועוברים איתו בין מכשירים.</p>
+</div>
+<div class="gs-step" style="position:relative;margin-top:36px">
+<span style="position:absolute;right:-44px;top:0;width:32px;height:32px;border-radius:99px;background:#1C1C1F;border:2px solid rgba(225,29,46,.5);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-family:Rubik,sans-serif;font-weight:800;font-size:15px">3</span>
+<p style="font-family:Rubik,sans-serif;font-weight:700;font-size:21px;margin:2px 0 0">מתאמנים ומתקדמים</p>
+<p style="font-size:15.5px;line-height:1.65;color:rgba(255,255,255,.6);margin:8px 0 0">הלקוח מתעד כל סט, ואתה מקבל ממנו דוח שבועי עם אימונים, ריצות, דקות וקילומטרים.</p>
+</div>
+</div>
+</div>
+<div class="gs-tile" style="flex:0 1 380px;min-width:0;margin:0 auto;border-radius:32px;border:1px solid #232327;background:radial-gradient(ellipse 80% 60% at 50% 100%,rgba(225,29,46,.22),transparent 70%),#121214;padding:34px 34px 0;text-align:center;overflow:hidden">
+<p style="font-family:Rubik,sans-serif;font-weight:700;font-size:22px;margin:0">דוח שבועי מוכן לשליחה</p>
+<p style="font-size:15px;line-height:1.6;color:rgba(255,255,255,.6);margin:10px auto 0;max-width:300px">אימוני כוח, ריצות, סך הדקות והקילומטרים ופירוט לפי ימים, בקובץ PDF אחד שהלקוח מוריד בלחיצה.</p>
+<div style="height:380px;overflow:hidden;margin-top:28px;display:flex;justify-content:center"><div class="ph" style="width:250px;height:max-content"><img loading="lazy" decoding="async" src="img/report.jpg" alt="דוח אימונים שבועי"></div></div>
+</div>
+</section>
+
+<section style="max-width:1200px;margin:0 auto;padding:140px 24px 0">
+<div class="gs-cta-box" style="position:relative;overflow:hidden;border-radius:36px;background-color:#E11D2E;background-image:repeating-linear-gradient(100deg,rgba(255,255,255,.09) 0 2px,transparent 2px 46px),radial-gradient(ellipse 70% 120% at 0% 100%,rgba(0,0,0,.45),transparent 60%),radial-gradient(ellipse 50% 80% at 100% 0%,rgba(255,255,255,.18),transparent 60%);padding:clamp(40px,6vw,80px);display:flex;flex-wrap:wrap;gap:32px;align-items:center;justify-content:space-between">
+<div style="flex:1 1 440px;min-width:0">
+<h2 style="font-family:Rubik,sans-serif;font-weight:900;font-size:clamp(32px,4.4vw,54px);line-height:1.05;margin:0;text-wrap:balance">רוצה לראות את זה על הלקוחות שלך?</h2>
+<p style="font-size:18px;line-height:1.6;color:rgba(255,255,255,.88);margin:16px 0 0;max-width:520px">פתח את האפליקציה בטלפון ותעבור על אימון מלא בעצמך. נשמח לטעון את התוכנית שלך ללקוח הראשון.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;flex:0 1 300px">
+<a href="../" style="background:#fff;color:#0b0b0c;text-decoration:none;border-radius:16px;height:58px;display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 18px 40px -12px rgba(0,0,0,.5)">פתח את ProTrack</a>
+<p style="margin:0;text-align:center;font-size:15px;color:rgba(255,255,255,.88)">ליצירת קשר: [מספר וואטסאפ / אימייל]</p>
+</div>
+</div>
+</section>
+
+<footer style="position:relative;max-width:1200px;margin:0 auto;padding:90px 24px 0;overflow:hidden">
+<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:14px;color:rgba(255,255,255,.45)">
+<span>ProTrack · יומן אימונים</span>
+<span>צילומי המסך מהאפליקציה, עם נתוני דוגמה</span>
+</div>
+<p class="gs-word" aria-hidden="true" dir="ltr" style="font-family:Rubik,sans-serif;font-weight:900;font-size:clamp(90px,19vw,270px);line-height:.8;margin:30px 0 0;text-align:center;letter-spacing:-.04em;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 85%);-webkit-background-clip:text;background-clip:text;color:transparent">ProTrack</p>
+</footer>
+</div>
+<script src="js/gsap.min.js"></script>
+<script src="js/ScrollTrigger.min.js"></script>
+<script>
+{
+class DCLogic { constructor() { this.props = {}; this.state = {}; } }
+class Component extends DCLogic {
+componentDidMount() { this._tries = 0; this.boot(); }
+componentWillUnmount() { clearTimeout(this._wait); if (this.ctx) this.ctx.revert(); }
+boot() {
+const g = window.gsap, ST = window.ScrollTrigger;
+if (!g || !ST) { if (this._tries++ < 50) this._wait = setTimeout(() => this.boot(), 100); return; }
+if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+const root = document.querySelector('[data-gs-root]');
+if (!root) return;
+g.registerPlugin(ST);
+const canScroll = document.documentElement.scrollHeight > window.innerHeight + 40;
+this.ctx = g.context(() => {
+const tl = g.timeline({ defaults: { ease: 'power3.out' } });
+tl.from('.gs-h1', { y: 46, opacity: 0, duration: 0.9 })
+.from('.gs-sub', { y: 24, opacity: 0, duration: 0.7 }, '-=0.55')
+.from('.gs-cta > *', { y: 20, opacity: 0, stagger: 0.08, duration: 0.6 }, '-=0.45')
+.from('.gs-pills > *', { y: 12, opacity: 0, stagger: 0.06, duration: 0.5 }, '-=0.4')
+.from('.gs-phone-c', { y: 170, opacity: 0, duration: 1.1 }, '-=0.6')
+.from('.gs-phone-s', { y: 220, opacity: 0, duration: 1.1, stagger: 0.12 }, '-=0.95')
+.from('.gs-chip', { scale: 0.6, opacity: 0, stagger: 0.15, duration: 0.6, ease: 'back.out(2)' }, '-=0.5');
+if (!canScroll) return;
+const hero = { trigger: '.gs-hero', start: 'top top', end: 'bottom top', scrub: true };
+g.to('.gs-phone-c', { yPercent: -8, ease: 'none', scrollTrigger: hero });
+g.to('.gs-phone-s', { yPercent: -18, ease: 'none', scrollTrigger: hero });
+g.to('.gs-chip', { yPercent: -120, ease: 'none', scrollTrigger: hero });
+g.to('.gs-arc', { scale: 1.3, opacity: 0.5, ease: 'none', scrollTrigger: hero });
+g.utils.toArray('.gs-head').forEach((el) => g.fromTo(el, { y: 50, opacity: 0 }, { y: 0, opacity: 1, ease: 'none', scrollTrigger: { trigger: el, start: 'top 98%', end: 'top 70%', scrub: 0.6 } }));
+g.utils.toArray('.gs-tile').forEach((el) => g.fromTo(el, { y: 80, opacity: 0, scale: 0.96 }, { y: 0, opacity: 1, scale: 1, ease: 'none', scrollTrigger: { trigger: el, start: 'top 100%', end: 'top 72%', scrub: 0.6 } }));
+g.utils.toArray('.gs-rise').forEach((el) => g.fromTo(el, { y: 90 }, { y: 0, ease: 'none', scrollTrigger: { trigger: el.closest('.gs-tile') || el, start: 'top 95%', end: 'center 45%', scrub: true } }));
+g.fromTo('.gs-line', { scaleY: 0 }, { scaleY: 1, transformOrigin: '50% 0%', ease: 'none', scrollTrigger: { trigger: '.gs-steps', start: 'top 75%', end: 'bottom 55%', scrub: true } });
+g.utils.toArray('.gs-step').forEach((el) => g.fromTo(el, { x: -50, opacity: 0 }, { x: 0, opacity: 1, ease: 'none', scrollTrigger: { trigger: el, start: 'top 92%', end: 'top 68%', scrub: 0.6 } }));
+g.fromTo('.gs-cta-box', { scale: 0.88, opacity: 0.35 }, { scale: 1, opacity: 1, ease: 'none', scrollTrigger: { trigger: '.gs-cta-box', start: 'top 98%', end: 'top 55%', scrub: true } });
+g.fromTo('.gs-word', { yPercent: 45, opacity: 0 }, { yPercent: 0, opacity: 1, ease: 'none', scrollTrigger: { trigger: '.gs-word', start: 'top 100%', end: 'bottom 95%', scrub: true } });
+g.set('.track', { animation: 'none' });
+const mq = g.fromTo('.track', { xPercent: -50 }, { xPercent: 0, duration: 30, ease: 'none', repeat: -1 });
+ST.create({ start: 0, end: 'max', onUpdate: (self) => { const boost = Math.min(7, 1 + Math.abs(self.getVelocity()) / 250); g.to(mq, { timeScale: boost, duration: 0.2, overwrite: true, onComplete: () => g.to(mq, { timeScale: 1, duration: 1.4, ease: 'power2.out' }) }); } });
+}, root);
+document.querySelectorAll('img').forEach((im) => { if (!im.complete) im.addEventListener('load', () => ST.refresh(), { once: true }); });
+g.delayedCall(0.6, () => ST.refresh());
+}
+renderVals() {
+return {};
+}
+}
+const start = () => new Component().componentDidMount();
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+}
+</script>
+</body>
+</html>

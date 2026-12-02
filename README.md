@@ -13,6 +13,8 @@
 | `src/firebase-config.js` | הגדרות ה-Web App מ-Firebase |
 | `src/style.css` | העיצוב |
 | `public/` | manifest, service worker ואייקונים להתקנה |
+| `public/landing/` | דף הנחיתה למאמני כושר (HTML, תמונות ו-GSAP) |
+| `firebase.json` | הגדרות Firebase Hosting וחוקי האבטחה |
 | `firestore.rules`, `storage.rules` | חוקי אבטחה: כל משתמש רואה רק את הנתונים שלו |
 
 מבנה הנתונים ב-Firestore:
@@ -28,7 +30,20 @@
 4. **Storage:** Build → Storage → Get started. בלשונית Rules הדבק את `storage.rules` ולחץ Publish. (בפרויקטים חדשים Storage דורש תוכנית Blaze; בלי זה הכול עובד חוץ מהעלאת תמונות.)
 5. **GitHub Pages:** Settings → Pages → Source: **GitHub Actions**. כל push ל-`main` בונה ומפרסם אוטומטית.
 
-הכתובת: https://dvircederboim.github.io/Protrack/
+הכתובות:
+- האפליקציה: https://dvircederboim.github.io/Protrack/
+- דף הנחיתה למאמנים: https://dvircederboim.github.io/Protrack/landing/
+
+## Firebase Hosting
+
+`firebase.json` מפרסם את אותה בנייה (`dist`): האפליקציה בכתובת `/` ודף הנחיתה ב-`/landing/`.
+כדי שכל push יעלה גם ל-Firebase:
+1. במאגר: Settings → Secrets and variables → Actions.
+2. בלשונית Variables הוסף `FIREBASE_PROJECT_ID` עם ה-Project ID של הפרויקט.
+3. בלשונית Secrets הוסף `FIREBASE_SERVICE_ACCOUNT` עם קובץ ה-JSON של חשבון שירות (Firebase Console → Project settings → Service accounts → Generate new private key).
+בלי הסוד הזה הפרסום ל-Firebase פשוט מדולג, ו-GitHub Pages ממשיך לעבוד.
+
+אחרי הפרסום הכתובות יהיו `https://<project-id>.web.app/` ו-`https://<project-id>.web.app/landing/`.
 
 ## פיתוח מקומי
 
