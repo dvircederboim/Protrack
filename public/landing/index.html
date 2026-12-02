@@ -75,7 +75,7 @@ header nav a:not([href="#how"]){display:none}
 <span style="border:1px solid rgba(255,255,255,.1);border-radius:99px;padding:7px 14px">עברית מלאה</span>
 </div>
 
-<div class="hero-stage" style="position:relative;display:flex;justify-content:center;align-items:flex-start;margin-top:64px;height:600px;overflow:hidden;padding-top:12px">
+<div class="hero-stage" style="position:relative;display:flex;justify-content:center;align-items:flex-start;margin-top:64px;height:600px;clip-path:inset(-600px -100vw 0 -100vw);padding-top:12px">
 <div class="gs-arc" aria-hidden="true" style="position:absolute;bottom:-60px;left:50%;transform:translateX(-50%);width:min(1000px,120%);height:300px;border-radius:50%;border-top:1px solid rgba(255,90,103,.55);background:radial-gradient(ellipse 50% 60% at 50% 0%,rgba(225,29,46,.45),transparent 70%);filter:blur(.3px)"></div>
 <div class="ph hide-sm gs-phone-s" style="width:236px;transform:translate(-36px,70px) rotate(7deg);opacity:.85"><img loading="lazy" decoding="async" src="img/session.jpg" alt="מסך אימון: סט, משקל וחזרות"></div>
 <div class="ph gs-phone-c" style="width:290px;position:relative;z-index:2;box-shadow:0 50px 100px -20px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.08),0 0 120px -20px rgba(225,29,46,.55)"><img decoding="async" fetchpriority="high" src="img/home.jpg" alt="מסך הבית: האימון הבא ורצף אימונים"></div>
@@ -298,8 +298,8 @@ tl.from('.gs-h1', { y: 46, opacity: 0, duration: 0.9 })
 .from('.gs-chip', { scale: 0.6, opacity: 0, stagger: 0.15, duration: 0.6, ease: 'back.out(2)' }, '-=0.5');
 if (!canScroll) return;
 const hero = { trigger: '.gs-hero', start: 'top top', end: 'bottom top', scrub: true };
-g.to('.gs-phone-c', { yPercent: -8, ease: 'none', scrollTrigger: hero });
-g.to('.gs-phone-s', { yPercent: -18, ease: 'none', scrollTrigger: hero });
+g.to('.gs-phone-c', { yPercent: 6, ease: 'none', scrollTrigger: hero });
+g.to('.gs-phone-s', { yPercent: 12, ease: 'none', scrollTrigger: hero });
 g.to('.gs-chip', { yPercent: -120, ease: 'none', scrollTrigger: hero });
 g.to('.gs-arc', { scale: 1.3, opacity: 0.5, ease: 'none', scrollTrigger: hero });
 g.utils.toArray('.gs-head').forEach((el) => g.fromTo(el, { y: 50, opacity: 0 }, { y: 0, opacity: 1, ease: 'none', scrollTrigger: { trigger: el, start: 'top 98%', end: 'top 70%', scrub: 0.6 } }));
