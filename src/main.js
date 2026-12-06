@@ -112,17 +112,22 @@ const back=to=>`<button class="back" data-act="go" data-arg="${to}">${ic("right"
 const chipsRest=()=>`<div class="chips">${REST_OPTIONS.map(s=>`<button class="chip${S.settings.rest_seconds===s?" on":""}" data-act="rest" data-arg="${s}">${s} שנ׳</button>`).join("")}</div>`;
 const guideBtn=n=>`<button class="mini" data-act="info" data-arg="${esc(n)}">${ic("play")} הסבר וסרטון</button>`;
 const ytSearch=e=>"https://www.youtube.com/results?search_query="+encodeURIComponent((e?.en||e?.name||"")+(e?.en?" exercise proper form":" תרגיל ביצוע נכון"));
-function infoHtml(n){const own=byName(n),x=extInfo(n)||own||{name:n},e={...x,...(own||{})},tips=(extInfo(n)||{}).tips||[],img=(extInfo(n)||{}).img||"";
- const mine=safeUrl(S.guides[n]||own?.guide||"");
- return`${modal.prev?`<button class="back" data-act="infoBack">${ic("right")} חזרה לרשימה</button>`:""}<h3>${esc(n)}</h3>
- <p class="s12 red mt4">${esc(catOf(e))}${e.equip||x.equip?` <span class="m40">· ${esc(e.equip||x.equip)}</span>`:""}</p>
- ${img?`<img alt="" src="${esc(img)}" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:#fff;margin-top:12px">`:""}
- <div class="stack mt16">${mine?`<a class="btn" style="gap:8px" href="${esc(mine)}" target="_blank" rel="noopener">${ic("play")} צפה בסרטון</a>`:`<a class="btn" style="gap:8px" href="${esc(ytSearch(x))}" target="_blank" rel="noopener">${ic("play")} חיפוש סרטון ביוטיוב</a>`}
- <button class="btn2" data-act="guideEdit" data-arg="${esc(n)}">${mine?"החלף קישור לסרטון":"+ הוסף קישור לסרטון"}</button></div>
- <p class="s13 m55 mt24">דגשים</p>
- ${tips.length?`<div class="card p16 mt8"><ol style="margin:0;padding-inline-start:18px;line-height:1.7" class="s14">${tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div><p class="note mt8">הדגשים מבוססים על הוראות הביצוע במאגר הפתוח free-exercise-db.</p>`
+function lastFor(n){for(const w of S.workouts){const e=(w.exercises||[]).find(x=>x.name===n);if(e?.sets?.length)return e.sets[e.sets.length-1]}return null}
+function infoHtml(n){const own=byName(n),xi=extInfo(n),e={...(xi||{}),...(own||{}),name:n},tips=xi?.tips||[],img=xi?.img||"";
+ const mine=safeUrl(S.guides[n]||own?.guide||""),bw=e.weight==="bw",b=best(n,bw),l=lastFor(n);
+ const pr=bw?(b.reps?b.reps+" חזרות":"—"):(b.weight?b.weight+" ק״ג":"—");
+ const last=l?(l.bodyweight||!l.weight?"משקל גוף":l.weight+" ק״ג")+" × "+l.reps:"—";
+ const chip=(t,on)=>`<span class="chip${on?" on":""}" style="height:28px;padding:0 10px;font-size:12px">${esc(t)}</span>`;
+ return`${modal.prev?`<button class="back" data-act="infoBack">${ic("right")} חזרה לרשימה</button>`:""}
+ <div style="display:flex;gap:14px;align-items:center">${img?`<img alt="" src="${esc(img)}" style="width:92px;height:92px;flex:none;object-fit:cover;border-radius:14px;background:#fff">`:`<span class="ico" style="width:92px;height:92px;border-radius:14px">${ic("dumb")}</span>`}
+ <div><h3>${esc(n)}</h3><div class="chips mt8" style="gap:6px">${chip(catOf(e),1)}${e.equip?chip(e.equip):""}${e.sets?chip(e.sets+" × "+(e.repsLabel||e.reps)):""}${e.restLabel&&e.restLabel!=="—"?chip("מנוחה "+e.restLabel):""}</div></div></div>
+ <div class="grid2 mt16"><div class="tile" style="text-align:center;padding:12px"><b dir="ltr">${esc(pr)}</b><span>שיא אישי</span></div><div class="tile" style="text-align:center;padding:12px"><b dir="ltr" style="font-size:18px">${esc(last)}</b><span>פעם קודמת</span></div></div>
+ <p class="s13 m55 mt20">דגשים</p>
+ ${tips.length?`<div class="mt12">${tips.map((t,k)=>`<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px"><span class="ico" style="width:26px;height:26px;color:var(--red);font-size:13px">${k+1}</span><span class="s14" style="line-height:1.55">${esc(t)}</span></div>`).join("")}</div><p class="note">הדגשים מבוססים על הוראות הביצוע במאגר הפתוח free-exercise-db.</p>`
   :`<p class="s13 m30 mt8" style="line-height:1.6">אין עדיין דגשים ממקור מוסמך לתרגיל הזה.</p>`}
- <button class="btn2 mt16" data-act="close">סגור</button>`}
+ <div class="mt16" style="display:flex;gap:8px"><a class="btn" style="gap:8px;flex:1" href="${esc(mine||ytSearch(e))}" target="_blank" rel="noopener">${ic("play")} ${mine?"צפה בסרטון":"חיפוש סרטון ביוטיוב"}</a>
+ <button class="btn2" style="width:52px;flex:none" data-act="guideEdit" data-arg="${esc(n)}" aria-label="${mine?"החלף קישור לסרטון":"הוסף קישור לסרטון"}"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></button></div>
+ <button class="ghost mt8" data-act="close">סגור</button>`}
 
 const V={
 home(){const p=prog(CYCLE[S.settings.cycle_index%3]);
