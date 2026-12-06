@@ -142,3 +142,84 @@ export async function wipe() {
   }
   meta();
 }
+
+/* ---------- coach mode: trainees (cloud only) ---------- */
+const emailKey = (e) => String(e || "").trim().toLowerCase();
+
+export async function roleOf() {
+  if (!cloud) return "athlete";
+  const { f, db } = F;
+  const m = await f.getDoc(f.doc(db, "users", uid));
+  return m.exists() && m.data().role === "coach" ? "coach" : "athlete";
+}
+
+export async function setRole(role) {
+  if (!cloud) return;
+  const { f, db } = F;
+  await f.setDoc(f.doc(db, "users", uid), { role }, { merge: true });
+}
+
+export async function listTrainees() {
+  if (!cloud) return [];
+  const { f, db } = F;
+  const snap = await f.getDocs(f.collection(db, "users", uid, "trainees"));
+  return snap.docs.map((d) => d.data());
+}
+
+export async function addTrainee({ email, name, phone }) {
+  if (!cloud) throw new Error("cloud-required");
+  const { f, db, auth } = F;
+  const k = emailKey(email);
+  const created = new Date().toISOString();
+  await f.setDoc(f.doc(db, "invites", k), {
+    email: k, coachUid: uid, coachName: auth.currentUser?.displayName || "", created,
+  });
+  const rec = { email: k, name: name || k, phone: phone || "", created };
+  await f.setDoc(f.doc(db, "users", uid, "trainees", k), rec);
+  return rec;
+}
+
+export async function traineeInfo(email) {
+  if (!cloud) return null;
+  const { f, db } = F;
+  const s = await f.getDoc(f.doc(db, "invites", emailKey(email)));
+  return s.exists() ? s.data() : null;
+}
+
+export async function removeTrainee(email) {
+  if (!cloud) return;
+  const { f, db } = F;
+  const k = emailKey(email);
+  const inv = await traineeInfo(k);
+  if (inv?.traineeUid) {
+    const link = f.doc(db, "links", inv.traineeUid);
+    if ((await f.getDoc(link)).exists()) await f.deleteDoc(link);
+  }
+  await f.deleteDoc(f.doc(db, "invites", k));
+  await f.deleteDoc(f.doc(db, "users", uid, "trainees", k));
+}
+
+export async function loadTraineeData(traineeUid) {
+  const { f, db } = F;
+  const get = async (c, n) => (await f.getDocs(
+    f.query(f.collection(db, "users", traineeUid, c), f.orderBy("date", "desc"), f.limit(n)))).docs.map((x) => x.data());
+  const [workouts, weights] = await Promise.all([get("workouts", 10), get("weights", 10)]);
+  return { workouts, weights };
+}
+
+// Trainee side: if a coach invited this email, link the account to that coach.
+export async function claimInvite() {
+  if (!cloud) return null;
+  const { f, db, auth } = F;
+  const k = emailKey(auth.currentUser?.email);
+  if (!k) return null;
+  const inv = await f.getDoc(f.doc(db, "invites", k));
+  if (!inv.exists()) return null;
+  const d = inv.data();
+  const link = f.doc(db, "links", uid);
+  if (!(await f.getDoc(link)).exists()) {
+    await f.setDoc(link, { coachUid: d.coachUid, traineeUid: uid });
+  }
+  if (d.traineeUid !== uid) await f.updateDoc(f.doc(db, "invites", k), { traineeUid: uid });
+  return d.coachName || "המאמן שלך";
+}

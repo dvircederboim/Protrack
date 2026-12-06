@@ -81,6 +81,7 @@ const ic=(n,c="i")=>`<svg class="${c}" viewBox="0 0 24 24">${IC[n]}</svg>`;
 
 /* state */
 let view="home",arg=null,sess=null,modal=null,runType="easy",restTimer=null;
+let role="athlete",trainees=[],traineesLoaded=false,tv={email:null,status:null};
 const NONAV=new Set(["session","login"]);
 const app=document.getElementById("app"),mroot=document.getElementById("modal");
 
@@ -166,10 +167,29 @@ me(){return`<h1>אני</h1>
  <div class="card p16 mt24">${store.cloud?`<p class="s12 m30">החשבון המחובר</p><p class="s15 mt4" dir="ltr" style="text-align:right;overflow-wrap:anywhere">${esc(user?.email||user?.displayName||"—")}</p><button class="mini mt12" data-act="logout">התנתקות</button>`
   :`<p class="s12 m30">מצב מקומי</p><p class="s14 mt4">הנתונים נשמרים רק בדפדפן הזה. כשמחברים את Firebase נכנסים עם חשבון, והנתונים מסונכרנים בין המכשירים.</p>`}</div>
  <p class="s12 m30 mt24 mb12">זמן מנוחה</p>${chipsRest()}
- <p class="note mt12">טיימר המנוחה מתחיל מהזמן שבחרת כאן, ואפשר להאריך אותו ב-30 שניות בכל פעם.</p>
+ ${roleCard()}<p class="note mt12">טיימר המנוחה מתחיל מהזמן שבחרת כאן, ואפשר להאריך אותו ב-30 שניות בכל פעם.</p>
  ${installHint()}
  <div class="mt32 stack"><button class="btn2 danger" data-act="confirm" data-arg="wipe">מחק את כל הנתונים</button></div>
  <p class="note mt24" style="text-align:center">ProTrack · גרסה ${APP_VERSION}</p>`},
+trainees(){
+ if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">טוען…</p>`}
+ if(!store.cloud)return`<h1>מתאמנים</h1><p class="s13 m40 mt16" style="line-height:1.6">מצב מאמן דורש חיבור ל-Firebase. אחרי החיבור תוכל להזמין מתאמנים כאן.</p>`;
+ return`<h1>מתאמנים</h1><p class="s13 m40 mt4">${trainees.length?`${trainees.length} מתאמנים`:"עוד אין מתאמנים"}</p>
+ <div class="card p16 mt24"><p class="s13 m55">מתאמן חדש</p><p class="s12 m30 mt4" style="line-height:1.6">המתאמן מתחבר עם המייל הזה, והחיבור נוצר אוטומטית.</p>
+ <div class="stack mt12"><input id="tName" class="field sm" placeholder="שם"><input id="tMail" class="field sm" type="email" placeholder="אימייל" dir="ltr"><input id="tPhone" class="field sm" type="tel" placeholder="טלפון" dir="ltr"></div>
+ <p id="tErr" class="s12 red mt8" style="min-height:16px"></p><button class="btn mt12" data-act="addTrainee">הזמן מתאמן</button></div>
+ <div class="stack mt24">${trainees.map(t=>`<button class="card listrow" data-act="go" data-arg="tr:${esc(t.email)}"><span class="ico red">${ic("user")}</span><span style="flex:1"><span class="s15" style="display:block">${esc(t.name)}</span><span class="s12 m40" dir="ltr" style="display:block;text-align:start">${esc(t.email)}</span></span><span class="m30">${ic("left")}</span></button>`).join("")}</div>`},
+ctrainee(){
+ if(tv.email!==arg){openTrainee(arg);return`<p class="s13 m40">טוען…</p>`}
+ const t=trainees.find(x=>x.email===arg)||{name:arg,email:arg};
+ const head=`${back("trainees")}<p class="s12 red">מתאמן</p><h1>${esc(t.name)}</h1><p class="s13 m40 mt4" dir="ltr">${esc(arg)}</p>`;
+ const removeBtn=`<div class="mt32"><button class="btn2 danger" data-act="rmTrainee" data-arg="${esc(arg)}">הסר מתאמן</button></div>`;
+ if(tv.status==="loading")return head+`<p class="s13 m40 mt24">טוען…</p>`;
+ if(tv.status==="pending")return head+`<div class="card p16 mt24"><p class="s13 m55">עדיין לא התחבר</p><p class="s12 m30 mt8" style="line-height:1.6">המתאמן צריך להיכנס לאפליקציה עם המייל הזה כדי שתוכל לראות את הנתונים שלו.</p></div>`+removeBtn;
+ if(tv.status==="error")return head+`<p class="s13 red mt24">לא הצלחנו לטעון את הנתונים של המתאמן.</p>`+removeBtn;
+ const{workouts,weights}=tv.data;
+ return head+`<p class="s12 m30 mt24 mb12">אימונים אחרונים</p><div class="stack">${workouts.map(w=>`<div class="card row" style="padding:14px 16px"><div><p class="s14">${esc(w.program_name)}</p><p class="s11 m30 mt4">${hebDate(w.date)}</p></div><div class="s12 m55" dir="ltr">${w.duration_minutes||0} דק׳${w.rpe?` · RPE ${w.rpe}`:""}</div></div>`).join("")||`<p class="s13 m30">עוד לא הושלם אימון.</p>`}</div>
+ <p class="s12 m30 mt24 mb12">משקל</p><div class="card p16 stack">${weights.slice(0,5).map(w=>`<div class="row s13"><span class="m40">${hebDate(w.date)}</span><span dir="ltr">${w.kg} ק״ג</span></div>`).join("")||`<p class="s13 m30">אין מדידות</p>`}</div>${removeBtn}`},
 login(){return`<div style="min-height:80vh;display:flex;flex-direction:column;justify-content:center">
  <div class="logo">${ic("dumb")}</div><h1 style="text-align:center;font-size:30px;margin-top:16px">ProTrack</h1><p class="s14 m40 mt4" style="text-align:center">יומן האימונים שלך</p>
  <button class="btn2 mt32" data-act="google"><svg viewBox="0 0 48 48" width="20" height="20" style="margin-inline-end:10px"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3A12 12 0 1 1 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7A20 20 0 1 0 44 24c0-1.2-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8A12 12 0 0 1 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7A20 20 0 0 0 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A12 12 0 0 1 12.7 28l-6.5 5A20 20 0 0 0 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.2-.1-2.3-.4-3.5z"/></svg>כניסה עם Google</button>
@@ -180,9 +200,17 @@ login(){return`<div style="min-height:80vh;display:flex;flex-direction:column;ju
  <button class="ghost mt8" data-act="forgot">שכחתי סיסמה</button></div>`}
 };
 
-function nav(){const t=[["home","בית","home"],["workouts","אימונים","dumb"],["progress","התקדמות","trend"],["me","אני","user"]];
- const act=view==="detail"?"workouts":view==="run"?"home":view;
- return`<nav><div class="g">${t.map(([k,l,i])=>`<button class="${act===k?"on":""}" data-act="go" data-arg="${k}">${ic(i)}<span>${l}</span></button>`).join("")}</div></nav>`}
+const roleCard=()=>store.cloud?`<div class="card p16 mt24"><p class="s13 m55">מצב מאמן</p><p class="s12 m30 mt4" style="line-height:1.6">מוסיף לשונית "מתאמנים": מזמינים מתאמן במייל, ורואים את האימונים והמשקל שלו.</p><button class="mini mt12" data-act="toggleRole">${role==="coach"?"כבה מצב מאמן":"הפעל מצב מאמן"}</button></div>`:"";
+async function loadTrainees(){traineesLoaded=true;try{trainees=await store.listTrainees()}catch(e){console.error(e);trainees=[];toast("טעינת המתאמנים נכשלה")}render()}
+async function openTrainee(email){tv={email,status:"loading"};render();
+ try{const inv=await store.traineeInfo(email);tv=inv?.traineeUid?{email,status:"ok",data:await store.loadTraineeData(inv.traineeUid)}:{email,status:"pending"}}
+ catch(e){console.error(e);tv={email,status:"error"}}
+ render()}
+async function removeTrainee(em){try{await store.removeTrainee(em);traineesLoaded=false;tv={email:null,status:null};toast("המתאמן הוסר");go("trainees")}catch(e){console.error(e);toast("ההסרה נכשלה")}}
+function nav(){let t=[["home","בית","home"],["workouts","אימונים","dumb"],["progress","התקדמות","trend"],["me","אני","user"]];
+ if(role==="coach")t.splice(3,0,["trainees","מתאמנים","user"]);
+ const act=view==="detail"?"workouts":view==="run"?"home":view==="ctrainee"?"trainees":view;
+ return`<nav><div class="g" style="grid-template-columns:repeat(${t.length},1fr)">${t.map(([k,l,i])=>`<button class="${act===k?"on":""}" data-act="go" data-arg="${k}">${ic(i)}<span>${l}</span></button>`).join("")}</div></nav>`}
 
 function render(){app.innerHTML=`<div class="wrap${NONAV.has(view)?" nonav":""}">${V[view]()}</div>${NONAV.has(view)?"":nav()}`;renderModal();if(view==="progress")drawWeight()}
 
@@ -214,7 +242,7 @@ function renderModal(){if(!modal){mroot.innerHTML="";return}const m=modal;let h=
  <p id="cErr" class="s12 red mt12"></p><div class="stack mt12"><button class="btn" data-act="saveCustom">הוסף והחלף</button><button class="btn2" data-act="close">ביטול</button></div>`;
  if(m.t==="guide")h=`<h3>קישור הדרכה לתרגיל</h3><p class="s12 m40 mt4">${esc(m.name)}</p><input id="guideIn" class="field sm mt12" placeholder="https://..." dir="ltr" value="${esc(S.guides[m.name]||"")}">
  <div class="stack mt16"><button class="btn" data-act="saveGuide">שמור</button><button class="btn2" data-act="close">ביטול</button></div>`;
- if(m.t==="confirm"){const c={cancel:["לבטל את האימון?","הסטים שביצעת בסבב הזה לא יישמרו.","כן, בטל אימון"],early:["לסיים את האימון עכשיו?","יישמרו רק הסטים שהשלמת, והמחזור יתקדם לאימון הבא.","סיים ושמור"],wipe:["למחוק את כל הנתונים?","כל האימונים, הריצות, מדידות המשקל והתמונות יימחקו לצמיתות.","כן, מחק הכול"]}[m.k];
+ if(m.t==="confirm"){const c={rmTrainee:["להסיר את המתאמן?","הקשר ייפסק והמתאמן לא יראה יותר את המאמן. הנתונים שלו לא נמחקים.","כן, הסר"],cancel:["לבטל את האימון?","הסטים שביצעת בסבב הזה לא יישמרו.","כן, בטל אימון"],early:["לסיים את האימון עכשיו?","יישמרו רק הסטים שהשלמת, והמחזור יתקדם לאימון הבא.","סיים ושמור"],wipe:["למחוק את כל הנתונים?","כל האימונים, הריצות, מדידות המשקל והתמונות יימחקו לצמיתות.","כן, מחק הכול"]}[m.k];
  h=`<h3>${c[0]}</h3><p class="s13 m40 mt8" style="line-height:1.6">${c[1]}</p><div class="stack mt20"><button class="btn" data-act="yes">${c[2]}</button><button class="btn2" data-act="close">חזרה</button></div>`}
  if(m.t==="rpe")h=`<h3>איך היה האימון?</h3><p class="s12 m40 mt8">דרג את המאמץ מ-1 (קל) עד 5 (קשה מאוד)</p><div class="rpe mt16">${[1,2,3,4,5].map(n=>`<button data-act="rate" data-arg="${n}">${n}</button>`).join("")}</div><button class="ghost mt8" data-act="rate" data-arg="0">דלג</button>`;
  if(m.t==="photo"){const p=S.photos.find(x=>x.id===m.id);h=`<img alt="" src="${esc(p?.src)}" style="width:100%;max-height:52vh;object-fit:contain;border-radius:10px"><p class="s12 m40 mt8">${p?hebDate(p.date):""}</p>
@@ -231,7 +259,7 @@ function reportHtml(){const ws=weekStart().getTime(),we=ws+7*864e5,inW=x=>{const
  <table><thead><tr><th style="text-align:right">יום</th><th>כוח</th><th>ריצות</th></tr></thead><tbody>${rows}</tbody></table></div>
  <div class="stack mt16"><button class="btn" data-act="pdf">הורד PDF</button><button class="btn2" data-act="close">סגור</button></div>`}
 
-function go(to){if(to.startsWith("detail:")){view="detail";arg=to.slice(7)}else view=to;modal=null;stopRest();render();window.scrollTo(0,0)}
+function go(to){if(to.startsWith("detail:")){view="detail";arg=to.slice(7)}else if(to.startsWith("tr:")){view="ctrainee";arg=to.slice(3)}else view=to;modal=null;stopRest();render();window.scrollTo(0,0)}
 function stopRest(){clearInterval(restTimer);restTimer=null}
 function openRest(sec){modal={t:"rest",end:Date.now()+sec*1000,left:sec};renderModal();stopRest();restTimer=setInterval(()=>{if(!modal||modal.t!=="rest"){stopRest();return}modal.left=Math.max(0,Math.ceil((modal.end-Date.now())/1000));if(modal.left<=0){stopRest();modal=null;renderModal();try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}return}const e=document.getElementById("restLeft");if(e)e.textContent=fmtPace(modal.left)},1000)}
 
@@ -262,8 +290,13 @@ const A={
  rest30(){modal.end+=30000;modal.left+=30;const e=document.getElementById("restLeft");if(e)e.textContent=fmtPace(modal.left)},
  closeRest(){stopRest();modal=null;renderModal()},
  confirm(k){modal={t:"confirm",k};renderModal()},
- yes(){const k=modal.k;modal=null;if(k==="cancel"){sess=null;releaseWake();go("home")}else if(k==="early")finish();else{const keep=S.settings.rest_seconds;S=empty();S.settings.rest_seconds=keep;render();store.wipe().then(()=>toast("כל הנתונים נמחקו")).catch(()=>toast("המחיקה נכשלה, נסה שוב"))}},
+ yes(){const k=modal.k,em=modal.email;modal=null;if(k==="rmTrainee"){removeTrainee(em);return}if(k==="cancel"){sess=null;releaseWake();go("home")}else if(k==="early")finish();else{const keep=S.settings.rest_seconds;S=empty();S.settings.rest_seconds=keep;render();store.wipe().then(()=>toast("כל הנתונים נמחקו")).catch(()=>toast("המחיקה נכשלה, נסה שוב"))}},
  close(){modal=null;renderModal()},
+ addTrainee(){const g=id=>document.getElementById(id),err=g("tErr"),mail=g("tMail").value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){err.textContent="צריך אימייל תקין.";return}
+  store.addTrainee({email:mail,name:g("tName").value.trim(),phone:g("tPhone").value.trim()}).then(()=>{traineesLoaded=false;toast("המתאמן הוזמן");render()}).catch(e=>{console.error(e);err.textContent="לא הצלחתי להזמין. ייתכן שכבר קיימת הזמנה למייל הזה."})},
+ rmTrainee(em){modal={t:"confirm",k:"rmTrainee",email:em};renderModal()},
+ async toggleRole(){const next=role==="coach"?"athlete":"coach";try{await store.setRole(next);role=next;traineesLoaded=false;if(next==="athlete"&&(view==="trainees"||view==="ctrainee"))go("me");else render();toast(next==="coach"?"מצב מאמן הופעל":"מצב מאמן כובה")}catch(e){console.error(e);toast("השינוי נכשל")}},
  rate(n){const w=S.workouts.find(x=>x.id===sess.savedId);if(w&&+n){w.rpe=+n;store.put("workouts",w)}sess=null;go("home");toast("האימון נשמר")},
  runType(k){runType=k;render()},
  saveRun(){const err=document.getElementById("rerr");const val=id=>document.getElementById(id)?.value;
@@ -339,6 +372,9 @@ store.init(async u=>{
  if(!u){user=null;S=empty();sess=null;modal=null;view="login";render();return}
  user=u;app.innerHTML=`<div class="wrap"><p class="s13 m40">טוען את הנתונים שלך…</p></div>`;
  try{S=await store.load()}catch(e){console.error(e);S=empty();toast("טעינת הנתונים נכשלה")}
+ role=await store.roleOf().catch(()=>"athlete");
+ const coachName=await store.claimInvite().catch(()=>null);
+ if(coachName)setTimeout(()=>toast(`חובר למאמן: ${coachName}`),600);
  view="home";render();
 }).catch(e=>{console.error(e);app.innerHTML=`<div class="wrap"><p class="s14">לא הצלחנו להתחבר ל-Firebase. בדוק את ההגדרות ב-firebase-config.js.</p></div>`});
 
