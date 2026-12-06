@@ -44,9 +44,10 @@ const catOf=e=>CAT_ALIAS[e.muscles]||(CATS.includes(e.muscles)?e.muscles:"אחר
 let pickCat="all",pickQ="";
 let EXT=[];
 const IMG="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/";
-function loadExt(){fetch("./exercises.json").then(r=>r.ok?r.json():[]).then(a=>{EXT=a.map(x=>({name:x.n,en:x.en,muscles:x.c,equip:x.e,home:x.h,sets:3,reps:10,repsLabel:"8-12",weight:x.h?"bw":0,rest:90,restLabel:"90 שנ׳",guide:x.i?IMG+x.i:"",ext:true})).sort((a,b)=>a.name.localeCompare(b.name,"he"));
+function loadExt(){fetch("./exercises.json").then(r=>r.ok?r.json():[]).then(a=>{EXT=a.map(x=>({name:x.n,en:x.en,muscles:x.c,equip:x.e,home:x.h,sets:3,reps:10,repsLabel:"8-12",weight:x.h?"bw":0,rest:90,restLabel:"90 שנ׳",guide:"",img:x.i?IMG+x.i:"",tips:x.t||[],base:!!x.base,ext:true})).sort((a,b)=>a.name.localeCompare(b.name,"he"));
  if(modal?.t==="picker"){const el=document.getElementById("pickList");if(el)el.innerHTML=pickList(pickQ)}}).catch(()=>{})}
-const allEx=()=>{const own=[...BASE,...LIB,...(S.custom||[])],have=new Set(own.map(e=>e.name));return[...own,...EXT.filter(e=>!have.has(e.name))]};
+const allEx=()=>{const own=[...BASE,...LIB,...(S.custom||[])],have=new Set(own.map(e=>e.name));return[...own,...EXT.filter(e=>!e.base&&!have.has(e.name))]};
+const extInfo=n=>EXT.find(e=>e.name===n)||null;
 const byName=n=>allEx().find(e=>e.name===n);
 let S=empty();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -109,7 +110,19 @@ function celebrate(text){const e=document.getElementById("pr");let bits="";const
 const tile=(v,l)=>`<div class="tile"><b>${v}</b><span>${l}</span></div>`;
 const back=to=>`<button class="back" data-act="go" data-arg="${to}">${ic("right")} חזור</button>`;
 const chipsRest=()=>`<div class="chips">${REST_OPTIONS.map(s=>`<button class="chip${S.settings.rest_seconds===s?" on":""}" data-act="rest" data-arg="${s}">${s} שנ׳</button>`).join("")}</div>`;
-const guideBtn=n=>{const u=safeUrl(guideFor(n));return u?`<a class="mini" href="${esc(u)}" target="_blank" rel="noopener">${ic("play")} הדרכה</a>`:`<button class="mini" data-act="guideEdit" data-arg="${esc(n)}">+ הדרכה</button>`};
+const guideBtn=n=>`<button class="mini" data-act="info" data-arg="${esc(n)}">${ic("play")} הסבר וסרטון</button>`;
+const ytSearch=e=>"https://www.youtube.com/results?search_query="+encodeURIComponent((e?.en||e?.name||"")+(e?.en?" exercise proper form":" תרגיל ביצוע נכון"));
+function infoHtml(n){const own=byName(n),x=extInfo(n)||own||{name:n},e={...x,...(own||{})},tips=(extInfo(n)||{}).tips||[],img=(extInfo(n)||{}).img||"";
+ const mine=safeUrl(S.guides[n]||own?.guide||"");
+ return`${modal.prev?`<button class="back" data-act="infoBack">${ic("right")} חזרה לרשימה</button>`:""}<h3>${esc(n)}</h3>
+ <p class="s12 red mt4">${esc(catOf(e))}${e.equip||x.equip?` <span class="m40">· ${esc(e.equip||x.equip)}</span>`:""}</p>
+ ${img?`<img alt="" src="${esc(img)}" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:#fff;margin-top:12px">`:""}
+ <div class="stack mt16">${mine?`<a class="btn" style="gap:8px" href="${esc(mine)}" target="_blank" rel="noopener">${ic("play")} צפה בסרטון</a>`:`<a class="btn" style="gap:8px" href="${esc(ytSearch(x))}" target="_blank" rel="noopener">${ic("play")} חיפוש סרטון ביוטיוב</a>`}
+ <button class="btn2" data-act="guideEdit" data-arg="${esc(n)}">${mine?"החלף קישור לסרטון":"+ הוסף קישור לסרטון"}</button></div>
+ <p class="s13 m55 mt24">דגשים</p>
+ ${tips.length?`<div class="card p16 mt8"><ol style="margin:0;padding-inline-start:18px;line-height:1.7" class="s14">${tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div><p class="note mt8">הדגשים מבוססים על הוראות הביצוע במאגר הפתוח free-exercise-db.</p>`
+  :`<p class="s13 m30 mt8" style="line-height:1.6">אין עדיין דגשים ממקור מוסמך לתרגיל הזה.</p>`}
+ <button class="btn2 mt16" data-act="close">סגור</button>`}
 
 const V={
 home(){const p=prog(CYCLE[S.settings.cycle_index%3]);
@@ -255,6 +268,7 @@ function renderModal(){if(!modal){mroot.innerHTML="";return}const m=modal;let h=
  <label class="tog"><input type="checkbox" id="cBw"><span>תרגיל במשקל גוף</span></label><label class="tog"><input type="checkbox" id="cHome"><span>אפשר לעשות בלי חדר כושר</span></label>
  <label><span class="lb2">קישור הדרכה (לא חובה)</span><input id="cUrl" class="field sm" placeholder="https://youtube.com/..." dir="ltr"></label></div>
  <p id="cErr" class="s12 red mt12"></p><div class="stack mt12"><button class="btn" data-act="saveCustom">הוסף והחלף</button><button class="btn2" data-act="close">ביטול</button></div>`;
+ if(m.t==="info")h=infoHtml(m.name);
  if(m.t==="guide")h=`<h3>קישור הדרכה לתרגיל</h3><p class="s12 m40 mt4">${esc(m.name)}</p><input id="guideIn" class="field sm mt12" placeholder="https://..." dir="ltr" value="${esc(S.guides[m.name]||"")}">
  <div class="stack mt16"><button class="btn" data-act="saveGuide">שמור</button><button class="btn2" data-act="close">ביטול</button></div>`;
  if(m.t==="confirm"){const c={rmTrainee:["להסיר את המתאמן?","הקשר ייפסק והמתאמן לא יראה יותר את המאמן. הנתונים שלו לא נמחקים.","כן, הסר"],cancel:["לבטל את האימון?","הסטים שביצעת בסבב הזה לא יישמרו.","כן, בטל אימון"],early:["לסיים את האימון עכשיו?","יישמרו רק הסטים שהשלמת, והמחזור יתקדם לאימון הבא.","סיים ושמור"],wipe:["למחוק את כל הנתונים?","כל האימונים, הריצות, מדידות המשקל והתמונות יימחקו לצמיתות.","כן, מחק הכול"]}[m.k];
@@ -272,7 +286,7 @@ function pickList(q){q=q.trim();pickQ=q;
  if(!l.length)return`<p class="s12 m30" style="text-align:center;padding:16px 0">אין תוצאות.</p>`;
  return[...CATS,"אחר"].map(c=>{const g=l.filter(e=>catOf(e)===c);if(!g.length)return"";
   const cap=!q&&pickCat==="all"?12:400,more=g.length-cap;
-  return`<p class="s12 m30 mt12 mb12">${esc(c)} · ${g.length}</p><div class="stack">${g.slice(0,cap).map(e=>`<button class="pick" data-act="pick" data-arg="${esc(e.name)}"><p class="s14">${esc(e.name)}</p><p class="s11 m40 mt4">${esc(e.muscles)} · ${e.sets}×${esc(e.repsLabel)}${e.home||e.weight==="bw"?" · בלי חדר כושר":""}${e.equip?" · "+esc(e.equip):""}${e.custom?" · שלי":""}</p></button>`).join("")}</div>${more>0?`<button class="mini w mt8" data-act="pickCat" data-arg="${esc(c)}">עוד ${more} ב${esc(c)}</button>`:""}`}).join("")}
+  return`<p class="s12 m30 mt12 mb12">${esc(c)} · ${g.length}</p><div class="stack">${g.slice(0,cap).map(e=>`<div style="display:flex;gap:6px"><button class="pick" style="flex:1" data-act="pick" data-arg="${esc(e.name)}"><p class="s14">${esc(e.name)}</p><p class="s11 m40 mt4">${esc(e.muscles)} · ${e.sets}×${esc(e.repsLabel)}${e.home||e.weight==="bw"?" · בלי חדר כושר":""}${e.equip?" · "+esc(e.equip):""}${e.custom?" · שלי":""}</p></button><button class="pick" style="width:46px;flex:none;text-align:center" data-act="info" data-arg="${esc(e.name)}" aria-label="הסבר על ${esc(e.name)}">?</button></div>`).join("")}</div>${more>0?`<button class="mini w mt8" data-act="pickCat" data-arg="${esc(c)}">עוד ${more} ב${esc(c)}</button>`:""}`}).join("")}
 function reportHtml(){const ws=weekStart().getTime(),we=ws+7*864e5,inW=x=>{const t=new Date(x.date).getTime();return t>=ws&&t<we};
  const w=S.workouts.filter(inW),r=S.runs.filter(inW),min=w.reduce((s,x)=>s+(x.duration_minutes||0),0)+r.reduce((s,x)=>s+(+x.minutes||0),0),km=r.reduce((s,x)=>s+(+x.km||0),0);
  const rows=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"].map((d,i)=>{const t=ws+i*864e5,c=a=>a.filter(x=>{const v=new Date(x.date).getTime();return v>=t&&v<t+864e5}).length;return`<tr><td style="text-align:right">${d}</td><td>${c(w)}</td><td>${c(r)}</td></tr>`}).join("");
@@ -297,8 +311,8 @@ const A={
  go,
  start(k){sess={key:k,sets:buildSets(prog(k),lastWorkoutFor(k)),started:Date.now()};go("session");holdWake()},
  rest(s){S.settings.rest_seconds=+s;store.meta();render()},
- guideEdit(n){modal={t:"guide",name:n};renderModal()},
- saveGuide(){const v=document.getElementById("guideIn").value.trim();if(!safeUrl(v)){toast("הקישור צריך להתחיל ב-https://");return}S.guides[modal.name]=v;store.meta();modal=null;render()},
+ guideEdit(n){modal={t:"guide",name:n,back:modal&&modal.t==="info"?modal:null};renderModal()},
+ saveGuide(){const v=document.getElementById("guideIn").value.trim();if(!safeUrl(v)){toast("הקישור צריך להתחיל ב-https://");return}S.guides[modal.name]=v;store.meta();const b=modal.back;modal=b;render()},
  swapDetail(i){const p=prog(arg);pickCat="all";pickQ="";modal={t:"picker",ctx:"detail",idx:+i,exclude:p.exercises[i].name};renderModal()},
  restore(i){const o=S.overrides[arg]||{};delete o[i];S.overrides[arg]=o;store.meta();render();toast("התרגיל המקורי הוחזר")},
  swapSess(){const c=sess.sets.find(s=>!s.done);pickCat="all";pickQ="";modal={t:"picker",ctx:"session",exclude:c.exerciseName};renderModal()},
@@ -314,6 +328,8 @@ const A={
  confirm(k){modal={t:"confirm",k};renderModal()},
  yes(){const k=modal.k,em=modal.email;modal=null;if(k==="rmTrainee"){removeTrainee(em);return}if(k==="cancel"){sess=null;releaseWake();go("home")}else if(k==="early")finish();else{const keep=S.settings.rest_seconds;S=empty();S.settings.rest_seconds=keep;render();store.wipe().then(()=>toast("כל הנתונים נמחקו")).catch(()=>toast("המחיקה נכשלה, נסה שוב"))}},
  close(){modal=null;renderModal()},
+ info(n){modal={t:"info",name:n,prev:modal&&modal.t==="picker"?modal:null};renderModal()},
+ infoBack(){modal=modal.prev;renderModal()},
  pickCat(c){pickCat=c;document.getElementById("pickCats").innerHTML=catChips();document.getElementById("pickList").innerHTML=pickList(pickQ)},
  addTrainee(){const g=id=>document.getElementById(id),err=g("tErr"),mail=g("tMail").value.trim().toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){err.textContent="צריך אימייל תקין.";return}
