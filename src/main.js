@@ -89,7 +89,7 @@ const catOf=e=>CAT_ALIAS[e.muscles]||(CATS.includes(e.muscles)?e.muscles:"אחר
 let pickCat="all",pickQ="";
 let EXT=[];
 const IMG="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/";
-function loadExt(){fetch("./exercises.json").then(r=>r.ok?r.json():[]).then(a=>{EXT=a.map(x=>({name:x.n,muscles:x.c,equip:x.e,home:x.h,sets:3,reps:10,repsLabel:"8-12",weight:x.h?"bw":0,rest:90,restLabel:"90 שנ׳",guide:x.i?IMG+x.i:"",ext:true}));
+function loadExt(){fetch("./exercises.json").then(r=>r.ok?r.json():[]).then(a=>{EXT=a.map(x=>({name:x.n,en:x.en,muscles:x.c,equip:x.e,home:x.h,sets:3,reps:10,repsLabel:"8-12",weight:x.h?"bw":0,rest:90,restLabel:"90 שנ׳",guide:x.i?IMG+x.i:"",ext:true}));
  if(modal?.t==="picker"){const el=document.getElementById("pickList");if(el)el.innerHTML=pickList(pickQ)}}).catch(()=>{})}
 const allEx=()=>{const own=[...BASE,...LIB,...(S.custom||[])],have=new Set(own.map(e=>e.name));return[...own,...EXT.filter(e=>!have.has(e.name))]};
 const byName=n=>allEx().find(e=>e.name===n);
@@ -312,7 +312,7 @@ function renderModal(){if(!modal){mroot.innerHTML="";return}const m=modal;let h=
 function catChips(){const o=[["all","הכול"],["home","בלי חדר כושר"],...CATS.map(c=>[c,c])];
  return o.map(([k,l])=>`<button class="chip${pickCat===k?" on":""}" data-act="pickCat" data-arg="${esc(k)}">${esc(l)}</button>`).join("")}
 function pickList(q){q=q.trim();pickQ=q;
- const l=allEx().filter(e=>e.name!==modal.exclude&&(!q||e.name.includes(q)||e.muscles.includes(q)||catOf(e).includes(q))
+ const ql=q.toLowerCase(),l=allEx().filter(e=>e.name!==modal.exclude&&(!q||e.name.includes(q)||(e.en||"").toLowerCase().includes(ql)||e.muscles.includes(q)||catOf(e).includes(q))
   &&(pickCat==="all"||(pickCat==="home"?e.home||e.weight==="bw":catOf(e)===pickCat)));
  if(!l.length)return`<p class="s12 m30" style="text-align:center;padding:16px 0">אין תוצאות.</p>`;
  return[...CATS,"אחר"].map(c=>{const g=l.filter(e=>catOf(e)===c);if(!g.length)return"";
