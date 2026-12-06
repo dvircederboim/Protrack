@@ -87,7 +87,11 @@ const CATS=["חזה","גב","כתפיים","יד קדמית","יד אחורית"
 const CAT_ALIAS={"ביספס":"יד קדמית","טרייספס":"יד אחורית"};
 const catOf=e=>CAT_ALIAS[e.muscles]||(CATS.includes(e.muscles)?e.muscles:"אחר");
 let pickCat="all",pickQ="";
-const allEx=()=>[...BASE,...LIB,...(S.custom||[])];
+let EXT=[];
+const IMG="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/";
+function loadExt(){fetch("./exercises.json").then(r=>r.ok?r.json():[]).then(a=>{EXT=a.map(x=>({name:x.n,muscles:x.c,equip:x.e,home:x.h,sets:3,reps:10,repsLabel:"8-12",weight:x.h?"bw":0,rest:90,restLabel:"90 שנ׳",guide:x.i?IMG+x.i:"",ext:true}));
+ if(modal?.t==="picker"){const el=document.getElementById("pickList");if(el)el.innerHTML=pickList(pickQ)}}).catch(()=>{})}
+const allEx=()=>{const own=[...BASE,...LIB,...(S.custom||[])],have=new Set(own.map(e=>e.name));return[...own,...EXT.filter(e=>!have.has(e.name))]};
 const byName=n=>allEx().find(e=>e.name===n);
 let S=empty();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -312,7 +316,8 @@ function pickList(q){q=q.trim();pickQ=q;
   &&(pickCat==="all"||(pickCat==="home"?e.home||e.weight==="bw":catOf(e)===pickCat)));
  if(!l.length)return`<p class="s12 m30" style="text-align:center;padding:16px 0">אין תוצאות.</p>`;
  return[...CATS,"אחר"].map(c=>{const g=l.filter(e=>catOf(e)===c);if(!g.length)return"";
-  return`<p class="s12 m30 mt12 mb12">${esc(c)}</p><div class="stack">${g.map(e=>`<button class="pick" data-act="pick" data-arg="${esc(e.name)}"><p class="s14">${esc(e.name)}</p><p class="s11 m40 mt4">${esc(e.muscles)} · ${e.sets}×${esc(e.repsLabel)}${e.home||e.weight==="bw"?" · בלי חדר כושר":""}${e.custom?" · שלי":""}</p></button>`).join("")}</div>`}).join("")}
+  const cap=!q&&pickCat==="all"?12:400,more=g.length-cap;
+  return`<p class="s12 m30 mt12 mb12">${esc(c)} · ${g.length}</p><div class="stack">${g.slice(0,cap).map(e=>`<button class="pick" data-act="pick" data-arg="${esc(e.name)}"><p class="s14">${esc(e.name)}</p><p class="s11 m40 mt4">${esc(e.muscles)} · ${e.sets}×${esc(e.repsLabel)}${e.home||e.weight==="bw"?" · בלי חדר כושר":""}${e.equip?" · "+esc(e.equip):""}${e.custom?" · שלי":""}</p></button>`).join("")}</div>${more>0?`<button class="mini w mt8" data-act="pickCat" data-arg="${esc(c)}">עוד ${more} ב${esc(c)}</button>`:""}`}).join("")}
 function reportHtml(){const ws=weekStart().getTime(),we=ws+7*864e5,inW=x=>{const t=new Date(x.date).getTime();return t>=ws&&t<we};
  const w=S.workouts.filter(inW),r=S.runs.filter(inW),min=w.reduce((s,x)=>s+(x.duration_minutes||0),0)+r.reduce((s,x)=>s+(+x.minutes||0),0),km=r.reduce((s,x)=>s+(+x.km||0),0);
  const rows=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"].map((d,i)=>{const t=ws+i*864e5,c=a=>a.filter(x=>{const v=new Date(x.date).getTime();return v>=t&&v<t+864e5}).length;return`<tr><td style="text-align:right">${d}</td><td>${c(w)}</td><td>${c(r)}</td></tr>`}).join("");
@@ -342,7 +347,7 @@ const A={
  swapDetail(i){const p=prog(arg);pickCat="all";pickQ="";modal={t:"picker",ctx:"detail",idx:+i,exclude:p.exercises[i].name};renderModal()},
  restore(i){const o=S.overrides[arg]||{};delete o[i];S.overrides[arg]=o;store.meta();render();toast("התרגיל המקורי הוחזר")},
  swapSess(){const c=sess.sets.find(s=>!s.done);pickCat="all";pickQ="";modal={t:"picker",ctx:"session",exclude:c.exerciseName};renderModal()},
- pick(name){const ex=byName(name);if(modal.ctx==="detail"){const o=S.overrides[arg]||{};if(PROGRAM[arg].exercises[modal.idx].name===name)delete o[modal.idx];else o[modal.idx]=name;S.overrides[arg]=o;store.meta()}
+ pick(name){const ex=byName(name);if(ex?.ext){const{ext,...rec}=ex;S.custom=S.custom||[];S.custom.push(rec);store.meta()}if(modal.ctx==="detail"){const o=S.overrides[arg]||{};if(PROGRAM[arg].exercises[modal.idx].name===name)delete o[modal.idx];else o[modal.idx]=name;S.overrides[arg]=o;store.meta()}
  else{const ci=sess.sets.findIndex(s=>!s.done),c=sess.sets[ci],idx=c.exerciseIndex,doneOf=sess.sets.filter(s=>s.exerciseIndex===idx&&s.done).length;
   const nw=setsFor(ex,idx,lastSetMap(lastWorkoutFor(sess.key))).slice(doneOf);const keep=sess.sets.filter(s=>!(s.exerciseIndex===idx&&!s.done));
   const pos=keep.findIndex(s=>s.exerciseIndex>idx);if(doneOf){sess.sets.forEach(s=>{if(s.exerciseIndex===idx&&s.done)s.exerciseIndex=idx-0.5})}
@@ -438,6 +443,7 @@ store.init(async u=>{
  role=await store.roleOf().catch(()=>"athlete");
  const coachName=await store.claimInvite().catch(()=>null);
  if(coachName)setTimeout(()=>toast(`חובר למאמן: ${coachName}`),600);
+loadExt();
  view="home";render();
 }).catch(e=>{console.error(e);app.innerHTML=`<div class="wrap"><p class="s14">לא הצלחנו להתחבר ל-Firebase. בדוק את ההגדרות ב-firebase-config.js.</p></div>`});
 

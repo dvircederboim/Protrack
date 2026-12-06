@@ -53,3 +53,7 @@ npm run dev
 ```
 
 כשהקובץ `firebase-config.js` ריק (`null`), האפליקציה עובדת במצב מקומי ושומרת הכול בדפדפן בלבד.
+
+## מאגר התרגילים
+
+`public/exercises.json` נבנה מתוך [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (רישיון Unlicense, רשות הציבור), בלי תרגילי מתיחות, עם קבוצות שריר בעברית. התמונות נטענות ישירות מהמאגר.
