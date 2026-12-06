@@ -89,7 +89,7 @@ const catOf=e=>CAT_ALIAS[e.muscles]||(CATS.includes(e.muscles)?e.muscles:"אחר
 let pickCat="all",pickQ="";
 let EXT=[];
 const IMG="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/";
-function loadExt(){fetch("./exercises.json").then(r=>r.ok?r.json():[]).then(a=>{EXT=a.map(x=>({name:x.n,en:x.en,muscles:x.c,equip:x.e,home:x.h,sets:3,reps:10,repsLabel:"8-12",weight:x.h?"bw":0,rest:90,restLabel:"90 שנ׳",guide:x.i?IMG+x.i:"",ext:true}));
+function loadExt(){fetch("./exercises.json").then(r=>r.ok?r.json():[]).then(a=>{EXT=a.map(x=>({name:x.n,en:x.en,muscles:x.c,equip:x.e,home:x.h,sets:3,reps:10,repsLabel:"8-12",weight:x.h?"bw":0,rest:90,restLabel:"90 שנ׳",guide:x.i?IMG+x.i:"",ext:true})).sort((a,b)=>a.name.localeCompare(b.name,"he"));
  if(modal?.t==="picker"){const el=document.getElementById("pickList");if(el)el.innerHTML=pickList(pickQ)}}).catch(()=>{})}
 const allEx=()=>{const own=[...BASE,...LIB,...(S.custom||[])],have=new Set(own.map(e=>e.name));return[...own,...EXT.filter(e=>!have.has(e.name))]};
 const byName=n=>allEx().find(e=>e.name===n);
