@@ -51,15 +51,14 @@ export async function init(onUser) {
   authM.onAuthStateChanged(auth, (u) => { uid = u ? u.uid : null; onUser(u); });
 }
 
+// Popup only. The redirect flow sends the user to workout-b5dfd.firebaseapp.com and back;
+// browsers that partition third-party storage (Safari, newer Chrome) lose the result on the
+// way back to github.io, which shows as a white screen and a return with no sign-in.
 export async function signInGoogle() {
   const { a, auth } = F;
   const provider = new a.GoogleAuthProvider();
-  try { await a.signInWithPopup(auth, provider); }
-  catch (e) {
-    if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/cancelled-popup-request"].includes(e.code)) {
-      await a.signInWithRedirect(auth, provider);
-    } else throw e;
-  }
+  provider.setCustomParameters({ prompt: "select_account" });
+  await a.signInWithPopup(auth, provider);
 }
 export const signInEmail = (email, pw) => F.a.signInWithEmailAndPassword(F.auth, email, pw);
 export const signUpEmail = (email, pw) => F.a.createUserWithEmailAndPassword(F.auth, email, pw);
