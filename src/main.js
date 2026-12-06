@@ -31,7 +31,63 @@ const RUN_TYPES=[["easy","קלה"],["intervals","אינטרוולים"],["sprint
 const DIST=["easy","long","tempo","recovery"];
 const REST_OPTIONS=[60,90,120,180];
 const BASE=(()=>{const seen=new Set(),o=[];Object.values(PROGRAM).forEach(p=>p.exercises.forEach(e=>{if(!seen.has(e.name)){seen.add(e.name);o.push(e)}}));return o})();
-const allEx=()=>[...BASE,...(S.custom||[])];
+const LIB=[
+ {name:"לחיצת חזה במכונה",muscles:"חזה",sets:3,reps:8,repsLabel:"8-12",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"קרוס אובר בכבלים",muscles:"חזה",sets:3,reps:12,repsLabel:"12-15",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"פולי עליון",muscles:"גב",sets:3,reps:10,repsLabel:"10-12",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"חתירה בכבל בישיבה",muscles:"גב",sets:3,reps:10,repsLabel:"10-12",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"חתירה במוט",muscles:"גב",sets:3,reps:8,repsLabel:"8-10",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"דדליפט",muscles:"גב",sets:3,reps:5,repsLabel:"5-6",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"לחיצה צבאית עם מוט",muscles:"כתפיים",sets:3,reps:6,repsLabel:"6-8",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"פייס פול בכבל",muscles:"כתפיים",sets:3,reps:12,repsLabel:"12-15",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"הרמה קדמית במשקולות יד",muscles:"כתפיים",sets:2,reps:10,repsLabel:"10-12",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"כפיפת מרפקים עם מוט",muscles:"יד קדמית",sets:3,reps:8,repsLabel:"8-10",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"כפיפת מרפקים בכבל",muscles:"יד קדמית",sets:3,reps:10,repsLabel:"10-12",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"כפיפה מרוכזת",muscles:"יד קדמית",sets:2,reps:10,repsLabel:"10-12",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"פשיטת מרפקים בכבל",muscles:"יד אחורית",sets:3,reps:10,repsLabel:"10-12",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"לחיצת חזה צרה",muscles:"יד אחורית",sets:3,reps:8,repsLabel:"8-10",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"סקאל קראשר",muscles:"יד אחורית",sets:3,reps:8,repsLabel:"8-10",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"סקוואט עם מוט",muscles:"רגליים",sets:3,reps:6,repsLabel:"6-8",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"לחיצת רגליים",muscles:"רגליים",sets:3,reps:10,repsLabel:"10-12",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"פשיטת ברכיים במכונה",muscles:"רגליים",sets:3,reps:12,repsLabel:"12-15",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"כפיפת ברכיים במכונה",muscles:"רגליים",sets:3,reps:12,repsLabel:"12-15",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"דדליפט רומני",muscles:"רגליים",sets:3,reps:8,repsLabel:"8-10",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"הרמות עקבים בעמידה",muscles:"רגליים",sets:3,reps:12,repsLabel:"12-15",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"היפ תראסט עם מוט",muscles:"ישבן",sets:3,reps:8,repsLabel:"8-12",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"כפיפות בטן בכבל",muscles:"בטן",sets:3,reps:12,repsLabel:"12-15",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"הרמות רגליים בתלייה",muscles:"בטן",sets:3,reps:10,repsLabel:"10-12",weight:0,rest:90,restLabel:"90 שנ׳",guide:""},
+ {name:"שכיבות סמיכה",muscles:"חזה",sets:3,reps:10,repsLabel:"10-15",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"שכיבות סמיכה רחבות",muscles:"חזה",sets:3,reps:10,repsLabel:"10-15",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"שכיבות סמיכה בשיפוע (ידיים על כיסא)",muscles:"חזה",sets:3,reps:12,repsLabel:"12-15",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"חתירה הפוכה מתחת לשולחן",muscles:"גב",sets:3,reps:8,repsLabel:"8-12",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"חתירה עם גומייה",muscles:"גב",sets:3,reps:12,repsLabel:"12-15",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"סופרמן",muscles:"גב",sets:3,reps:12,repsLabel:"12-15",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"שכיבות סמיכה פייק",muscles:"כתפיים",sets:3,reps:8,repsLabel:"8-10",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"הרמה צידית עם גומייה",muscles:"כתפיים",sets:3,reps:12,repsLabel:"12-15",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"כפיפת מרפקים עם גומייה",muscles:"יד קדמית",sets:3,reps:12,repsLabel:"12-15",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"שכיבות סמיכה צרות (יהלום)",muscles:"יד אחורית",sets:3,reps:8,repsLabel:"8-12",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"מקבילים על כיסא",muscles:"יד אחורית",sets:3,reps:10,repsLabel:"10-15",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"סקוואט במשקל גוף",muscles:"רגליים",sets:3,reps:15,repsLabel:"15-20",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"מכרעים",muscles:"רגליים",sets:3,reps:10,repsLabel:"10-12 לכל רגל",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"סקוואט בולגרי",muscles:"רגליים",sets:3,reps:8,repsLabel:"8-10 לכל רגל",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"קפיצות סקוואט",muscles:"רגליים",sets:3,reps:10,repsLabel:"10-12",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"הרמות עקבים על מדרגה",muscles:"רגליים",sets:3,reps:15,repsLabel:"15-20",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"ישיבה על הקיר",muscles:"רגליים",sets:3,reps:30,repsLabel:"30-45 שנ׳",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"גשר ישבן",muscles:"ישבן",sets:3,reps:15,repsLabel:"15-20",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"גשר ישבן על רגל אחת",muscles:"ישבן",sets:3,reps:10,repsLabel:"10-12 לכל רגל",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"פלאנק",muscles:"בטן",sets:3,reps:30,repsLabel:"30-60 שנ׳",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"פלאנק צידי",muscles:"בטן",sets:3,reps:20,repsLabel:"20-40 שנ׳",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"כפיפות בטן",muscles:"בטן",sets:3,reps:15,repsLabel:"15-20",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"הרמות רגליים בשכיבה",muscles:"בטן",sets:3,reps:12,repsLabel:"12-15",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"מטפס הרים",muscles:"בטן",sets:3,reps:30,repsLabel:"30 שנ׳",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"ברפי",muscles:"כל הגוף",sets:3,reps:8,repsLabel:"8-12",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"קפיצות פיסוק",muscles:"כל הגוף",sets:3,reps:30,repsLabel:"30-45 שנ׳",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true},
+ {name:"חבל קפיצה",muscles:"כל הגוף",sets:3,reps:60,repsLabel:"60 שנ׳",weight:"bw",rest:90,restLabel:"90 שנ׳",guide:"",home:true}];
+const CATS=["חזה","גב","כתפיים","יד קדמית","יד אחורית","אמות","רגליים","ישבן","בטן","כל הגוף"];
+const CAT_ALIAS={"ביספס":"יד קדמית","טרייספס":"יד אחורית"};
+const catOf=e=>CAT_ALIAS[e.muscles]||(CATS.includes(e.muscles)?e.muscles:"אחר");
+let pickCat="all",pickQ="";
+const allEx=()=>[...BASE,...LIB,...(S.custom||[])];
 const byName=n=>allEx().find(e=>e.name===n);
 let S=empty();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -230,14 +286,14 @@ function renderModal(){if(!modal){mroot.innerHTML="";return}const m=modal;let h=
  if(m.t==="rest")h=`<p class="s13 m40" style="text-align:center">זמן מנוחה</p><p class="big" dir="ltr" id="restLeft">${fmtPace(m.left)}</p>
  <div class="stack mt24"><button class="btn2" data-act="rest30">+30 שניות</button><button class="btn" data-act="closeRest">דלג</button></div>`;
  if(m.t==="picker")h=`<h3>בחר תרגיל חלופי</h3><p class="s12 m40 mt4">במקום: ${esc(m.exclude)}${m.ctx==="detail"?" · יישמר בתוכנית":" · לאימון הזה בלבד"}</p>
- <input class="field sm mt12" placeholder="חיפוש לפי שם או שריר…" data-in="pq"><button class="addman mt12" data-act="manual">＋ הוספה ידנית</button><div class="stack mt12" id="pickList">${pickList("")}</div><button class="btn2 mt12" data-act="close">ביטול</button>`;
+ <input class="field sm mt12" placeholder="חיפוש לפי שם או שריר…" data-in="pq" value="${esc(pickQ)}"><div class="chips mt12" id="pickCats">${catChips()}</div><button class="addman mt12" data-act="manual">＋ הוספה ידנית</button><div class="mt12" id="pickList">${pickList(pickQ)}</div><button class="btn2 mt12" data-act="close">ביטול</button>`;
  if(m.t==="custom")h=`<button class="back" data-act="backPick">${ic("right")} חזרה לרשימה</button><h3>תרגיל חדש</h3><p class="s12 m40 mt4">יתווסף לספרייה ויחליף את: ${esc(m.exclude)}</p>
  <div class="stack mt16"><label><span class="lb2">שם התרגיל</span><input id="cName" class="field sm" placeholder="למשל: לחיצת רגליים"></label>
- <label><span class="lb2">קבוצת שריר</span><input id="cMus" class="field sm" placeholder="למשל: רגליים"></label>
+ <label><span class="lb2">קבוצת שריר</span><select id="cMus" class="field sm">${CATS.map(c=>`<option>${c}</option>`).join("")}</select></label>
  <div class="grid3"><label><span class="lb">סטים</span><input id="cSets" class="field" type="number" inputmode="numeric" dir="ltr" value="3"></label>
  <label><span class="lb">חזרות</span><input id="cReps" class="field" placeholder="10-12" dir="ltr" value="10-12"></label>
  <label><span class="lb">משקל (ק״ג)</span><input id="cW" class="field" type="number" inputmode="decimal" dir="ltr" placeholder="0"></label></div>
- <label class="tog"><input type="checkbox" id="cBw"><span>תרגיל במשקל גוף</span></label>
+ <label class="tog"><input type="checkbox" id="cBw"><span>תרגיל במשקל גוף</span></label><label class="tog"><input type="checkbox" id="cHome"><span>אפשר לעשות בלי חדר כושר</span></label>
  <label><span class="lb2">קישור הדרכה (לא חובה)</span><input id="cUrl" class="field sm" placeholder="https://youtube.com/..." dir="ltr"></label></div>
  <p id="cErr" class="s12 red mt12"></p><div class="stack mt12"><button class="btn" data-act="saveCustom">הוסף והחלף</button><button class="btn2" data-act="close">ביטול</button></div>`;
  if(m.t==="guide")h=`<h3>קישור הדרכה לתרגיל</h3><p class="s12 m40 mt4">${esc(m.name)}</p><input id="guideIn" class="field sm mt12" placeholder="https://..." dir="ltr" value="${esc(S.guides[m.name]||"")}">
@@ -249,8 +305,14 @@ function renderModal(){if(!modal){mroot.innerHTML="";return}const m=modal;let h=
  <div class="stack mt12"><button class="btn2" data-act="close">סגור</button><button class="btn" data-act="delPhoto">מחק תמונה</button></div>`}
  if(m.t==="report")h=reportHtml();
  mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true">${h}</div></div>`}
-function pickList(q){q=q.trim();const l=allEx().filter(e=>e.name!==modal.exclude&&(!q||e.name.includes(q)||e.muscles.includes(q)));
- return l.length?l.map(e=>`<button class="pick" data-act="pick" data-arg="${esc(e.name)}"><p class="s14">${esc(e.name)}</p><p class="s11 m40 mt4">${esc(e.muscles)} · ${e.sets}×${esc(e.repsLabel)}${e.custom?" · שלי":""}</p></button>`).join(""):`<p class="s12 m30" style="text-align:center;padding:16px 0">אין תוצאות.</p>`}
+function catChips(){const o=[["all","הכול"],["home","בלי חדר כושר"],...CATS.map(c=>[c,c])];
+ return o.map(([k,l])=>`<button class="chip${pickCat===k?" on":""}" data-act="pickCat" data-arg="${esc(k)}">${esc(l)}</button>`).join("")}
+function pickList(q){q=q.trim();pickQ=q;
+ const l=allEx().filter(e=>e.name!==modal.exclude&&(!q||e.name.includes(q)||e.muscles.includes(q)||catOf(e).includes(q))
+  &&(pickCat==="all"||(pickCat==="home"?e.home||e.weight==="bw":catOf(e)===pickCat)));
+ if(!l.length)return`<p class="s12 m30" style="text-align:center;padding:16px 0">אין תוצאות.</p>`;
+ return[...CATS,"אחר"].map(c=>{const g=l.filter(e=>catOf(e)===c);if(!g.length)return"";
+  return`<p class="s12 m30 mt12 mb12">${esc(c)}</p><div class="stack">${g.map(e=>`<button class="pick" data-act="pick" data-arg="${esc(e.name)}"><p class="s14">${esc(e.name)}</p><p class="s11 m40 mt4">${esc(e.muscles)} · ${e.sets}×${esc(e.repsLabel)}${e.home||e.weight==="bw"?" · בלי חדר כושר":""}${e.custom?" · שלי":""}</p></button>`).join("")}</div>`}).join("")}
 function reportHtml(){const ws=weekStart().getTime(),we=ws+7*864e5,inW=x=>{const t=new Date(x.date).getTime();return t>=ws&&t<we};
  const w=S.workouts.filter(inW),r=S.runs.filter(inW),min=w.reduce((s,x)=>s+(x.duration_minutes||0),0)+r.reduce((s,x)=>s+(+x.minutes||0),0),km=r.reduce((s,x)=>s+(+x.km||0),0);
  const rows=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"].map((d,i)=>{const t=ws+i*864e5,c=a=>a.filter(x=>{const v=new Date(x.date).getTime();return v>=t&&v<t+864e5}).length;return`<tr><td style="text-align:right">${d}</td><td>${c(w)}</td><td>${c(r)}</td></tr>`}).join("");
@@ -277,9 +339,9 @@ const A={
  rest(s){S.settings.rest_seconds=+s;store.meta();render()},
  guideEdit(n){modal={t:"guide",name:n};renderModal()},
  saveGuide(){const v=document.getElementById("guideIn").value.trim();if(!safeUrl(v)){toast("הקישור צריך להתחיל ב-https://");return}S.guides[modal.name]=v;store.meta();modal=null;render()},
- swapDetail(i){const p=prog(arg);modal={t:"picker",ctx:"detail",idx:+i,exclude:p.exercises[i].name};renderModal()},
+ swapDetail(i){const p=prog(arg);pickCat="all";pickQ="";modal={t:"picker",ctx:"detail",idx:+i,exclude:p.exercises[i].name};renderModal()},
  restore(i){const o=S.overrides[arg]||{};delete o[i];S.overrides[arg]=o;store.meta();render();toast("התרגיל המקורי הוחזר")},
- swapSess(){const c=sess.sets.find(s=>!s.done);modal={t:"picker",ctx:"session",exclude:c.exerciseName};renderModal()},
+ swapSess(){const c=sess.sets.find(s=>!s.done);pickCat="all";pickQ="";modal={t:"picker",ctx:"session",exclude:c.exerciseName};renderModal()},
  pick(name){const ex=byName(name);if(modal.ctx==="detail"){const o=S.overrides[arg]||{};if(PROGRAM[arg].exercises[modal.idx].name===name)delete o[modal.idx];else o[modal.idx]=name;S.overrides[arg]=o;store.meta()}
  else{const ci=sess.sets.findIndex(s=>!s.done),c=sess.sets[ci],idx=c.exerciseIndex,doneOf=sess.sets.filter(s=>s.exerciseIndex===idx&&s.done).length;
   const nw=setsFor(ex,idx,lastSetMap(lastWorkoutFor(sess.key))).slice(doneOf);const keep=sess.sets.filter(s=>!(s.exerciseIndex===idx&&!s.done));
@@ -292,6 +354,7 @@ const A={
  confirm(k){modal={t:"confirm",k};renderModal()},
  yes(){const k=modal.k,em=modal.email;modal=null;if(k==="rmTrainee"){removeTrainee(em);return}if(k==="cancel"){sess=null;releaseWake();go("home")}else if(k==="early")finish();else{const keep=S.settings.rest_seconds;S=empty();S.settings.rest_seconds=keep;render();store.wipe().then(()=>toast("כל הנתונים נמחקו")).catch(()=>toast("המחיקה נכשלה, נסה שוב"))}},
  close(){modal=null;renderModal()},
+ pickCat(c){pickCat=c;document.getElementById("pickCats").innerHTML=catChips();document.getElementById("pickList").innerHTML=pickList(pickQ)},
  addTrainee(){const g=id=>document.getElementById(id),err=g("tErr"),mail=g("tMail").value.trim().toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){err.textContent="צריך אימייל תקין.";return}
   store.addTrainee({email:mail,name:g("tName").value.trim(),phone:g("tPhone").value.trim()}).then(()=>{traineesLoaded=false;toast("המתאמן הוזמן");render()}).catch(e=>{console.error(e);err.textContent="לא הצלחתי להזמין. ייתכן שכבר קיימת הזמנה למייל הזה."})},
@@ -316,7 +379,7 @@ const A={
   if(byName(name)){err.textContent="כבר יש תרגיל בשם הזה. בחר אותו מהרשימה.";return}
   const url=g("cUrl").value.trim();if(url&&!safeUrl(url)){err.textContent="הקישור צריך להתחיל ב-https://";return}
   const bw=g("cBw").checked,repsLabel=g("cReps").value.trim()||"10",reps=parseInt(repsLabel)||10,sets=Math.min(10,Math.max(1,parseInt(g("cSets").value)||3));
-  S.custom=S.custom||[];S.custom.push({name,muscles:g("cMus").value.trim()||"כללי",sets,reps,repsLabel,weight:bw?"bw":(parseFloat(g("cW").value)||0),rest:null,restLabel:"—",guide:url,custom:true});
+  S.custom=S.custom||[];S.custom.push({name,home:g("cHome").checked,muscles:g("cMus").value.trim()||"כל הגוף",sets,reps,repsLabel,weight:bw?"bw":(parseFloat(g("cW").value)||0),rest:null,restLabel:"—",guide:url,custom:true});
   store.meta();modal={...modal,t:"picker"};A.pick(name)},
 
 };
