@@ -115,3 +115,28 @@ nav svg.i{width:22px;height:22px}
 .or{display:flex;align-items:center;gap:10px;margin:22px 0 14px;font-size:12px;color:rgba(255,255,255,.35)}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 select.field{appearance:none;-webkit-appearance:none;color:#fff}
+
+/* ---------- depth theme: black ground, red glow from below, raised cards ---------- */
+body{background:#050506;background-image:
+ radial-gradient(ellipse 140% 55% at 50% 108%,rgba(225,29,46,.75),rgba(130,14,24,.38) 45%,transparent 78%),
+ radial-gradient(ellipse 90% 30% at 50% -5%,rgba(225,29,46,.10),transparent 70%),
+ linear-gradient(180deg,#0a0a0c 0%,#060607 55%,#0b0506 100%);background-attachment:fixed}
+.card,.tile{background:linear-gradient(180deg,#17171a 0%,#121214 55%,#1a0c0f 100%);border:1px solid rgba(255,255,255,.07);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 28px -12px rgba(0,0,0,.9)}
+.btn{background:linear-gradient(180deg,#f0293a 0%,#E11D2E 45%,#b3121f 100%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 26px -6px rgba(225,29,46,.55),0 2px 0 #6e0a14;font-weight:500}
+.btn2{background:linear-gradient(180deg,#141416,#0a0a0b);border:1px solid rgba(255,255,255,.08);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 22px -10px rgba(0,0,0,.9)}
+.field{background:#08080a;border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 3px 8px rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.04)}
+.field:focus{border-color:var(--red);box-shadow:inset 0 3px 8px rgba(0,0,0,.75),0 0 0 3px rgba(225,29,46,.18)}
+.chip,.mini{background:linear-gradient(180deg,#141416,#0c0c0d);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.chip.on{background:linear-gradient(180deg,rgba(225,29,46,.28),rgba(225,29,46,.10));box-shadow:0 0 16px -4px rgba(225,29,46,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+.ico{background:radial-gradient(circle at 50% 35%,rgba(225,29,46,.38),rgba(225,29,46,.08) 70%);box-shadow:0 0 18px -6px rgba(225,29,46,.7)}
+.bar{background:#121214;box-shadow:inset 0 1px 3px rgba(0,0,0,.8)}
+.bar i{background:linear-gradient(90deg,#8f0f1b,#E11D2E 60%,#ff4a5a);box-shadow:0 0 12px rgba(225,29,46,.7)}
+.pill{background:linear-gradient(180deg,rgba(225,29,46,.24),rgba(225,29,46,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+nav{background:linear-gradient(180deg,rgba(20,6,8,.55),rgba(60,8,14,.85));border-top:1px solid rgba(225,29,46,.18);backdrop-filter:blur(16px)}
+nav button.on{color:#fff;text-shadow:0 0 12px rgba(225,29,46,.9)}
+nav button.on svg.i{color:#ff4a5a;filter:drop-shadow(0 0 6px rgba(225,29,46,.8))}
+.sheet>div{background:linear-gradient(180deg,#17171a 0%,#0f0f11 70%,#170a0d 100%);border:1px solid rgba(255,255,255,.08);box-shadow:0 -20px 60px -20px rgba(225,29,46,.35)}
+h1{text-shadow:0 2px 18px rgba(0,0,0,.6)}
