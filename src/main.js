@@ -44,7 +44,7 @@ const catOf=e=>CAT_ALIAS[e.muscles]||(CATS.includes(e.muscles)?e.muscles:"אחר
 let pickCat="all",pickQ="";
 let EXT=[];
 const IMG="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/";
-function loadExt(){fetch("./exercises.json").then(r=>r.ok?r.json():[]).then(a=>{EXT=a.map(x=>({name:x.n,en:x.en,muscles:x.c,equip:x.e,home:x.h,sets:3,reps:10,repsLabel:"8-12",weight:x.h?"bw":0,rest:90,restLabel:"90 שנ׳",guide:"",img:x.i?IMG+x.i:"",tips:x.t||[],base:!!x.base,ext:true})).sort((a,b)=>a.name.localeCompare(b.name,"he"));
+function loadExt(){fetch("./exercises.json").then(r=>r.ok?r.json():[]).then(a=>{EXT=a.map(x=>({name:x.n,en:x.en,muscles:x.c,equip:x.e,home:x.h,sets:3,reps:10,repsLabel:"8-12",weight:x.h?"bw":0,rest:90,restLabel:"90 שנ׳",guide:"",img:x.i?IMG+x.i:"",tips:x.t||[],video:x.v||"",base:!!x.base,ext:true})).sort((a,b)=>a.name.localeCompare(b.name,"he"));
  if(modal?.t==="picker"){const el=document.getElementById("pickList");if(el)el.innerHTML=pickList(pickQ)}}).catch(()=>{})}
 const allEx=()=>{const own=[...BASE,...LIB,...(S.custom||[])],have=new Set(own.map(e=>e.name));return[...own,...EXT.filter(e=>!e.base&&!have.has(e.name))]};
 const extInfo=n=>EXT.find(e=>e.name===n)||null;
@@ -114,7 +114,7 @@ const guideBtn=n=>`<button class="mini" data-act="info" data-arg="${esc(n)}">${i
 const ytSearch=e=>"https://www.youtube.com/results?search_query="+encodeURIComponent((e?.en||e?.name||"")+(e?.en?" exercise proper form":" תרגיל ביצוע נכון"));
 function lastFor(n){for(const w of S.workouts){const e=(w.exercises||[]).find(x=>x.name===n);if(e?.sets?.length)return e.sets[e.sets.length-1]}return null}
 function infoHtml(n){const own=byName(n),xi=extInfo(n),e={...(xi||{}),...(own||{}),name:n},tips=xi?.tips||[],img=xi?.img||"";
- const mine=safeUrl(S.guides[n]||own?.guide||""),bw=e.weight==="bw",b=best(n,bw),l=lastFor(n);
+ const mine=safeUrl(S.guides[n]||own?.guide||xi?.video||""),bw=e.weight==="bw",b=best(n,bw),l=lastFor(n);
  const pr=bw?(b.reps?b.reps+" חזרות":"—"):(b.weight?b.weight+" ק״ג":"—");
  const last=l?(l.bodyweight||!l.weight?"משקל גוף":l.weight+" ק״ג")+" × "+l.reps:"—";
  const chip=(t,on)=>`<span class="chip${on?" on":""}" style="height:28px;padding:0 10px;font-size:12px">${esc(t)}</span>`;
