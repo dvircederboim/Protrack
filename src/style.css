@@ -140,3 +140,6 @@ nav button.on{color:#fff;text-shadow:0 0 12px rgba(225,29,46,.9)}
 nav button.on svg.i{color:#ff4a5a;filter:drop-shadow(0 0 6px rgba(225,29,46,.8))}
 .sheet>div{background:linear-gradient(180deg,#17171a 0%,#0f0f11 70%,#170a0d 100%);border:1px solid rgba(255,255,255,.08);box-shadow:0 -20px 60px -20px rgba(225,29,46,.35)}
 h1{text-shadow:0 2px 18px rgba(0,0,0,.6)}
+
+/* no pull-to-refresh / bounce when dragging down at the top of the page */
+html,body{overscroll-behavior-y:none}
