@@ -415,12 +415,17 @@ app.innerHTML=`<div class="wrap"><p class="s13 m40">טוען…</p></div>`;
 store.init(async u=>{
  if(!u){user=null;S=empty();sess=null;modal=null;view="login";render();return}
  user=u;app.innerHTML=`<div class="wrap"><p class="s13 m40">טוען את הנתונים שלך…</p></div>`;
- try{S=await store.load()}catch(e){console.error(e);S=empty();toast("טעינת הנתונים נכשלה")}
- role=await store.roleOf().catch(()=>"athlete");
- const coachName=await store.claimInvite().catch(()=>null);
+ const within=(pr,ms)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(Object.assign(new Error("timeout"),{code:"timeout"})),ms))]);
+ try{S=await within(store.load(),15000)}catch(e){console.error(e);
+  const why=e?.code==="timeout"?"החיבור למסד הנתונים לא הגיב.":e?.code==="permission-denied"?"אין הרשאה לקרוא את הנתונים.":"טעינת הנתונים נכשלה"+(e?.code?" ("+e.code+")":"")+".";
+  app.innerHTML=`<div class="wrap"><h1>לא הצלחנו לטעון את הנתונים</h1><p class="s14 m55 mt12" style="line-height:1.7">${why} בדרך כלל זה אומר שב-Firebase עוד לא נוצר Firestore Database, או שהחוקים שלו לא פורסמו.</p><button class="btn mt24" onclick="location.reload()">נסה שוב</button><button class="ghost mt8" onclick="document.dispatchEvent(new Event('pt-logout'))">התנתקות</button></div>`;
+  return}
+ role=await within(store.roleOf(),8000).catch(()=>"athlete");
+ const coachName=await within(store.claimInvite(),8000).catch(()=>null);
  if(coachName)setTimeout(()=>toast(`חובר למאמן: ${coachName}`),600);
 loadExt();
  view="home";render();
 }).catch(e=>{console.error(e);app.innerHTML=`<div class="wrap"><p class="s14">לא הצלחנו להתחבר ל-Firebase. בדוק את ההגדרות ב-firebase-config.js.</p></div>`});
 
+document.addEventListener("pt-logout",()=>store.logout());
 if("serviceWorker" in navigator&&import.meta.env.PROD)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
