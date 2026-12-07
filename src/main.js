@@ -102,7 +102,7 @@ const NONAV=new Set(["session","login"]);
 const app=document.getElementById("app"),mroot=document.getElementById("modal");
 
 function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2200)}
-function celebrate(text){const e=document.getElementById("pr");let bits="";const cols=["#E11D2E","#FFD166","#3B82F6","#fff"];
+function celebrate(text){const e=document.getElementById("pr");let bits="";const cols=["#E11D2E","#ff3347","#fff","#8f0f1b"];
  for(let i=0;i<28;i++){const a=Math.random()*Math.PI*2,d=120+Math.random()*180;bits+=`<s style="background:${cols[i%4]};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;--r:${Math.random()*720}deg"></s>`}
  e.innerHTML=bits+`<div class="box"><div class="tro"><svg viewBox="0 0 24 24">${IC.trophy}</svg></div><h2>שיא אישי חדש!</h2><p>${esc(text)}</p></div>`;
  e.classList.add("on");try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(x){}

@@ -143,3 +143,62 @@ h1{text-shadow:0 2px 18px rgba(0,0,0,.6)}
 
 /* no pull-to-refresh / bounce when dragging down at the top of the page */
 html,body{overscroll-behavior-y:none}
+
+/* ---------- uipro redesign: block-based dark, bold type, condensed numbers (red & black only) ---------- */
+@font-face{font-family:Heebo;font-weight:400;font-display:swap;src:url(/fonts/heebo-hebrew-400-normal.woff2) format("woff2")}
+@font-face{font-family:Heebo;font-weight:500;font-display:swap;src:url(/fonts/heebo-hebrew-500-normal.woff2) format("woff2")}
+@font-face{font-family:Heebo;font-weight:700;font-display:swap;src:url(/fonts/heebo-hebrew-700-normal.woff2) format("woff2")}
+@font-face{font-family:Heebo;font-weight:800;font-display:swap;src:url(/fonts/heebo-hebrew-800-normal.woff2) format("woff2")}
+@font-face{font-family:Heebo;font-weight:900;font-display:swap;src:url(/fonts/heebo-hebrew-900-normal.woff2) format("woff2")}
+@font-face{font-family:Heebo;font-weight:400;font-display:swap;src:url(/fonts/heebo-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2013-2014,U+00D7}
+@font-face{font-family:Heebo;font-weight:700;font-display:swap;src:url(/fonts/heebo-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2013-2014,U+00D7}
+@font-face{font-family:Heebo;font-weight:900;font-display:swap;src:url(/fonts/heebo-latin-900-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2013-2014,U+00D7}
+@font-face{font-family:Num;font-weight:600;font-display:swap;src:url(/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2");unicode-range:U+0030-0039,U+002B-002F,U+0025,U+003A,U+00D7}
+@font-face{font-family:Num;font-weight:700;font-display:swap;src:url(/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2");unicode-range:U+0030-0039,U+002B-002F,U+0025,U+003A,U+00D7}
+:root{--blue:rgba(255,255,255,.78);--red2:#ff3347;--t2:rgba(255,255,255,.62);--t3:rgba(255,255,255,.42)}
+body{font-family:Heebo,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+ background:#050506;background-image:radial-gradient(120% 55% at 50% 112%,rgba(225,29,46,.55),rgba(225,29,46,.12) 45%,transparent 70%);background-attachment:fixed}
+h1{font-size:32px;line-height:1.1;font-weight:900;letter-spacing:-.01em;text-shadow:none}
+h2{font-weight:800}h3{font-weight:800}
+b,strong{font-weight:800}
+.s13.m40,.s12.m40{color:var(--t2)}
+p.s12.m30,p.s12.red{font-weight:700;letter-spacing:.04em;color:var(--t3)}
+p.s12.red{color:var(--red2)}
+.card,.tile{border-radius:20px;background:linear-gradient(180deg,#161618,#0f0f11);border:1px solid rgba(255,255,255,.08);
+ box-shadow:0 12px 30px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06)}
+.tile b,.big{font-family:Num,Heebo,sans-serif;font-weight:700;letter-spacing:.01em}
+.tile b{font-size:34px;line-height:1}
+.tile>span{font-weight:500;color:var(--t3)}
+.big{font-size:76px;background:linear-gradient(180deg,#fff,#ffb3ba 65%,var(--red2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(225,29,46,.55))}
+.btn{height:56px;border-radius:18px;font-size:17px;font-weight:800;
+ background:linear-gradient(180deg,var(--red2),var(--red) 55%,#b3121f);box-shadow:0 10px 30px -8px rgba(225,29,46,.9),inset 0 1px 0 rgba(255,255,255,.3)}
+.btn2{height:52px;border-radius:16px;font-weight:700;background:#121214;border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.btn2.danger{color:var(--red2)}
+.ghost{color:var(--t3);font-size:14px;font-weight:500}
+.pill{font-weight:700;color:#fff;background:linear-gradient(180deg,var(--red2),var(--red));box-shadow:0 0 14px -2px rgba(225,29,46,.8)}
+.tag{background:#1a1a1d;border:1px solid rgba(255,255,255,.07);color:var(--t2);font-weight:500}
+.chip{height:44px;border-radius:14px;background:#121214;border:1px solid rgba(255,255,255,.08);color:var(--t2);font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.chip.on{color:#fff;border-color:transparent;background:linear-gradient(180deg,var(--red2),var(--red));box-shadow:0 6px 18px -6px rgba(225,29,46,.9)}
+.mini{min-height:36px;border-radius:12px;background:#121214;font-weight:700;color:var(--red2);border-color:rgba(255,255,255,.08)}
+.field{border-radius:16px;background:#0a0a0b;font-family:Num,Heebo,sans-serif;font-weight:700;font-size:24px}
+.field.sm,select.field{font-family:Heebo,sans-serif;font-weight:500;font-size:16px}
+.ico{width:44px;height:44px;border-radius:14px;color:var(--red2);background:radial-gradient(circle at 50% 30%,rgba(225,29,46,.28),rgba(225,29,46,.06));border:1px solid rgba(225,29,46,.3);box-shadow:none}
+svg.i{stroke-width:2}
+.bar{height:5px;background:rgba(255,255,255,.1);box-shadow:none}
+.bar i{background:linear-gradient(90deg,var(--red),var(--red2));box-shadow:0 0 10px rgba(225,29,46,.8)}
+.back{min-height:44px;font-weight:500;color:var(--t2)}
+.listrow b,.listrow h3{font-weight:800}
+.rpe button{border-radius:14px;background:#121214;font-family:Num,Heebo,sans-serif;font-weight:700;font-size:22px}
+.pick{border-radius:16px;background:#121214;border-color:rgba(255,255,255,.08)}
+.addman{border-radius:16px;font-weight:700;color:var(--red2)}
+.logo{border-radius:24px;background:linear-gradient(180deg,var(--red2),var(--red));box-shadow:0 0 0 8px rgba(225,29,46,.12),0 14px 44px rgba(225,29,46,.6)}
+nav{background:rgba(8,8,9,.92);border-top:1px solid rgba(255,255,255,.07);backdrop-filter:blur(16px)}
+nav button{font-weight:700;padding:10px 0 12px;gap:4px}
+nav button svg.i{width:48px;height:30px;padding:4px 13px;border-radius:12px;box-sizing:border-box}
+nav button.on{color:#fff;text-shadow:none}
+nav button.on svg.i{color:#fff;filter:none;background:linear-gradient(180deg,var(--red2),var(--red));box-shadow:0 4px 14px -2px rgba(225,29,46,.85)}
+.sheet>div{border-radius:26px;background:linear-gradient(180deg,#18181b,#0e0e10);border:1px solid rgba(255,255,255,.08);box-shadow:0 -20px 60px -20px rgba(225,29,46,.4)}
+.sheet>div::before{content:"";display:block;width:40px;height:4px;border-radius:9px;background:rgba(255,255,255,.18);margin:-8px auto 14px}
+#toast{border-radius:14px;font-weight:700;background:#18181b}
+.note{color:var(--t3)}
+#pr .tro svg{stroke:#fff}#pr p{color:var(--red2)}
