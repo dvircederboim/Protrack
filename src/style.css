@@ -594,9 +594,9 @@ input[type="hidden"]{display:none}
 @media (max-width:420px){.c4-tabs{padding:3px;gap:2px}.c4-tabs button{padding:0 8px;font-size:13px;height:36px}}
 
 /* splash: woman doing a bench press */
-.spl{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
-.spl-f{width:210px;height:154px}
-.spl-l{display:flex;align-items:center;gap:9px;font-weight:800;font-size:24px;letter-spacing:-.02em;color:var(--ink)}
-.spl-l i{width:30px;height:30px;border-radius:8px;background:var(--red);display:grid;place-items:center}.spl-l i::after{content:"";width:10px;height:10px;border:3px solid #fff;border-radius:3px}
-.spl-b{width:90px;height:4px;border-radius:9px;background:#E4E4E7;overflow:hidden}.spl-b i{display:block;height:100%;width:40%;background:var(--red);border-radius:9px;animation:splb 1.6s ease-in-out infinite}
+.spl{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.spl-f{width:130px;height:95px}
+.spl-l{display:flex;align-items:center;gap:7px;font-weight:800;font-size:19px;letter-spacing:-.02em;color:var(--ink)}
+.spl-l i{width:24px;height:24px;border-radius:7px;background:var(--red);display:grid;place-items:center}.spl-l i::after{content:"";width:8px;height:8px;border:2.5px solid #fff;border-radius:2px}
+.spl-b{width:64px;height:4px;border-radius:9px;background:#E4E4E7;overflow:hidden}.spl-b i{display:block;height:100%;width:40%;background:var(--red);border-radius:9px;animation:splb 1.6s ease-in-out infinite}
 @keyframes splb{from{transform:translateX(130%)}to{transform:translateX(-260%)}}
