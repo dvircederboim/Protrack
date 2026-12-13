@@ -2,11 +2,11 @@
 // otherwise everything stays in this browser's localStorage.
 import { firebaseConfig } from "./firebase-config.js";
 
-export const COLS = ["workouts", "runs", "weights", "photos", "meals"];
+export const COLS = ["workouts", "runs", "weights", "photos", "meals", "messages"];
 export const cloud = !!(firebaseConfig && firebaseConfig.apiKey);
 export const empty = () => ({
   settings: { rest_seconds: 60, cycle_index: 0 },
-  workouts: [], runs: [], weights: [], photos: [], meals: [],
+  workouts: [], runs: [], weights: [], photos: [], meals: [], messages: [],
   guides: {}, overrides: {}, custom: [],
   plan: null, profile: null,
 });
@@ -250,9 +250,10 @@ export async function loadTraineeData(traineeUid) {
   const get = async (c, n) => (await f.getDocs(
     f.query(f.collection(db, "users", traineeUid, c), f.orderBy("date", "desc"), f.limit(n)))).docs.map((x) => x.data());
   const doc = async (name) => { const d = await f.getDoc(f.doc(db, "users", traineeUid, "coach", name)).catch(() => null); return d?.exists() ? d.data() : null; };
-  const [workouts, weights, meals, plan, menu] = await Promise.all([
-    get("workouts", 30), get("weights", 30), get("meals", 14).catch(() => []), doc("plan"), doc("menu")]);
-  return { workouts, weights, meals, plan, menu };
+  const [workouts, weights, meals, plan, menu, messages, runs] = await Promise.all([
+    get("workouts", 30), get("weights", 30), get("meals", 14).catch(() => []), doc("plan"), doc("menu"),
+    get("messages", 30).catch(() => []), get("runs", 20).catch(() => [])]);
+  return { workouts, weights, meals, plan, menu, messages, runs };
 }
 
 // Coach CRM: the coach's own record of a trainee (notes, goal, payment) lives under the coach.
