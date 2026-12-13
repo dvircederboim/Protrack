@@ -2,11 +2,11 @@
 // otherwise everything stays in this browser's localStorage.
 import { firebaseConfig } from "./firebase-config.js";
 
-export const COLS = ["workouts", "runs", "weights", "photos", "meals", "messages"];
+export const COLS = ["workouts", "runs", "weights", "photos", "meals", "messages", "measures"];
 export const cloud = !!(firebaseConfig && firebaseConfig.apiKey);
 export const empty = () => ({
   settings: { rest_seconds: 60, cycle_index: 0 },
-  workouts: [], runs: [], weights: [], photos: [], meals: [], messages: [],
+  workouts: [], runs: [], weights: [], photos: [], meals: [], messages: [], measures: [],
   guides: {}, overrides: {}, custom: [],
   plan: null, profile: null,
 });
@@ -293,4 +293,13 @@ export async function claimInvite() {
   }
   if (d.traineeUid !== uid) await f.updateDoc(f.doc(db, "invites", k), { traineeUid: uid });
   return d.coachName || "המאמן שלך";
+}
+
+// The signed-in user changes their own password (needs the current one).
+export async function changePassword(current, next) {
+  if (!cloud) return;
+  const { a, auth } = F;
+  const u = auth.currentUser;
+  await a.reauthenticateWithCredential(u, a.EmailAuthProvider.credential(u.email, current));
+  await a.updatePassword(u, next);
 }
