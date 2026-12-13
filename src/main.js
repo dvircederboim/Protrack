@@ -1713,10 +1713,10 @@ document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target?.id==="chat
 
 
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
-app.innerHTML=`<div class="wrap"><p class="s13 m40" style="padding-top:40vh;text-align:center">טוען…</p></div>`;
+const SPLASH=document.querySelector(".spl")?.outerHTML||"";const T0=Date.now();if(SPLASH)app.innerHTML=SPLASH;
 store.init(async u=>{
  if(!u){user=null;S=empty();sess=null;modal=null;view="login";render();return}
- user=u;app.innerHTML=`<div class="wrap"><p class="s13 m40">טוען את הנתונים שלך…</p></div>`;
+ user=u;if(SPLASH&&!app.querySelector(".spl"))app.innerHTML=SPLASH;
  const within=(pr,ms)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(Object.assign(new Error("timeout"),{code:"timeout"})),ms))]);
  try{S=await within(store.load(),15000)}catch(e){console.error(e);
   const why=e?.code==="timeout"?"החיבור למסד הנתונים לא הגיב.":e?.code==="permission-denied"?"אין הרשאה לקרוא את הנתונים.":"טעינת הנתונים נכשלה"+(e?.code?" ("+e.code+")":"")+".";
@@ -1729,6 +1729,7 @@ store.init(async u=>{
 loadExt();
  if(role!=="coach"){const fc=await within(store.loadFromCoach(),8000).catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;if(fc.plan&&S.settings.coachPlanAt!==fc.plan.updated){S.settings.coachPlanAt=fc.plan.updated;S.settings.cycle_index=0}}
  const fresh=!S.settings.onboarded&&!S.plan&&!S.profile&&!S.coachPlan&&!S.workouts.length&&!S.runs.length&&!store.usernameOf(user?.email);
+ await new Promise(r=>setTimeout(r,Math.max(0,1300-(Date.now()-T0))));
  view=role==="coach"?"overview":"home";render();
 }).catch(e=>{console.error(e);app.innerHTML=`<div class="wrap"><p class="s14">לא הצלחנו להתחבר ל-Firebase. בדוק את ההגדרות ב-firebase-config.js.</p></div>`});
 
