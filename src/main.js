@@ -87,7 +87,7 @@ const rnd=(v,d=1)=>String(Math.round(v*10**d)/10**d);
 const runLabel=k=>(RUN_TYPES.find(t=>t[0]===k)||[,"ריצה"])[1];
 
 /* icons */
-const IC={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+const IC={eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
  dumb:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
  trend:'<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
@@ -99,7 +99,7 @@ const IC={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0
 const ic=(n,c="i")=>`<svg class="${c}" viewBox="0 0 24 24">${IC[n]}</svg>`;
 
 /* state */
-let view="home",arg=null,sess=null,modal=null,runType="easy",restTimer=null;
+let authMode="in";let view="home",arg=null,sess=null,modal=null,runType="easy",restTimer=null;
 let role="athlete",trainees=[],traineesLoaded=false,tv={email:null,status:null};
 const NONAV=new Set(["session","login","onb"]);
 const app=document.getElementById("app"),mroot=document.getElementById("modal");
@@ -226,14 +226,22 @@ ctrainee(){
  const{workouts,weights}=tv.data;
  return head+`<p class="s12 m30 mt24 mb12">אימונים אחרונים</p><div class="stack">${workouts.map(w=>`<div class="card row" style="padding:14px 16px"><div><p class="s14">${esc(w.program_name)}</p><p class="s11 m30 mt4">${hebDate(w.date)}</p></div><div class="s12 m55" dir="ltr">${w.duration_minutes||0} דק׳${w.rpe?` · RPE ${w.rpe}`:""}</div></div>`).join("")||`<p class="s13 m30">עוד לא הושלם אימון.</p>`}</div>
  <p class="s12 m30 mt24 mb12">משקל</p><div class="card p16 stack">${weights.slice(0,5).map(w=>`<div class="row s13"><span class="m40">${hebDate(w.date)}</span><span dir="ltr">${w.kg} ק״ג</span></div>`).join("")||`<p class="s13 m30">אין מדידות</p>`}</div>${removeBtn}`},
-login(){return`<div style="min-height:80vh;display:flex;flex-direction:column;justify-content:center">
- <div class="logo">${ic("dumb")}</div><h1 style="text-align:center;font-size:30px;margin-top:16px">ProTrack</h1><p class="s14 m40 mt4" style="text-align:center">יומן האימונים שלך</p>
- <button class="btn2 mt32" data-act="google"><svg viewBox="0 0 48 48" width="20" height="20" style="margin-inline-end:10px"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3A12 12 0 1 1 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7A20 20 0 1 0 44 24c0-1.2-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8A12 12 0 0 1 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7A20 20 0 0 0 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A12 12 0 0 1 12.7 28l-6.5 5A20 20 0 0 0 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.2-.1-2.3-.4-3.5z"/></svg>כניסה עם Google</button>
- <div class="or"><span>או עם אימייל</span></div>
- <div class="stack"><input id="lEmail" class="field sm" type="email" autocomplete="email" placeholder="אימייל" dir="ltr"><input id="lPw" class="field sm" type="password" autocomplete="current-password" placeholder="סיסמה (6 תווים לפחות)" dir="ltr"></div>
- <p id="lErr" class="s12 red mt12" style="min-height:18px"></p>
- <div class="grid2 mt8"><button class="btn" data-act="emailIn">כניסה</button><button class="btn2" data-act="emailUp">הרשמה</button></div>
- <button class="ghost mt8" data-act="forgot">שכחתי סיסמה</button></div>`}
+login(){const up=authMode==="up";return`<div class="auth">
+ <div class="auth-logo" dir="ltr">PRO<b>TRACK</b></div>
+ <h1 class="auth-h">${up?"יצירת חשבון":"התחברות"}</h1><p class="auth-sub">${up?"כמה פרטים, ואתה בפנים.":"ברוך שובך. היכנס כדי להמשיך."}</p>
+ <form class="auth-form" data-form="${up?"emailUp":"emailIn"}" novalidate>
+  ${up?`<label class="auth-l">שם מלא<input id="lName" class="field sm" autocomplete="name" placeholder="השם שלך"></label>`:""}
+  <label class="auth-l">${up?"אימייל":"שם משתמש"}<input id="lEmail" class="field sm" type="email" autocomplete="${up?"email":"username"}" placeholder="האימייל שלך" dir="ltr"></label>
+  <label class="auth-l">סיסמה<span class="auth-pw"><input id="lPw" class="field sm" type="password" autocomplete="${up?"new-password":"current-password"}" placeholder="${up?"6 תווים לפחות":"הסיסמה שלך"}" dir="ltr"><button type="button" class="auth-eye" data-act="pwEye" aria-label="הצג סיסמה">${ic("eye")}</button></span></label>
+  ${up?"":`<button type="button" class="auth-link" data-act="forgot">שכחתי סיסמה</button>`}
+  <p id="lErr" class="s12 red" style="min-height:18px;margin:6px 0 0" aria-live="polite"></p>
+  <button class="btn" type="submit">${up?"צור חשבון":"כניסה"}</button>
+ </form>
+ <div class="or"><span>או</span></div>
+ <button class="btn2 auth-g" data-act="google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3A12 12 0 1 1 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7A20 20 0 1 0 44 24c0-1.2-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8A12 12 0 0 1 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7A20 20 0 0 0 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A12 12 0 0 1 12.7 28l-6.5 5A20 20 0 0 0 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.2-.1-2.3-.4-3.5z"/></svg> ${up?"הרשמה":"כניסה"} עם Google</button>
+ <div class="auth-grow"></div>
+ <div class="auth-foot"><p>${up?"כבר יש לך חשבון?":"אין לך חשבון עדיין?"}</p><button class="btn2" data-act="authMode" data-arg="${up?"in":"up"}">${up?"התחברות":"צור חשבון"}</button></div>
+ </div>`}
 };
 
 const roleCard=()=>store.cloud?`<div class="card p16 mt24"><p class="s13 m55">מצב מאמן</p><p class="s12 m30 mt4" style="line-height:1.6">מוסיף לשונית "מתאמנים": מזמינים מתאמן במייל, ורואים את האימונים והמשקל שלו.</p><button class="mini mt12" data-act="toggleRole">${role==="coach"?"כבה מצב מאמן":"הפעל מצב מאמן"}</button></div>`:"";
@@ -379,6 +387,7 @@ function runCalc(f){const g=id=>document.getElementById(id),K=g("rkm"),M=g("rmin
  else if(km>0&&pc>0)M.value=rnd(km*pc/60);else if(mn>0&&pc>0)K.value=rnd(mn*60/pc,2)}
 
 document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(!t)return;e.preventDefault();A[t.dataset.act]?.(t.dataset.arg,t)});
+document.addEventListener("submit",e=>{const f=e.target.closest("[data-form]");if(!f)return;e.preventDefault();A[f.dataset.form]?.()});
 document.addEventListener("input",e=>{const t=e.target.closest("[data-in]");if(t)IN[t.dataset.in]?.(t.value,t)});
 document.addEventListener("change",e=>{if(e.target.id!=="photoIn")return;const f=e.target.files?.[0];e.target.value="";if(!f)return;const r=new FileReader();
  r.onload=()=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,1080/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
@@ -396,13 +405,15 @@ function installHint(){if(standalone())return"";const ios=/iphone|ipad|ipod/i.te
  ${deferredInstall?`<button class="btn mt12" data-act="install">התקן עכשיו</button>`:""}</div>`}
 let deferredInstall=null;
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;if(view==="me")render()});
-const AUTH_ERR={"auth/invalid-email":"האימייל לא תקין.","auth/missing-password":"צריך להזין סיסמה.","auth/weak-password":"הסיסמה צריכה להיות באורך 6 תווים לפחות.","auth/email-already-in-use":"כבר יש חשבון עם האימייל הזה. לחץ \"כניסה\".","auth/invalid-credential":"האימייל או הסיסמה לא נכונים.","auth/wrong-password":"האימייל או הסיסמה לא נכונים.","auth/user-not-found":"אין חשבון עם האימייל הזה. לחץ \"הרשמה\".","auth/too-many-requests":"יותר מדי ניסיונות. נסה שוב בעוד כמה דקות.","auth/network-request-failed":"אין חיבור לאינטרנט.","auth/popup-closed-by-user":"החלון נסגר לפני שהכניסה הסתיימה.","auth/unauthorized-domain":"הכתובת הזו עוד לא אושרה ב-Firebase (Authorized domains).","auth/operation-not-allowed":"כניסה עם אימייל וסיסמה עוד לא הופעלה ב-Firebase (Authentication › Sign-in method).","auth/configuration-not-found":"Authentication עוד לא הופעל בפרויקט ב-Firebase.","auth/popup-blocked":"הדפדפן חסם את חלון הכניסה של Google. אפשר חלונות קופצים לאתר ונסה שוב, או היכנס עם אימייל וסיסמה.","auth/operation-not-supported-in-this-environment":"כניסה עם Google לא נתמכת כשהאפליקציה פתוחה מהאייקון במסך הבית. פתח אותה בדפדפן, או היכנס עם אימייל וסיסמה.","auth/cancelled-popup-request":"החלון נסגר לפני שהכניסה הסתיימה."};
+const AUTH_ERR={"pt/no-name":"צריך להזין שם.","auth/invalid-email":"האימייל לא תקין.","auth/missing-password":"צריך להזין סיסמה.","auth/weak-password":"הסיסמה צריכה להיות באורך 6 תווים לפחות.","auth/email-already-in-use":"כבר יש חשבון עם האימייל הזה. לחץ \"כניסה\".","auth/invalid-credential":"האימייל או הסיסמה לא נכונים.","auth/wrong-password":"האימייל או הסיסמה לא נכונים.","auth/user-not-found":"אין חשבון עם האימייל הזה. לחץ \"הרשמה\".","auth/too-many-requests":"יותר מדי ניסיונות. נסה שוב בעוד כמה דקות.","auth/network-request-failed":"אין חיבור לאינטרנט.","auth/popup-closed-by-user":"החלון נסגר לפני שהכניסה הסתיימה.","auth/unauthorized-domain":"הכתובת הזו עוד לא אושרה ב-Firebase (Authorized domains).","auth/operation-not-allowed":"כניסה עם אימייל וסיסמה עוד לא הופעלה ב-Firebase (Authentication › Sign-in method).","auth/configuration-not-found":"Authentication עוד לא הופעל בפרויקט ב-Firebase.","auth/popup-blocked":"הדפדפן חסם את חלון הכניסה של Google. אפשר חלונות קופצים לאתר ונסה שוב, או היכנס עם אימייל וסיסמה.","auth/operation-not-supported-in-this-environment":"כניסה עם Google לא נתמכת כשהאפליקציה פתוחה מהאייקון במסך הבית. פתח אותה בדפדפן, או היכנס עם אימייל וסיסמה.","auth/cancelled-popup-request":"החלון נסגר לפני שהכניסה הסתיימה."};
 const authErr=e=>{const el=document.getElementById("lErr");if(el)el.textContent=AUTH_ERR[e?.code]||("משהו השתבש. נסה שוב."+(e?.code?" ("+e.code+")":""));console.error(e)};
 const creds=()=>[document.getElementById("lEmail").value.trim(),document.getElementById("lPw").value];
 Object.assign(A,{
  google(){store.signInGoogle().catch(authErr)},
  emailIn(){const[e,p]=creds();store.signInEmail(e,p).catch(authErr)},
- emailUp(){const[e,p]=creds();store.signUpEmail(e,p).catch(authErr)},
+ emailUp(){const[e,p]=creds(),n=(document.getElementById("lName")?.value||"").trim();if(!n){authErr({code:"pt/no-name"});return}store.signUpEmail(e,p,n).catch(authErr)},
+ authMode(m){authMode=m==="up"?"up":"in";render()},
+ pwEye(){const i=document.getElementById("lPw");if(i)i.type=i.type==="password"?"text":"password"},
  forgot(){const[e]=creds();if(!e){authErr({code:"auth/invalid-email"});return}store.resetPassword(e).then(()=>{document.getElementById("lErr").textContent="שלחנו לך מייל לאיפוס הסיסמה."}).catch(authErr)},
  logout(){store.logout()},
  async install(){if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;render()},

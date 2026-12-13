@@ -62,7 +62,11 @@ export async function signInGoogle() {
   await a.signInWithPopup(auth, provider);
 }
 export const signInEmail = (email, pw) => F.a.signInWithEmailAndPassword(F.auth, email, pw);
-export const signUpEmail = (email, pw) => F.a.createUserWithEmailAndPassword(F.auth, email, pw);
+export async function signUpEmail(email, pw, name) {
+  const cred = await F.a.createUserWithEmailAndPassword(F.auth, email, pw);
+  if (name) await F.a.updateProfile(cred.user, { displayName: name }).catch(() => {});
+  return cred;
+}
 export const resetPassword = (email) => F.a.sendPasswordResetEmail(F.auth, email);
 export const logout = () => (F ? F.a.signOut(F.auth) : Promise.resolve());
 
