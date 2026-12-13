@@ -284,3 +284,32 @@ button.ob-card{cursor:pointer}
 .auth-foot{padding-top:18px;border-top:1px solid rgba(255,255,255,.08);text-align:center}
 .auth-foot p{margin:0 0 10px;color:var(--t2);font-size:14px}
 .auth-foot .btn2{width:100%}
+
+/* ---------- coach CRM ---------- */
+.crm-al{display:flex;gap:12px;align-items:center;width:100%;padding:12px 14px;border-radius:16px;background:rgba(225,29,46,.12);border:1px solid rgba(255,51,71,.45);margin-top:8px;color:#fff;font:inherit;cursor:pointer}
+.crm-al.y{background:rgba(233,185,73,.08);border-color:rgba(233,185,73,.4)}
+.crm-dot{width:10px;height:10px;border-radius:50%;background:var(--red2);flex:none;box-shadow:0 0 0 4px rgba(225,29,46,.25)}
+.crm-al.y .crm-dot{background:#e9b949;box-shadow:0 0 0 4px rgba(233,185,73,.2)}
+.crm-tr{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;color:#fff;font:inherit;cursor:pointer;margin-top:8px}
+.stack>.crm-tr{margin-top:0}
+.crm-av{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:18px;flex:none;color:#fff;background:linear-gradient(180deg,var(--red2),var(--red))}
+.crm-tag{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+.crm-tag.ok{background:rgba(46,155,90,.18);color:#5fd38d}.crm-tag.bad{background:rgba(225,29,46,.2);color:#ff6b78}.crm-tag.mid{background:rgba(233,185,73,.16);color:#f0c75e}
+.crm-tabs{display:flex;gap:4px;padding:4px;border-radius:16px;background:#121214;border:1px solid rgba(255,255,255,.08);margin-top:18px}
+.crm-tabs button{flex:1;min-width:0;padding:0;width:auto;display:flex;align-items:center;justify-content:center;text-align:center;min-height:42px;border-radius:12px;border:0;background:none;color:var(--t2);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.crm-tabs button.on{color:#fff;background:linear-gradient(180deg,var(--red2),var(--red))}
+.crm-kv{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
+.crm-kv:last-child{border:0}.crm-kv span{color:var(--t2)}
+.crm-ta{min-height:88px;padding-top:12px;resize:vertical;line-height:1.5;width:100%}
+.crm-ex{display:flex;align-items:center;gap:8px;padding:12px}
+.crm-num{width:58px;height:42px;flex:none;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#0a0a0b;color:#fff;text-align:center;font-family:'Barlow Condensed',Heebo,sans-serif;font-weight:700;font-size:18px}
+.crm-x{display:grid;place-items:center;padding:0;line-height:1;width:36px;height:36px;flex:none;border-radius:10px;border:0;background:rgba(255,255,255,.06);color:var(--t2);font-size:20px;cursor:pointer}
+.crm-add{display:flex;gap:8px}.crm-add .field{flex:1}.crm-add .btn2{width:auto;padding:0 18px}
+.crm-mac{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.crm-mac label{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--t2);font-weight:700;text-align:center}
+.crm-mac .crm-num{width:100%}
+.crm-from{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:#161618;border:1px solid rgba(255,255,255,.08);margin-top:14px}
+.crm-from .crm-av{width:36px;height:36px;font-size:15px;border-radius:12px}
+.crm-chk{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;border:2px solid rgba(255,255,255,.25)}
+.crm-chk.on{background:var(--red);border-color:var(--red);box-shadow:0 0 12px rgba(225,29,46,.7)}
+.crm-chk svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:3}

@@ -2,11 +2,11 @@
 // otherwise everything stays in this browser's localStorage.
 import { firebaseConfig } from "./firebase-config.js";
 
-export const COLS = ["workouts", "runs", "weights", "photos"];
+export const COLS = ["workouts", "runs", "weights", "photos", "meals"];
 export const cloud = !!(firebaseConfig && firebaseConfig.apiKey);
 export const empty = () => ({
   settings: { rest_seconds: 60, cycle_index: 0 },
-  workouts: [], runs: [], weights: [], photos: [],
+  workouts: [], runs: [], weights: [], photos: [], meals: [],
   guides: {}, overrides: {}, custom: [],
   plan: null, profile: null,
 });
@@ -47,7 +47,7 @@ export async function init(onUser) {
   } catch {
     db = fsM.getFirestore(app);
   }
-  F = { auth, db, storage: stM.getStorage(app), a: authM, f: fsM, s: stM };
+  F = { auth, db, storage: stM.getStorage(app), a: authM, f: fsM, s: stM, app: appM };
   authM.getRedirectResult(auth).catch(() => {});
   authM.onAuthStateChanged(auth, (u) => { uid = u ? u.uid : null; onUser(u); });
 }
@@ -61,7 +61,14 @@ export async function signInGoogle() {
   provider.setCustomParameters({ prompt: "select_account" });
   await a.signInWithPopup(auth, provider);
 }
-export const signInEmail = (email, pw) => F.a.signInWithEmailAndPassword(F.auth, email, pw);
+// Trainees get a username from their coach; behind the scenes it is an address on a private domain.
+export const TRAINEE_DOMAIN = "trainee.protrack.app";
+export const loginId = (name) => {
+  const v = String(name || "").trim().toLowerCase();
+  return v.includes("@") ? v : `${v}@${TRAINEE_DOMAIN}`;
+};
+export const usernameOf = (email) => String(email || "").endsWith("@" + TRAINEE_DOMAIN) ? email.split("@")[0] : "";
+export const signInEmail = (name, pw) => F.a.signInWithEmailAndPassword(F.auth, loginId(name), pw);
 export async function signUpEmail(email, pw, name) {
   const cred = await F.a.createUserWithEmailAndPassword(F.auth, email, pw);
   if (name) await F.a.updateProfile(cred.user, { displayName: name }).catch(() => {});
@@ -186,6 +193,38 @@ export async function addTrainee({ email, name, phone }) {
   return rec;
 }
 
+// Coach side: create a trainee account with a username and password the coach chooses.
+// A second Firebase app instance creates the account so the coach stays signed in.
+export async function issueTrainee({ username, password, name, phone }) {
+  if (!cloud) throw new Error("cloud-required");
+  const { f, db, a, app: appM, auth } = F;
+  const k = loginId(username);
+  const created = new Date().toISOString();
+  await f.setDoc(f.doc(db, "invites", k), {
+    email: k, coachUid: uid, coachName: auth.currentUser?.displayName || "", created,
+  });
+  const sec = appM.initializeApp(firebaseConfig, "issuer-" + Date.now());
+  let traineeUid = "";
+  try {
+    const sAuth = a.getAuth(sec);
+    const cred = await a.createUserWithEmailAndPassword(sAuth, k, password);
+    traineeUid = cred.user.uid;
+    if (name) await a.updateProfile(cred.user, { displayName: name }).catch(() => {});
+    const sDb = f.getFirestore(sec);
+    await f.setDoc(f.doc(sDb, "links", traineeUid), { coachUid: uid, traineeUid });
+    await f.updateDoc(f.doc(sDb, "invites", k), { traineeUid });
+    await a.signOut(sAuth);
+  } catch (e) {
+    if (!traineeUid) await f.deleteDoc(f.doc(db, "invites", k)).catch(() => {});
+    throw e;
+  } finally {
+    appM.deleteApp(sec).catch(() => {});
+  }
+  const rec = { email: k, username: usernameOf(k), name: name || username, phone: phone || "", traineeUid, created };
+  await f.setDoc(f.doc(db, "users", uid, "trainees", k), rec);
+  return rec;
+}
+
 export async function traineeInfo(email) {
   if (!cloud) return null;
   const { f, db } = F;
@@ -210,8 +249,32 @@ export async function loadTraineeData(traineeUid) {
   const { f, db } = F;
   const get = async (c, n) => (await f.getDocs(
     f.query(f.collection(db, "users", traineeUid, c), f.orderBy("date", "desc"), f.limit(n)))).docs.map((x) => x.data());
-  const [workouts, weights] = await Promise.all([get("workouts", 10), get("weights", 10)]);
-  return { workouts, weights };
+  const doc = async (name) => { const d = await f.getDoc(f.doc(db, "users", traineeUid, "coach", name)).catch(() => null); return d?.exists() ? d.data() : null; };
+  const [workouts, weights, meals, plan, menu] = await Promise.all([
+    get("workouts", 30), get("weights", 30), get("meals", 14).catch(() => []), doc("plan"), doc("menu")]);
+  return { workouts, weights, meals, plan, menu };
+}
+
+// Coach CRM: the coach's own record of a trainee (notes, goal, payment) lives under the coach.
+export async function updateTrainee(email, patch) {
+  if (!cloud) return;
+  const { f, db } = F;
+  await f.setDoc(f.doc(db, "users", uid, "trainees", emailKey(email)), clean(patch), { merge: true });
+}
+
+// What the coach sends to the trainee: users/{trainee}/coach/plan and users/{trainee}/coach/menu.
+export async function sendToTrainee(traineeUid, name, data) {
+  const { f, db } = F;
+  await f.setDoc(f.doc(db, "users", traineeUid, "coach", name), clean({ ...data, updated: new Date().toISOString(), coachUid: uid }));
+}
+
+// Trainee side: read what the coach sent.
+export async function loadFromCoach() {
+  if (!cloud) return { plan: null, menu: null };
+  const { f, db } = F;
+  const doc = async (name) => { const d = await f.getDoc(f.doc(db, "users", uid, "coach", name)).catch(() => null); return d?.exists() ? d.data() : null; };
+  const [plan, menu] = await Promise.all([doc("plan"), doc("menu")]);
+  return { plan, menu };
 }
 
 // Trainee side: if a coach invited this email, link the account to that coach.

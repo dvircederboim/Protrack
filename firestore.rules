@@ -11,13 +11,21 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/links/$(uid)).data.coachUid == request.auth.uid;
     }
 
-    // Trainee-to-coach link. Only the trainee creates it, and only after a verified invite for their email.
+    // What the coach sends (program, menu): a linked coach may write it, the trainee reads it.
+    match /users/{uid}/coach/{doc} {
+      allow write: if request.auth != null
+        && exists(/databases/$(database)/documents/links/$(uid))
+        && get(/databases/$(database)/documents/links/$(uid)).data.coachUid == request.auth.uid;
+    }
+
+    // Trainee-to-coach link. Only the trainee creates it, and only after an invite for their email
+    // (a verified email, or a username account the coach issued).
     match /links/{traineeUid} {
       allow read, delete: if request.auth != null
         && (request.auth.uid == traineeUid || resource.data.coachUid == request.auth.uid);
       allow create: if request.auth != null
         && request.auth.uid == traineeUid
-        && request.auth.token.email_verified == true
+        && (request.auth.token.email_verified == true || request.auth.token.email.matches('.*@trainee[.]protrack[.]app$'))
         && request.resource.data.traineeUid == traineeUid
         && exists(/databases/$(database)/documents/invites/$(request.auth.token.email.lower()))
         && get(/databases/$(database)/documents/invites/$(request.auth.token.email.lower())).data.coachUid == request.resource.data.coachUid;
@@ -29,7 +37,7 @@ service cloud.firestore {
       allow read, delete: if request.auth != null
         && (resource.data.coachUid == request.auth.uid || request.auth.token.email.lower() == email);
       allow update: if request.auth != null
-        && request.auth.token.email_verified == true
+        && (request.auth.token.email_verified == true || request.auth.token.email.matches('.*@trainee[.]protrack[.]app$'))
         && request.auth.token.email.lower() == email
         && request.resource.data.coachUid == resource.data.coachUid;
     }
