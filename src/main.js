@@ -1032,7 +1032,7 @@ const FOODS=[["חזה עוף צלוי",165],["טונה במים",116],["סלמו
  ["אבוקדו",160],["עגבנייה",18],["מלפפון",15],["גזר",41]];
 const foodOf=n=>{const x=FOODS.find(f=>f[0]===(n||"").trim());return x?x[1]:null};
 function dayRec(id){return S.meals.find(x=>x.id===id)||null}
-function kcalOfRec(r){if(!r)return 0;const m=S.coachMenu;return(r.log||[]).reduce((a,l)=>a+l.items.reduce((b,i)=>b+(+i.kcal||0),0),0)+(m?.meals||[]).reduce((a,x,i)=>a+((r.checked||[]).includes(i)?+x.kcal||0:0),0)+(r.extra||[]).reduce((a,x)=>a+(+x.kcal||0),0)}
+function kcalOfRec(r){if(!r)return 0;return(r.log||[]).reduce((a,l)=>a+l.items.reduce((b,i)=>b+(+i.kcal||0),0),0)}
 eatenToday=function(){return kcalOfRec(dayRec(dayISO()))};
 let nutDay=null,nutOpen=null;
 
@@ -1072,7 +1072,7 @@ V.workouts=function(){
   if(t)return`<div class="wkr today">${day}<div class="wkr-b"><b>אימון ${p.letter} · ${esc(p.name)}</b><small>${p.exercises.length} תרגילים · כ-${estMin(p)} דק׳</small></div><button class="tl-go" data-act="start" data-arg="${k}">${ic("tri")} התחל</button></div>`;
   return`<button class="wkr${past?" miss":""}" data-act="go" data-arg="detail:${k}">${day}<div class="wkr-b"><b>אימון ${p.letter} · ${esc(p.name)}</b><small>${past?"לא בוצע":`${p.exercises.length} תרגילים · כ-${estMin(p)} דק׳`}</small></div><span class="m30">${ic("left")}</span></button>`}).join("");
  return hdr("האימונים שלי",S.coachPlan?`התוכנית מ${esc(coachName())}`:"התוכנית שלך")+`<div class="card p16 mt16"><div class="row"><div><p class="s12 m40" style="font-weight:700">${lbl?lbl+" · ":""}${f(ds[0])} – ${f(ds[6])}</p><b class="s15" style="display:block;margin-top:2px">${Math.min(done,plan)} מתוך ${plan} אימונים</b></div><div style="display:flex;gap:6px"><button class="ib" data-act="wk" data-arg="-1" aria-label="שבוע קודם"${wkOff<=-8?" disabled":""}>${ic("right")}</button><button class="ib" data-act="wk" data-arg="1" aria-label="שבוע הבא"${wkOff>=2?" disabled":""}>${ic("left")}</button></div></div><div class="bar"><i style="width:${plan?Math.min(100,done/plan*100):0}%"></i></div></div>
- <div class="card mt12" style="padding:0">${rows}</div><p class="note mt12" style="text-align:center">את הימים קבע המאמן. אפשר להתאמן ביום אחר, והסבב ממשיך מאיפה שעצרת.</p>`};
+ <div class="card mt12" style="padding:0">${rows}</div>`};
 
 /* ---------- trainee: nutrition (log what you ate) ---------- */
 V.menu=function(){
@@ -1083,12 +1083,11 @@ V.menu=function(){
  const meals=log.map(l=>{const k=l.items.reduce((a,i)=>a+(+i.kcal||0),0),op=nutOpen===l.id;
   return`<div class="card mc"><button class="mc-h" data-act="nutOpen" data-arg="${l.id}" aria-expanded="${op}"><b>${esc(MEAL_T[l.type]||"ארוחה")}</b><small>${hhmm(l.time)} · ${k} קל׳</small><span class="m30" style="margin-inline-start:auto;${op?"transform:rotate(180deg)":""}">${ic("chev")}</span></button>
   ${op?`${l.items.map(i=>`<div class="mc-i">${esc(i.name)}<span class="m40 s12">${i.g?i.g+" גר׳":""}</span><span class="mc-k">${i.kcal}</span></div>`).join("")}<div class="mc-f"><button class="mini" data-act="delMeal" data-arg="${l.id}">מחיקה</button></div>`:""}</div>`}).join("");
- const legacy=(r?.checked||[]).length||(r?.extra||[]).length?`<p class="note mt8">כולל ${kcalOfRec({checked:r.checked,extra:r.extra})} קל׳ שנרשמו בגרסה הקודמת.</p>`:"";
+ const legacy="";
  return hdr("התזונה שלי",new Date(id).toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"}))+`<div class="ds">${strip}</div>
  <div class="card strip"><b>${eat.toLocaleString("en-US")}</b><div class="bar" style="margin:0;flex:1"><i style="width:${tg?Math.min(100,eat/tg*100):0}%"></i></div><span class="s12 m40" style="font-weight:700">${tg?tg.toLocaleString("en-US")+" קל׳":"קל׳"}</span></div>
  <div class="sec"><h3>${id===dayISO()?"מה אכלתי היום":"מה אכלתי"}</h3><span class="s12 m40">${log.length} ארוחות</span></div>${meals||`<div class="card empty"><span class="ico">${ic("food")}</span><p class="s13 m40">עוד לא נרשמו ארוחות${id===dayISO()?" היום":""}.</p></div>`}${legacy}
- ${id===dayISO()?`<button class="btn mt12" data-act="newMeal">${ic("plus")} ארוחה חדשה</button>`:""}
- <p class="note mt16">הקלוריות מחושבות לפי ערכים משוערים ל-100 גרם. אפשר לתקן ידנית.</p>`};
+ ${id===dayISO()?`<button class="btn mt12" data-act="newMeal">${ic("plus")} ארוחה חדשה</button>`:""}`};
 function mealType(){const h=new Date().getHours();return h<10?"b":h<12?"m":h<16?"l":h<21?"d":"s"}
 function mealModal(){const m=modal,tot=m.rows.reduce((a,r)=>a+(+r.kcal||0),0);
  return`<h3>ארוחה חדשה</h3><p class="s12 m40 mt4">איזו ארוחה אכלת?</p><div class="chips mt12">${MEAL_ORDER.map(k=>`<button class="chip${m.type===k?" on":""}" data-act="mealType" data-arg="${k}">${MEAL_T[k].replace("ארוחת ","")}</button>`).join("")}</div>
