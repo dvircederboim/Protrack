@@ -1462,7 +1462,7 @@ V.plans=function(){if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">
  const head=c4head("תוכניות אימון",`${all.length} תוכניות · ${trainees.filter(t=>trData(t)?.plan?.tplId).length} מתאמנים משויכים`,`<button class="${dk?"btn dk-add":"ib red"}" data-act="tplNew" aria-label="תוכנית חדשה">${ic("plus")}${dk?" תוכנית חדשה":""}</button>`);
  const rows=plansRows();
  const table=`<div class="card c4-tbl"><table><thead><tr><th>תוכנית</th><th>מטרה</th><th>מתאמנים</th></tr></thead><tbody>${rows.map(x=>`<tr class="${x.id===cv.psel?"on":""}" data-act="pSel" data-arg="${esc(x.id)}" tabindex="0"><td><b>${esc(x.name)}</b><small>${x.plan.cycle.reduce((a,k)=>a+x.plan.workouts[k].exercises.length,0)} תרגילים · ${x.plan.cycle.length} אימונים${x.level?" · "+lvlLbl(x.level):""}</small></td><td>${x.goal?`<span class="crm-tag">${goalLbl(x.goal)}</span>`:"—"}</td><td>${avs(tplUsers(x.id),3)}</td></tr>`).join("")||`<tr><td colspan="3" class="m40">${all.length?"לא נמצאו תוכניות.":"עוד אין תבניות. צור תוכנית חדשה, או שמור תוכנית של מתאמן כתבנית."}</td></tr>`}</tbody></table></div>`;
- const filt=`<div class="c4-bar2"><label class="c4-srch">${ic("search")}<input data-in="pq" value="${esc(cv.pq)}" placeholder="חיפוש תוכנית…" aria-label="חיפוש תוכנית"></label><div class="chips">${[["all","הכל"],...GOALS].map(([k,l])=>`<button class="chip${cv.pf===k?" on":""}" data-act="pf" data-arg="${k}">${l}</button>`).join("")}</div></div>`;
+ const filt=`<div class="c4-bar2"><label class="c4-srch">${ic("search")}<input data-in="plq" value="${esc(cv.pq)}" placeholder="חיפוש תוכנית…" aria-label="חיפוש תוכנית"></label><div class="chips">${[["all","הכל"],...GOALS].map(([k,l])=>`<button class="chip${cv.pf===k?" on":""}" data-act="pf" data-arg="${k}">${l}</button>`).join("")}</div></div>`;
  if(!sel)return head+filt+table;
  const n=tplUsers(sel.id).length;ped.wi=Math.min(ped.wi,ped.plan.cycle.length-1);
  const panel=`<section class="card c4-panel"><div class="c4-mh">${dk?"":`<button class="ib" data-act="pSel" data-arg="" aria-label="חזרה">${ic("right")}</button>`}<input id="pe_name" class="field c4-tt" value="${esc(ped.name||"")}" aria-label="שם התוכנית"><button class="ib" data-act="pSel" data-arg="" aria-label="סגור">${ic("xx")}</button></div>
@@ -1471,7 +1471,7 @@ V.plans=function(){if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">
  <div class="c4-mf"><button class="btn2" data-act="tplDup">שכפל</button><button class="btn2" data-act="tplAssign">שייך למתאמן</button><button class="ghost danger" data-act="tplDel">מחק</button><span style="flex:1"></span><button class="btn2" data-act="tplSave">שמור</button>${n?`<button class="btn" data-act="tplSaveUp">שמור ועדכן ל-${n}</button>`:""}</div></section>`;
  if(!dk)return head+panel;
  return head+filt+`<div class="c4-lp">${table}${panel}</div>`};
-IN.pq=v=>{cv.pq=v;const r=document.querySelector(".c4-tbl tbody");if(r){render();const i=document.querySelector('[data-in="pq"]');if(i){i.focus();i.setSelectionRange(v.length,v.length)}}};
+IN.plq=v=>{cv.pq=v;render();const i=document.querySelector('[data-in="plq"]');if(i){i.focus();i.setSelectionRange(v.length,v.length)}};
 
 /* ---------- menus library ---------- */
 const mtplUsers=id=>trainees.filter(t=>trData(t)?.menu?.tplId===id);
