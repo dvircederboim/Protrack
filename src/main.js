@@ -252,9 +252,10 @@ async function removeTrainee(em){try{await store.removeTrainee(em);traineesLoade
 function nav(){let t=[["home","בית","home"],["workouts","אימונים","dumb"],["progress","התקדמות","trend"],["me","אני","user"]];
  if(role==="coach")t.splice(3,0,["trainees","מתאמנים","user"]);
  const act=view==="detail"?"workouts":view==="run"?"home":view==="ctrainee"?"trainees":view;
- return`<nav><div class="g" style="grid-template-columns:repeat(${t.length},1fr)">${t.map(([k,l,i])=>`<button class="${act===k?"on":""}" data-act="go" data-arg="${k}">${ic(i)}<span>${l}</span></button>`).join("")}</div></nav>`}
+ return`<nav>${isDesk()?`<div class="dk-brand" dir="ltr">PRO<b>TRACK</b></div>`:""}<div class="g" style="grid-template-columns:repeat(${t.length},1fr)">${t.map(([k,l,i])=>`<button class="${act===k?"on":""}" data-act="go" data-arg="${k}">${ic(i)}<span>${l}</span></button>`).join("")}</div>${isDesk()?`<div class="dk-me"><span class="crm-av sm">${esc((user?.displayName||"מ")[0])}</span><span><b>${esc(user?.displayName||"מאמן")}</b><small>מצב מאמן</small></span></div>`:""}</nav>`}
 
-function render(){app.innerHTML=`<div class="wrap${NONAV.has(view)?" nonav":""}">${V[view]()}</div>${NONAV.has(view)?"":nav()}`;renderModal();if(view==="progress")drawWeight()}
+function render(){_dk=isDesk();const dk=_dk&&!NONAV.has(view);document.body.classList.toggle("desk",dk);if(dk&&view==="ctrainee")view="trainees";
+ app.innerHTML=`<div class="wrap${NONAV.has(view)?" nonav":""}${dk&&view==="trainees"?" dk-wrap":""}">${V[view]()}</div>${NONAV.has(view)?"":nav()}`;renderModal();if(view==="progress")drawWeight()}
 
 let roW=null;
 function drawWeight(){const s=document.getElementById("wchart");if(!s)return;
@@ -311,7 +312,7 @@ function reportHtml(){const ws=weekStart().getTime(),we=ws+7*864e5,inW=x=>{const
  <table><thead><tr><th style="text-align:right">יום</th><th>כוח</th><th>ריצות</th></tr></thead><tbody>${rows}</tbody></table></div>
  <div class="stack mt16"><button class="btn" data-act="pdf">הורד PDF</button><button class="btn2" data-act="close">סגור</button></div>`}
 
-function go(to){if(to.startsWith("detail:")){view="detail";arg=to.slice(7)}else if(to.startsWith("tr:")){view="ctrainee";arg=to.slice(3)}else view=to;modal=null;stopRest();render();window.scrollTo(0,0)}
+function go(to){if(to.startsWith("detail:")){view="detail";arg=to.slice(7)}else if(to.startsWith("tr:")){view=isDesk()?"trainees":"ctrainee";arg=to.slice(3)}else if(to==="trainees"){view=to;arg=null}else view=to;modal=null;stopRest();render();window.scrollTo(0,0)}
 function stopRest(){clearInterval(restTimer);restTimer=null}
 function openRest(sec){modal={t:"rest",end:Date.now()+sec*1000,left:sec};renderModal();stopRest();restTimer=setInterval(()=>{if(!modal||modal.t!=="rest"){stopRest();return}modal.left=Math.max(0,Math.ceil((modal.end-Date.now())/1000));if(modal.left<=0){stopRest();modal=null;renderModal();try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}return}const e=document.getElementById("restLeft");if(e)e.textContent=fmtPace(modal.left)},1000)}
 
@@ -486,7 +487,7 @@ const planCard=()=>`<div class="card p16 mt24"><p class="s13 m55">התוכנית
  <div style="display:flex;gap:8px;flex-wrap:wrap" class="mt12"><button class="mini" data-act="obStart">בנה לי תוכנית חדשה</button>${S.plan?`<button class="mini" data-act="planReset">חזרה לתוכנית המקורית</button>`:""}</div></div>`;
 
 /* ---------- coach CRM ---------- */
-let tsum={},ttab="ov",ted=null,newTr=null;
+let tsum={},ttab="ov",ted=null,newTr=null;const DESK_TEST=false;
 const dayISO=(d=new Date())=>{const z=new Date(d);z.setMinutes(z.getMinutes()-z.getTimezoneOffset());return z.toISOString().slice(0,10)};
 const daysBetween=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
 function payState(t){const pu=t.payment?.paidUntil;if(!pu)return null;const d=daysBetween(dayISO(),pu);
@@ -503,7 +504,22 @@ const weekCount=ws=>{const f=weekStart().getTime();return ws.filter(w=>dayKey(w.
 async function loadSummaries(){await Promise.all(trainees.filter(t=>t.traineeUid).map(async t=>{try{tsum[t.email]={data:await store.loadTraineeData(t.traineeUid)}}catch(e){console.error(e);tsum[t.email]={err:1}}}));if(view==="trainees")render()}
 const incomeMonth=()=>{const m=dayISO().slice(0,7);return trainees.reduce((s,t)=>s+(t.payments||[]).filter(p=>p.date.slice(0,7)===m).reduce((a,p)=>a+(+p.amount||0),0),0)};
 
+let _dk=null;const isDesk=()=>role==="coach"&&matchMedia("(min-width:1024px)").matches;
+function deskTrainees(){
+ const p=t=>payState(t),debt=trainees.filter(t=>p(t)?.cls==="bad").reduce((a,t)=>a+(+t.payment?.amount||0),0);
+ const wk=trainees.reduce((a,t)=>a+(tsum[t.email]?.data?weekCount(tsum[t.email].data.workouts):0),0);
+ const editing=arg&&(ttab==="plan"||ttab==="menu");
+ const rows=trainees.map(t=>{const s=tsum[t.email],st=p(t),al=alertsFor(t).sort((x,y)=>(x.lvl==="r"?0:1)-(y.lvl==="r"?0:1))[0],pl=s?.data?.plan;
+  const wkTxt=!t.traineeUid?"ממתין":s?.data?(pl?`${weekCount(s.data.workouts)}/${pl.cycle.length}`:`${weekCount(s.data.workouts)}`):"…";
+  return`<tr class="${arg===t.email?"on":""}" data-act="go" data-arg="tr:${esc(t.email)}" tabindex="0"><td><span class="dk-who"><span class="crm-av sm">${esc((t.name||"?").trim()[0]||"?")}</span><span><b>${esc(t.name)}</b><small dir="ltr">${esc(t.username||store.usernameOf(t.email)||"")}</small></span></span></td>
+  ${editing?"":`<td class="num">${wkTxt}</td><td>${pl?.validUntil?new Date(pl.validUntil).toLocaleDateString("he-IL"):pl?"ללא תאריך":"<span class='m30'>אין תוכנית</span>"}</td><td>${st?`<span class="crm-tag ${st.cls}">${st.txt}</span>`:"<span class='m30'>—</span>"}</td>`}
+  <td>${al?`<span class="dk-al ${al.lvl}"><i></i>${editing?"":esc(al.txt)}</span>`:""}</td></tr>`}).join("");
+ const panel=arg?`<aside class="dk-panel">${V.ctrainee()}</aside>`:`<aside class="dk-panel dk-empty"><p class="s15">בחר מתאמן מהרשימה</p><p class="s13 m40 mt8">כאן ייפתח הכרטיס שלו: סקירה, תוכנית, תפריט ותשלום.</p></aside>`;
+ return`<header class="dk-head"><div><p class="s13 m40">${new Date().toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"})}</p><h1>המתאמנים שלי</h1></div><button class="btn dk-add" data-act="newTrainee">+ מתאמן חדש</button></header>
+ <div class="dk-kpis">${tile(trainees.length,"מתאמנים")}${tile(`<bdi>₪${incomeMonth().toLocaleString("en-US")}</bdi>`,"הכנסה החודש")}${tile(`<bdi>₪${debt.toLocaleString("en-US")}</bdi>`,"חובות פתוחים")}${tile(wk,"אימונים השבוע")}</div>
+ <div class="dk-split${editing?" wide":""}"><section class="dk-list"><table class="dk-table"><thead><tr><th>מתאמן</th>${editing?"":"<th>השבוע</th><th>תוכנית עד</th><th>תשלום</th>"}<th>${editing?"":"דורש תשומת לב"}</th></tr></thead><tbody>${rows||`<tr><td colspan="5" class="m40">עוד אין מתאמנים</td></tr>`}</tbody></table></section>${panel}</div>`}
 V.trainees=function(){
+ if(isDesk()&&traineesLoaded&&(store.cloud||DESK_TEST))return deskTrainees();
  if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">טוען…</p>`}
  if(!store.cloud)return`<h1>מתאמנים</h1><p class="s13 m40 mt16" style="line-height:1.6">מצב מאמן דורש חיבור ל-Firebase.</p>`;
  const al=trainees.map(t=>{const a=alertsFor(t).sort((x,y)=>(x.lvl==="r"?0:1)-(y.lvl==="r"?0:1));return a.length?{...a[0],more:a.length-1,t}:null}).filter(Boolean).sort((x,y)=>(x.lvl==="r"?0:1)-(y.lvl==="r"?0:1));
@@ -533,7 +549,7 @@ V.ctrainee=function(){
  const t=trainees.find(x=>x.email===arg)||{name:arg,email:arg};
  if(tv.email!==arg){openTrainee(arg);return`<p class="s13 m40">טוען…</p>`}
  const uname=t.username||store.usernameOf(t.email);
- const head=`${back("trainees")}<p class="s12 red">מתאמן${t.created?` · מאז ${new Date(t.created).toLocaleDateString("he-IL",{month:"long",year:"numeric"})}`:""}</p><h1>${esc(t.name)}</h1><p class="s13 m40 mt4" dir="ltr" style="text-align:right">${esc(uname||t.email)}${t.phone?" · "+esc(t.phone):""}</p>`;
+ const head=`${isDesk()?"":back("trainees")}<p class="s12 red">מתאמן${t.created?` · מאז ${new Date(t.created).toLocaleDateString("he-IL",{month:"long",year:"numeric"})}`:""}</p><h1>${esc(t.name)}</h1><p class="s13 m40 mt4" dir="ltr" style="text-align:right">${esc(uname||t.email)}${t.phone?" · "+esc(t.phone):""}</p>`;
  if(tv.status==="loading")return head+`<p class="s13 m40 mt24">טוען…</p>`;
  if(tv.status==="pending")return head+`<div class="card p16 mt24"><p class="s13 m55">עדיין לא התחבר</p><p class="s12 m30 mt8">המתאמן צריך להיכנס לאפליקציה כדי שתוכל לראות את הנתונים שלו.</p></div>${rmBtn(arg)}`;
  if(tv.status==="error")return head+`<p class="s13 red mt24">לא הצלחנו לטעון את הנתונים של המתאמן.</p>${rmBtn(arg)}`;
@@ -555,28 +571,31 @@ function crmOverview(t){const{workouts,weights,meals,menu}=tv.data;
 
 /* plan editor: ted.plan is a draft copy of what the trainee will get */
 function planDraft(){if(!ted.plan){const p=tv.data.plan;ted.plan=p?JSON.parse(JSON.stringify(p)):null;ted.wi=0}return ted.plan}
-function syncPlan(){const p=ted?.plan;if(!p)return;const k=p.cycle[ted.wi],w=p.workouts[k],g=id=>document.getElementById(id);
- if(g("pwName"))w.name=g("pwName").value.trim()||w.name;
- w.exercises.forEach((e,i)=>{const s=g("ps"+i),r=g("pr"+i);if(s)e.sets=Math.max(1,Math.min(10,parseInt(s.value)||e.sets));if(r){e.repsLabel=r.value.trim()||e.repsLabel;e.reps=parseInt(e.repsLabel)||e.reps}});
+function syncPlan(){const p=ted?.plan;if(!p)return;const g=id=>document.getElementById(id);
+ p.cycle.forEach((k,wi)=>{const w=p.workouts[k];if(g("pwName"+wi))w.name=g("pwName"+wi).value.trim()||w.name;
+  w.exercises.forEach((e,i)=>{const s=g(`ps${wi}_${i}`),r=g(`pr${wi}_${i}`);if(s)e.sets=Math.max(1,Math.min(10,parseInt(s.value)||e.sets));if(r){e.repsLabel=r.value.trim()||e.repsLabel;e.reps=parseInt(e.repsLabel)||e.reps}})});
  if(g("pNote"))p.note=g("pNote").value.trim();if(g("pUntil"))p.validUntil=g("pUntil").value||""}
-function crmPlan(){const p=planDraft();
+function wEditor(p,wi){const w=p.workouts[p.cycle[wi]];
+ return`<label class="auth-l">שם האימון<input id="pwName${wi}" class="field sm" value="${esc(w.name)}"></label>
+ <div class="stack mt12">${w.exercises.map((e,i)=>`<div class="card crm-ex"><div style="flex:1;min-width:0"><b class="s15" style="display:block">${esc(e.name)}</b><span class="s12 m40">${esc(e.muscles||"")}${e.guide?" · סרטון":""}</span></div>
+  <input id="ps${wi}_${i}" class="crm-num" inputmode="numeric" value="${e.sets}" aria-label="סטים"><span class="m40 s12">×</span><input id="pr${wi}_${i}" class="crm-num" dir="ltr" value="${esc(e.repsLabel||e.reps)}" aria-label="חזרות">
+  <button class="crm-x" data-act="pxDel" data-arg="${wi}:${i}" aria-label="הסר תרגיל">×</button></div>`).join("")||`<p class="s13 m30">אין עדיין תרגילים</p>`}</div>
+ <div class="crm-add mt12"><input id="pxNew${wi}" class="field sm" list="exList" placeholder="הוסף תרגיל מהמאגר…"><button class="btn2" data-act="pxAdd" data-arg="${wi}">הוסף</button></div>
+ ${p.cycle.length>1?`<button class="ghost mt8" data-act="pwDel" data-arg="${wi}">הסר את אימון ${w.letter}</button>`:""}`}
+function crmPlan(){const p=planDraft(),dk=isDesk();
  if(!p)return`<div class="card p16 mt16"><p class="s15">עוד אין תוכנית</p><p class="s12 m40 mt4" style="line-height:1.6">מתחילים מתבנית ואז מתאימים תרגילים, סטים וחזרות.</p>
   <p class="s12 m30 mt16 mb8">ימים בשבוע</p><div class="chips">${[2,3,4,5].map(n=>`<button class="chip${(ted.tpl?.days||3)===n?" on":""}" data-act="tpl" data-arg="days:${n}">${n}</button>`).join("")}</div>
   <p class="s12 m30 mt12 mb8">מטרה</p><div class="chips">${[["muscle","שריר"],["strength","כוח"],["fat","ירידה במשקל"]].map(([k,l])=>`<button class="chip${(ted.tpl?.goal||"muscle")===k?" on":""}" data-act="tpl" data-arg="goal:${k}">${l}</button>`).join("")}</div>
   <p class="s12 m30 mt12 mb8">מקום</p><div class="chips">${[["gym","חדר כושר"],["home","בבית"]].map(([k,l])=>`<button class="chip${(ted.tpl?.place||"gym")===k?" on":""}" data-act="tpl" data-arg="place:${k}">${l}</button>`).join("")}</div>
   <button class="btn mt16" data-act="tplBuild">צור תוכנית מהתבנית</button></div>`;
- const k=p.cycle[ted.wi],w=p.workouts[k];
- return`<p class="s13 m40 mt16">${esc(p.label||"")} · ${p.cycle.length} אימונים בסבב${tv.data.plan?.updated?` · נשלחה ${hebDate(tv.data.plan.updated)}`:" · עוד לא נשלחה"}</p>
- <div class="chips mt12">${p.cycle.map((c,i)=>`<button class="chip${i===ted.wi?" on":""}" data-act="pw" data-arg="${i}">אימון ${p.workouts[c].letter}</button>`).join("")}${p.cycle.length<6?`<button class="chip" data-act="pwAdd" aria-label="הוסף אימון">+</button>`:""}</div>
- <label class="auth-l mt16">שם האימון<input id="pwName" class="field sm" value="${esc(w.name)}"></label>
- <div class="stack mt12">${w.exercises.map((e,i)=>`<div class="card crm-ex"><div style="flex:1;min-width:0"><b class="s15" style="display:block">${esc(e.name)}</b><span class="s12 m40">${esc(e.muscles||"")}${e.guide?" · סרטון":""}</span></div>
-  <input id="ps${i}" class="crm-num" inputmode="numeric" value="${e.sets}" aria-label="סטים"><span class="m40 s12">×</span><input id="pr${i}" class="crm-num" dir="ltr" value="${esc(e.repsLabel||e.reps)}" aria-label="חזרות">
-  <button class="crm-x" data-act="pxDel" data-arg="${i}" aria-label="הסר תרגיל">×</button></div>`).join("")}</div>
- <div class="crm-add mt12"><input id="pxNew" class="field sm" list="exList" placeholder="הוסף תרגיל מהמאגר…"><button class="btn2" data-act="pxAdd">הוסף</button></div>
- <datalist id="exList">${allEx().map(e=>`<option value="${esc(e.name)}">`).join("")}</datalist>
- ${p.cycle.length>1?`<button class="ghost mt8" data-act="pwDel">הסר את אימון ${w.letter}</button>`:""}
- <label class="auth-l mt16">הערה למתאמן<textarea id="pNote" class="field sm crm-ta" placeholder="למשל: בלחיצת חזה 2 שניות בירידה">${esc(p.note||"")}</textarea></label>
- <label class="auth-l mt12">התוכנית בתוקף עד<input id="pUntil" class="field sm" type="date" value="${esc(p.validUntil||"")}"></label>
+ const info=`<p class="s13 m40 mt16">${esc(p.label||"")} · ${p.cycle.length} אימונים בסבב${tv.data.plan?.updated?` · נשלחה ${hebDate(tv.data.plan.updated)}`:" · עוד לא נשלחה"}</p>`;
+ const foot=`<label class="auth-l">הערה למתאמן<textarea id="pNote" class="field sm crm-ta" placeholder="למשל: בלחיצת חזה 2 שניות בירידה">${esc(p.note||"")}</textarea></label>
+ <label class="auth-l mt12">התוכנית בתוקף עד<input id="pUntil" class="field sm" type="date" value="${esc(p.validUntil||"")}"></label>`;
+ const dl=`<datalist id="exList">${allEx().map(e=>`<option value="${esc(e.name)}">`).join("")}</datalist>`;
+ if(dk)return info+`<div class="dk-wcols mt16">${p.cycle.map((c,wi)=>`<section class="dk-wcol"><p class="dk-wl">אימון ${p.workouts[c].letter}</p>${wEditor(p,wi)}</section>`).join("")}${p.cycle.length<6?`<button class="dk-wnew" data-act="pwAdd">+ אימון נוסף</button>`:""}</div>${dl}
+  <div class="dk-pfoot mt24"><div style="flex:1">${foot}</div><div class="dk-pact"><button class="btn" data-act="sendPlan">שלח למתאמן</button><button class="ghost mt8" data-act="planRedo">התחל מתבנית אחרת</button></div></div>`;
+ return info+`<div class="chips mt12">${p.cycle.map((c,i)=>`<button class="chip${i===ted.wi?" on":""}" data-act="pw" data-arg="${i}">אימון ${p.workouts[c].letter}</button>`).join("")}${p.cycle.length<6?`<button class="chip" data-act="pwAdd" aria-label="הוסף אימון">+</button>`:""}</div>
+ <div class="mt16">${wEditor(p,ted.wi)}</div>${dl}<div class="mt16">${foot}</div>
  <button class="btn mt16" data-act="sendPlan">שלח למתאמן</button><button class="ghost mt8" data-act="planRedo">התחל מתבנית אחרת</button>`}
 
 const MEAL_DEF=()=>({name:"ארוחה",kcal:0,items:""});
@@ -622,10 +641,10 @@ Object.assign(A,{
  planRedo(){ted.plan=null;ted.tpl=null;render()},
  pw(i){syncPlan();ted.wi=+i;render()},
  pwAdd(){syncPlan();const p=ted.plan,n=p.cycle.length,key="g"+Date.now().toString(36);p.workouts[key]={key,letter:["א","ב","ג","ד","ה","ו"][n],name:"אימון חדש",exercises:[]};p.cycle.push(key);ted.wi=n;render()},
- pwDel(){syncPlan();const p=ted.plan,k=p.cycle[ted.wi];p.cycle.splice(ted.wi,1);delete p.workouts[k];p.cycle.forEach((c,i)=>p.workouts[c].letter=["א","ב","ג","ד","ה","ו"][i]);ted.wi=0;render()},
- pxDel(i){syncPlan();const p=ted.plan;p.workouts[p.cycle[ted.wi]].exercises.splice(+i,1);render()},
- pxAdd(){syncPlan();const n=document.getElementById("pxNew").value.trim(),e=byName(n);if(!e){toast("בחר תרגיל מהרשימה");return}
-  const p=ted.plan,s=scheme(tv.data.plan?.goal||"muscle",e.name);p.workouts[p.cycle[ted.wi]].exercises.push({name:e.name,muscles:e.muscles||"",guide:e.guide||e.video||"",weight:e.weight==="bw"||e.home?"bw":(typeof e.weight==="number"?e.weight:0),...s});render()},
+ pwDel(a){syncPlan();const p=ted.plan,wi=a!==undefined&&a!==null&&a!==""?+a:ted.wi,k=p.cycle[wi];p.cycle.splice(wi,1);delete p.workouts[k];p.cycle.forEach((c,i)=>p.workouts[c].letter=["א","ב","ג","ד","ה","ו"][i]);ted.wi=0;render()},
+ pxDel(a){syncPlan();const[wi,i]=a.split(":").map(Number),p=ted.plan;p.workouts[p.cycle[wi]].exercises.splice(i,1);render()},
+ pxAdd(a){syncPlan();const wi=+a,n=document.getElementById("pxNew"+wi).value.trim(),e=byName(n);if(!e){toast("בחר תרגיל מהרשימה");return}
+  const p=ted.plan,s=scheme(tv.data.plan?.goal||"muscle",e.name);p.workouts[p.cycle[wi]].exercises.push({name:e.name,muscles:e.muscles||"",guide:e.guide||e.video||"",weight:e.weight==="bw"||e.home?"bw":(typeof e.weight==="number"?e.weight:0),...s});render()},
  async sendPlan(){syncPlan();const t=curT();if(!t?.traineeUid)return;const p=ted.plan;if(!p.cycle.every(k=>p.workouts[k].exercises.length)){toast("בכל אימון צריך לפחות תרגיל אחד");return}
   try{await store.sendToTrainee(t.traineeUid,"plan",p);tv.data.plan={...p,updated:new Date().toISOString()};toast("התוכנית נשלחה");render()}catch(e){console.error(e);toast(e?.code==="permission-denied"?"אין הרשאה. צריך לעדכן את כללי האבטחה ב-Firebase.":"השליחה נכשלה")}},
  mAdd(){syncMenu();ted.menu.meals.push(MEAL_DEF());render()},
@@ -669,3 +688,5 @@ loadExt();
 
 document.addEventListener("pt-logout",()=>store.logout());
 if("serviceWorker" in navigator&&import.meta.env.PROD)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+
+addEventListener("resize",()=>{if(_dk!==null&&isDesk()!==_dk)render()});
