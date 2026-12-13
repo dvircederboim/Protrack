@@ -8,6 +8,7 @@ export const empty = () => ({
   settings: { rest_seconds: 60, cycle_index: 0 },
   workouts: [], runs: [], weights: [], photos: [],
   guides: {}, overrides: {}, custom: [],
+  plan: null, profile: null,
 });
 
 const LKEY = "protrack-v1";
@@ -80,6 +81,8 @@ export async function load() {
     S.guides = d.guides || {};
     S.overrides = d.overrides || {};
     S.custom = d.custom || [];
+    S.plan = d.plan || null;
+    S.profile = d.profile || null;
   }
   await Promise.all(COLS.map(async (c) => {
     const q = f.query(f.collection(db, "users", uid, c), f.orderBy("date", "desc"), f.limit(500));
@@ -101,8 +104,9 @@ export function meta() {
   const S = getS();
   fire(f.setDoc(f.doc(db, "users", uid), clean({
     settings: S.settings, guides: S.guides, overrides: S.overrides, custom: S.custom,
+    plan: S.plan || null, profile: S.profile || null,
     updated_at: new Date().toISOString(),
-  })));
+  }), { merge: true }));
 }
 
 export async function addPhoto(blob, dataUrl, id) {

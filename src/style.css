@@ -202,3 +202,65 @@ nav button.on svg.i{color:#fff;filter:none;background:linear-gradient(180deg,var
 #toast{border-radius:14px;font-weight:700;background:#18181b}
 .note{color:var(--t3)}
 #pr .tro svg{stroke:#fff}#pr p{color:var(--red2)}
+
+/* ---------- onboarding ---------- */
+.ob{display:flex;flex-direction:column;min-height:calc(100vh - 48px);padding-bottom:8px}
+.ob-grow{flex:1;min-height:20px}
+.ob-top{display:flex;align-items:center;gap:12px;height:48px}
+.ob-ib{width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;color:#fff;background:#121214;border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);cursor:pointer}
+.ob-segs{flex:1;display:flex;gap:6px}
+.ob-segs i{flex:1;height:5px;border-radius:9px;background:rgba(255,255,255,.12)}
+.ob-segs i.on{background:linear-gradient(90deg,var(--red2),var(--red));box-shadow:0 0 10px rgba(225,29,46,.8)}
+.ob-skip{min-height:44px;padding:0 6px;color:var(--t2);font:inherit;font-size:14px;font-weight:500;background:none;border:0;cursor:pointer}
+.ob-eye{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--red2);margin:22px 0 0}
+.ob-h{font-size:34px;line-height:1.08;font-weight:900;margin:6px 0 0}
+.ob-sub{font-size:15px;line-height:1.5;color:var(--t2);margin:8px 0 0}
+.ob-n{font-family:'Barlow Condensed',Heebo,sans-serif;font-weight:700}
+.ob-card{position:relative;background:linear-gradient(180deg,#161618,#0f0f11);border:1px solid rgba(255,255,255,.08);border-radius:20px;box-shadow:0 12px 30px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06);color:#fff;font:inherit;text-align:start}
+button.ob-card{cursor:pointer}
+.ob-card.sel{border-color:rgba(255,51,71,.9);background:linear-gradient(180deg,rgba(225,29,46,.24),rgba(225,29,46,.06) 70%),#120709;box-shadow:0 0 0 1px rgba(225,29,46,.5),0 12px 34px -10px rgba(225,29,46,.75)}
+.ob-tick{position:absolute;top:12px;left:12px;width:24px;height:24px;border-radius:50%;background:var(--red);display:grid;place-items:center;box-shadow:0 0 12px rgba(225,29,46,.9)}
+.ob-tick svg{width:14px;height:14px}
+.ob-label{font-size:13px;font-weight:700;color:var(--t3);margin:22px 0 8px}
+.ob-seg{display:flex;padding:4px;gap:4px;border-radius:16px;background:#121214;border:1px solid rgba(255,255,255,.08)}
+.ob-seg button{flex:1;min-height:44px;border-radius:12px;font:inherit;font-weight:700;font-size:15px;color:var(--t2);background:none;border:0;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.ob-seg button svg{width:18px;height:18px}
+.ob-seg button.on{color:#fff;background:linear-gradient(180deg,var(--red2),var(--red));box-shadow:0 6px 18px -6px rgba(225,29,46,.9)}
+.ob-stp{display:flex;align-items:center;justify-content:space-between;padding:10px;margin-top:10px;text-align:center}
+.ob-stp .ob-ib{width:48px;height:48px}
+.ob-lbl{font-size:13px;color:var(--t3);font-weight:500;margin:0}
+.ob-stp .ob-n{font-size:40px;line-height:1}
+.ob-u{font-size:14px;color:var(--t2);font-weight:500;margin-inline-start:4px}
+.ob-ic{width:48px;height:48px;flex:none;border-radius:14px;display:grid;place-items:center;color:var(--red2);background:radial-gradient(circle at 50% 30%,rgba(225,29,46,.28),rgba(225,29,46,.06));border:1px solid rgba(225,29,46,.3)}
+.sel .ob-ic{color:#fff;background:linear-gradient(180deg,var(--red2),var(--red));border-color:transparent;box-shadow:0 0 18px rgba(225,29,46,.7)}
+.ob-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
+.ob-tile{padding:16px;min-height:148px;display:flex;flex-direction:column;gap:10px}
+.ob-tile b,.ob-row b,.ob-feat b,.ob-note b,.ob-plan b{display:block;font-size:16px;font-weight:800}
+.ob-tile small,.ob-row small,.ob-feat small,.ob-note small,.ob-plan small{display:block;font-size:13px;color:var(--t2);line-height:1.4;margin-top:2px}
+.ob-row{display:flex;align-items:center;gap:14px;padding:14px;width:100%;margin-top:10px;min-height:76px}
+.ob-row .ob-tick{top:auto;left:16px}
+.ob-hero{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin-top:26px}
+.ob-big{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:128px;line-height:.8;background:linear-gradient(180deg,#fff,#ffb3ba 60%,var(--red2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 26px rgba(225,29,46,.6))}
+.ob-hero .ob-u{font-size:18px;font-weight:700;padding-bottom:8px}
+.ob-days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:28px}
+.ob-days button{height:64px;font-size:30px;text-align:center}
+.ob-note{display:flex;gap:12px;align-items:center;padding:14px;margin-top:16px}
+.ob-note .ob-ic{width:40px;height:40px;border-radius:12px}
+.ob-ring{position:relative;width:220px;height:220px;margin:24px auto 0}
+.ob-ring>svg{position:absolute;inset:0;width:100%;height:100%}
+.ob-ring>span{position:absolute;inset:0;display:grid;place-items:center;color:var(--red2)}
+.ob-arc{stroke-dasharray:490 654;filter:drop-shadow(0 0 10px rgba(225,29,46,.9));animation:obArc 1.4s cubic-bezier(.3,.7,.2,1) both}
+@keyframes obArc{from{stroke-dasharray:0 654}}
+.ob-feat{display:flex;gap:14px;align-items:center;margin-top:14px}
+.ob-feat .ob-ic{width:44px;height:44px}
+.ob-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.ob-week div{height:56px;border-radius:12px;background:#121214;border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--t3)}
+.ob-week div.on{background:linear-gradient(180deg,rgba(225,29,46,.35),rgba(225,29,46,.08));border-color:rgba(255,51,71,.7);color:#fff}
+.ob-week b{font-size:16px}
+.ob-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.ob-stats .ob-card{padding:12px;text-align:center}
+.ob-stats .ob-n{font-size:26px;line-height:1;margin:0}
+.ob-stats small{font-size:12px;color:var(--t3)}
+.ob-plan{display:flex;align-items:center;gap:14px;padding:12px 14px;margin-top:8px}
+.ob-lt{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:22px;font-weight:900;background:linear-gradient(180deg,var(--red2),var(--red));box-shadow:0 0 16px -2px rgba(225,29,46,.8)}
+.ob-plan>div{min-width:0}.ob-plan small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

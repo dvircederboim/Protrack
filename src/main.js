@@ -1,11 +1,12 @@
 import "./style.css";
 import * as store from "./store.js";
 import { empty } from "./store.js";
+import { buildPlan, splitLabel } from "./plan.js";
 
 const APP_VERSION = "1.0.0";
 let user = null;
 
-const PROGRAM={
+const DEFAULT_PROGRAM={
  a:{key:"a",letter:"א",name:"גב, כתפיים, טרייספס",exercises:[
   {name:"עליות מתח",sets:3,reps:8,repsLabel:"8-10",weight:"bw",muscles:"גב",rest:120,restLabel:"2 דק׳",guide:"https://www.youtube.com/watch?v=yq5sKhDyFfA"},
   {name:"חתירה במשקולת יד בצד אחד",sets:3,reps:10,repsLabel:"10-12 לכל צד",weight:16,muscles:"גב",rest:90,restLabel:"90 שנ׳",guide:"https://www.youtube.com/watch?v=qlw3eT8wWME"},
@@ -26,11 +27,13 @@ const PROGRAM={
   {name:"לחיצת חזה בשכיבה עם מוט",sets:3,reps:6,repsLabel:"6-8",weight:40,muscles:"חזה",rest:150,restLabel:"2-3 דק׳",guide:"https://www.youtube.com/watch?v=_H12oKb095E"},
   {name:"פרפר בשכיבה במשקולות יד",sets:3,reps:10,repsLabel:"10-12",weight:12,muscles:"חזה",rest:90,restLabel:"90 שנ׳",guide:"https://www.youtube.com/watch?v=AVJUvoqRJsE"}]}
 };
-const CYCLE=["a","b","c"];
+const PG=()=>S.plan?.workouts||DEFAULT_PROGRAM;
+const CY=()=>S.plan?.cycle||["a","b","c"];
+const NUMW=["","אחד","שני","שלושה","ארבעה"];
 const RUN_TYPES=[["easy","קלה"],["intervals","אינטרוולים"],["sprints","ספרינטים"],["long","ארוכה"],["tempo","טמפו"],["recovery","התאוששות"]];
 const DIST=["easy","long","tempo","recovery"];
 const REST_OPTIONS=[60,90,120,180];
-const BASE=(()=>{const seen=new Set(),o=[];Object.values(PROGRAM).forEach(p=>p.exercises.forEach(e=>{if(!seen.has(e.name)){seen.add(e.name);o.push(e)}}));return o})();
+const BASE=(()=>{const seen=new Set(),o=[];Object.values(DEFAULT_PROGRAM).forEach(p=>p.exercises.forEach(e=>{if(!seen.has(e.name)){seen.add(e.name);o.push(e)}}));return o})();
 const LIB=[
  {name:"חתירה עם גומייה",muscles:"גב",sets:3,reps:12,repsLabel:"12-15",weight:"bw",rest:60,restLabel:"60 שנ׳",guide:"",home:true},
  {name:"סופרמן",muscles:"גב",sets:3,reps:12,repsLabel:"12-15",weight:"bw",rest:60,restLabel:"60 שנ׳",guide:"",home:true},
@@ -55,7 +58,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"";
 
 /* program + session helpers (same logic as the Base44 app) */
-function prog(k){const p=PROGRAM[k]||PROGRAM.a;const ov=S.overrides[p.key]||{};
+function prog(k){const p=PG()[k]||PG()[CY()[0]];const ov=S.overrides[p.key]||{};
  return{...p,exercises:p.exercises.map((e,i)=>ov[i]&&byName(ov[i])?{...byName(ov[i]),orig:e.name}:e)}}
 const totalSets=p=>p.exercises.reduce((s,e)=>s+e.sets,0);
 const guideFor=n=>S.guides[n]||byName(n)?.guide||"";
@@ -98,7 +101,7 @@ const ic=(n,c="i")=>`<svg class="${c}" viewBox="0 0 24 24">${IC[n]}</svg>`;
 /* state */
 let view="home",arg=null,sess=null,modal=null,runType="easy",restTimer=null;
 let role="athlete",trainees=[],traineesLoaded=false,tv={email:null,status:null};
-const NONAV=new Set(["session","login"]);
+const NONAV=new Set(["session","login","onb"]);
 const app=document.getElementById("app"),mroot=document.getElementById("modal");
 
 function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2200)}
@@ -130,17 +133,17 @@ function infoHtml(n){const own=byName(n),xi=extInfo(n),e={...(xi||{}),...(own||{
  <button class="ghost mt8" data-act="close">סגור</button>`}
 
 const V={
-home(){const p=prog(CYCLE[S.settings.cycle_index%3]);
+home(){const p=prog(CY()[S.settings.cycle_index%CY().length]);
  return`<p class="s13 m40">${new Date().toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"})}</p>
  <h1>מה בתוכנית היום?</h1>
  <div class="card p20 mt24"><div class="row"><span class="pill">האימון הבא</span><span class="s13 m40">אימון ${p.letter}</span></div>
  <h2 class="mt16">${p.name}</h2><p class="s13 m40 mt4">${p.exercises.length} תרגילים · ${totalSets(p)} סטים</p>
  <button class="btn mt20" data-act="start" data-arg="${p.key}">התחל אימון</button></div>
- <div class="grid2 mt12">${tile(`<bdi>${weekly()}/5</bdi>`,"אימונים השבוע")}${tile(streak()+" ימים","ברצף")}</div>
+ <div class="grid2 mt12">${tile(`<bdi>${weekly()}/${S.profile?.days||5}</bdi>`,"אימונים השבוע")}${tile(streak()+" ימים","ברצף")}</div>
  <p class="s12 m30 mt24 mb12">עוד היום</p>
  <button class="card listrow" data-act="go" data-arg="run"><span class="ico red">${ic("act")}</span><span style="flex:1"><span class="s15" style="display:block">ריצה</span><span class="s12 m40">בחירת סוג אימון</span></span><span class="m30">${ic("left")}</span></button>`},
-workouts(){return`<h1>האימונים שלי</h1><p class="s13 m40 mt4">סבב של שלושה אימונים: ${CYCLE.map(k=>PROGRAM[k].letter+"׳").join(" ")}</p>
- <div class="stack mt24">${CYCLE.map(k=>{const p=prog(k);return`<button class="card p20" style="display:block;width:100%" data-act="go" data-arg="detail:${k}">
+workouts(){return`<h1>האימונים שלי</h1><p class="s13 m40 mt4">סבב של ${CY().length===2?"שני":NUMW[CY().length]} אימונים: ${CY().map(k=>PG()[k].letter+"׳").join(" ")}${S.plan?` · ${esc(S.plan.label)}`:""}</p>
+ <div class="stack mt24">${CY().map(k=>{const p=prog(k);return`<button class="card p20" style="display:block;width:100%" data-act="go" data-arg="detail:${k}">
  <div class="row"><span class="s12 red">אימון ${p.letter}</span><span class="s12 m40">${p.exercises.length} תרגילים</span></div>
  <h2 class="mt8" style="font-size:20px">${p.name}</h2>
  <div class="row mt16"><span class="s12 m40">${totalSets(p)} סטים</span><span class="tag" style="border:1px solid var(--line);color:#fff;padding:6px 16px">פתח</span></div></button>`}).join("")}</div>`},
@@ -200,7 +203,7 @@ me(){return`<h1>אני</h1>
  <div class="card p16 mt24">${store.cloud?`<p class="s12 m30">החשבון המחובר</p><p class="s15 mt4" dir="ltr" style="text-align:right;overflow-wrap:anywhere">${esc(user?.email||user?.displayName||"—")}</p><button class="mini mt12" data-act="logout">התנתקות</button>`
   :`<p class="s12 m30">מצב מקומי</p><p class="s14 mt4">הנתונים נשמרים רק בדפדפן הזה. כשמחברים את Firebase נכנסים עם חשבון, והנתונים מסונכרנים בין המכשירים.</p>`}</div>
  <p class="s12 m30 mt24 mb12">זמן מנוחה</p>${chipsRest()}
- ${roleCard()}<p class="note mt12">טיימר המנוחה מתחיל מהזמן שבחרת כאן, ואפשר להאריך אותו ב-30 שניות בכל פעם.</p>
+ ${planCard()}${roleCard()}<p class="note mt12">טיימר המנוחה מתחיל מהזמן שבחרת כאן, ואפשר להאריך אותו ב-30 שניות בכל פעם.</p>
  ${installHint()}
  <div class="mt32 stack"><button class="btn2 danger" data-act="confirm" data-arg="wipe">מחק את כל הנתונים</button></div>
  <p class="note mt24" style="text-align:center">ProTrack · גרסה ${APP_VERSION}</p>`},
@@ -310,7 +313,7 @@ function checkPr(set){const b=best(set.exerciseName,set.bodyweight),has=set.body
  if(v>top)celebrate(set.bodyweight?`${set.reps} חזרות`:`${set.weight} ק״ג`)}
 function finish(){const done=sess.sets.filter(s=>s.done);if(!done.length){sess=null;go("home");return}
  const p=prog(sess.key),rec={id:uid(),date:new Date().toISOString(),program_key:sess.key,program_name:p.name,duration_minutes:Math.max(1,Math.round((Date.now()-sess.started)/6e4)),exercises:group(done)};
- S.workouts.unshift(rec);S.settings.cycle_index=(S.settings.cycle_index+1)%3;store.put("workouts",rec);store.meta();releaseWake();sess.savedId=rec.id;modal={t:"rpe"};renderModal()}
+ S.workouts.unshift(rec);S.settings.cycle_index=(S.settings.cycle_index+1)%CY().length;store.put("workouts",rec);store.meta();releaseWake();sess.savedId=rec.id;modal={t:"rpe"};renderModal()}
 
 const A={
  go,
@@ -321,7 +324,7 @@ const A={
  swapDetail(i){const p=prog(arg);pickCat="all";pickQ="";modal={t:"picker",ctx:"detail",idx:+i,exclude:p.exercises[i].name};renderModal()},
  restore(i){const o=S.overrides[arg]||{};delete o[i];S.overrides[arg]=o;store.meta();render();toast("התרגיל המקורי הוחזר")},
  swapSess(){const c=sess.sets.find(s=>!s.done);pickCat="all";pickQ="";modal={t:"picker",ctx:"session",exclude:c.exerciseName};renderModal()},
- pick(name){const ex=byName(name);if(ex?.ext){const{ext,...rec}=ex;S.custom=S.custom||[];S.custom.push(rec);store.meta()}if(modal.ctx==="detail"){const o=S.overrides[arg]||{};if(PROGRAM[arg].exercises[modal.idx].name===name)delete o[modal.idx];else o[modal.idx]=name;S.overrides[arg]=o;store.meta()}
+ pick(name){const ex=byName(name);if(ex?.ext){const{ext,...rec}=ex;S.custom=S.custom||[];S.custom.push(rec);store.meta()}if(modal.ctx==="detail"){const o=S.overrides[arg]||{};if(PG()[arg].exercises[modal.idx].name===name)delete o[modal.idx];else o[modal.idx]=name;S.overrides[arg]=o;store.meta()}
  else{const ci=sess.sets.findIndex(s=>!s.done),c=sess.sets[ci],idx=c.exerciseIndex,doneOf=sess.sets.filter(s=>s.exerciseIndex===idx&&s.done).length;
   const nw=setsFor(ex,idx,lastSetMap(lastWorkoutFor(sess.key))).slice(doneOf);const keep=sess.sets.filter(s=>!(s.exerciseIndex===idx&&!s.done));
   const pos=keep.findIndex(s=>s.exerciseIndex>idx);if(doneOf){sess.sets.forEach(s=>{if(s.exerciseIndex===idx&&s.done)s.exerciseIndex=idx-0.5})}
@@ -410,6 +413,67 @@ Object.assign(A,{
   catch(e){console.error(e);toast("יצירת ה-PDF נכשלה")}}
 });
 
+/* ---------- onboarding: personal program for a new user ---------- */
+const OBS=(p)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const OI={dumb:'<path d="M6.5 6v12M17.5 6v12M3 9.5v5M21 9.5v5M6.5 12h11"/>',body:'<circle cx="12" cy="5" r="2.2"/><path d="M5 9h14M12 9v5l-3 7M12 14l3 7"/>',run:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',mix:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',flame:'<path d="M12 22c4 0 7-3 7-7 0-5-4-7-5-11-2 3-3 4-5 5-2 2-4 4-4 6 0 4 3 7 7 7z"/>',zap:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',up:'<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',back:'<path d="m9 18 6-6-6-6"/>',check:'<path d="M20 6 9 17l-5-5"/>',minus:'<path d="M5 12h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',home:'<path d="M3 10 12 3l9 7v11H3z"/><path d="M9 21v-6h6v6"/>',gym:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M10 21v-4h4v4"/>'};
+let ob=null;
+const obNew=()=>({step:0,sex:"m",age:28,height:175,weight:78,days:4,type:"weights",goal:"muscle",place:"gym",...(S.profile||{}),step:0});
+const OB_TYPES=[["weights","dumb","כוח במשקולות","מוטות, משקולות ומכונות"],["bodyweight","body","משקל גוף","שכיבות סמיכה, מתח, סקוואט"],["run","run","ריצה וקרדיו","ריצה בשילוב אימוני כוח"],["mixed","mix","משולב","קצת מהכול"]];
+const OB_GOALS=[["muscle","dumb","בניית שריר","3 סטים × 8-12 חזרות"],["strength","zap","כוח","פחות חזרות, יותר משקל"],["fat","flame","ירידה במשקל","יותר חזרות, פחות מנוחה"]];
+const OB_RANGE={age:[14,90,1],height:[130,220,1],weight:[35,200,1]};
+const WEEKDAYS=["א","ב","ג","ד","ה","ו","ש"],DAYMAP={2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,4,5],6:[0,1,2,3,4,5]};
+function obTop(){const segs=[1,2,3,4,5].map(k=>`<i class="${k<=ob.step?"on":""}"></i>`).join("");
+ return`<div class="ob-top"><button class="ob-ib" data-act="ob" data-arg="back" aria-label="חזרה">${OBS(OI.back)}</button><div class="ob-segs" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow="${Math.min(ob.step,5)}">${segs}</div>${ob.step<5?`<button class="ob-skip" data-act="ob" data-arg="skip">דלג</button>`:""}</div>`}
+function obStep(lbl,k,u){return`<div class="ob-card ob-stp"><button class="ob-ib" data-act="ob" data-arg="inc:${k}:1" aria-label="הוסף">${OBS(OI.plus)}</button><div><p class="ob-lbl">${lbl}</p><p><span class="ob-n">${ob[k]}</span><span class="ob-u">${u}</span></p></div><button class="ob-ib" data-act="ob" data-arg="inc:${k}:-1" aria-label="הפחת">${OBS(OI.minus)}</button></div>`}
+const obCheck=`<span class="ob-tick">${OBS(OI.check)}</span>`;
+V.onb=function(){if(!ob)ob=obNew();const s=ob.step,P=(e,h,sub)=>`<p class="ob-eye">${e}</p><h1 class="ob-h">${h}</h1><p class="ob-sub">${sub}</p>`;
+ if(s===0)return`<div class="ob">
+  <div class="ob-ring"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="104" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="14"/><circle class="ob-arc" cx="120" cy="120" r="104" fill="none" stroke="#e11d2e" stroke-width="14" stroke-linecap="round" transform="rotate(-90 120 120)"/><circle cx="120" cy="120" r="80" fill="#0d0d0f"/></svg><span>${OBS(OI.zap).replace('width="22" height="22"','width="60" height="60"')}</span></div>
+  <p class="ob-eye" style="text-align:center">פחות מדקה</p><h1 class="ob-h" style="text-align:center">בוא נבנה לך<br>תוכנית אימונים</h1><p class="ob-sub" style="text-align:center">5 שאלות קצרות, ותוכנית שמתאימה לך.</p>
+  <div class="ob-grow"></div>
+  ${[["cal","לפי הימים שלך","2 עד 6 אימונים בשבוע"],["target","לפי המטרה שלך","שריר, כוח או ירידה במשקל"],["up","מעקב התקדמות","שיאים, משקל ונפח אימון"]].map(([i,b,sm])=>`<div class="ob-feat"><span class="ob-ic">${OBS(OI[i])}</span><div><b>${b}</b><small>${sm}</small></div></div>`).join("")}
+  <button class="btn mt20" data-act="ob" data-arg="next">בוא נתחיל</button><button class="ghost mt8" data-act="ob" data-arg="skip">יש לי כבר תוכנית, אגדיר לבד</button></div>`;
+ if(s===1)return`<div class="ob">${obTop()}${P("שלב 1 · עליך","ספר לנו עליך","כדי להתאים עומסים ולעקוב אחרי ההתקדמות.")}
+  <p class="ob-label">מין</p><div class="ob-seg"><button class="${ob.sex==="m"?"on":""}" data-act="ob" data-arg="set:sex:m">גבר</button><button class="${ob.sex==="f"?"on":""}" data-act="ob" data-arg="set:sex:f">אישה</button></div>
+  <p class="ob-label">נתונים</p>${obStep("גיל","age","שנים")}${obStep("גובה","height","ס״מ")}${obStep("משקל","weight","ק״ג")}
+  <div class="ob-grow"></div><button class="btn mt20" data-act="ob" data-arg="next">המשך</button></div>`;
+ if(s===2){const d=+ob.days;return`<div class="ob">${obTop()}${P("שלב 2 · זמינות","כמה פעמים בשבוע?","בחר מספר שתוכל לעמוד בו לאורך זמן.")}
+  <div class="ob-hero"><span class="ob-big">${d}</span><span class="ob-u">אימונים<br>בשבוע</span></div>
+  <div class="ob-days">${[2,3,4,5,6].map(n=>`<button class="ob-card ob-n ${n===d?"sel":""}" data-act="ob" data-arg="set:days:${n}" aria-pressed="${n===d}">${n}</button>`).join("")}</div>
+  <div class="ob-card ob-note"><span class="ob-ic">${OBS(OI.mix)}</span><div><b>חלוקה: ${esc(splitLabel(ob))}</b><small>${d<=3?"כל שריר עובד בכל אימון":d===4?"כל שריר מקבל 2 אימונים בשבוע":"כל קבוצת שרירים מקבלת אימון משלה"}</small></div></div>
+  <div class="ob-grow"></div><button class="btn mt20" data-act="ob" data-arg="next">המשך</button></div>`}
+ if(s===3)return`<div class="ob">${obTop()}${P("שלב 3 · סגנון","איך אתה אוהב להתאמן?","אפשר לשנות בכל רגע.")}
+  <div class="ob-grid">${OB_TYPES.map(([k,i,b,sm])=>`<button class="ob-card ob-tile ${ob.type===k?"sel":""}" data-act="ob" data-arg="set:type:${k}" aria-pressed="${ob.type===k}">${ob.type===k?obCheck:""}<span class="ob-ic">${OBS(OI[i])}</span><b>${b}</b><small>${sm}</small></button>`).join("")}</div>
+  <div class="ob-grow"></div><button class="btn mt20" data-act="ob" data-arg="next">המשך</button></div>`;
+ if(s===4)return`<div class="ob">${obTop()}${P("שלב 4 · מטרה","מה המטרה?","קובע את טווח החזרות והמנוחה.")}
+  ${OB_GOALS.map(([k,i,b,sm])=>`<button class="ob-card ob-row ${ob.goal===k?"sel":""}" data-act="ob" data-arg="set:goal:${k}" aria-pressed="${ob.goal===k}"><span class="ob-ic">${OBS(OI[i])}</span><div><b>${b}</b><small>${sm}</small></div>${ob.goal===k?obCheck:""}</button>`).join("")}
+  ${ob.type==="bodyweight"?"":`<p class="ob-label">איפה תתאמן?</p><div class="ob-seg"><button class="${ob.place==="gym"?"on":""}" data-act="ob" data-arg="set:place:gym">${OBS(OI.gym)} חדר כושר</button><button class="${ob.place==="home"?"on":""}" data-act="ob" data-arg="set:place:home">${OBS(OI.home)} בבית</button></div>`}
+  <div class="ob-grow"></div><button class="btn mt20" data-act="ob" data-arg="build">בנה לי תוכנית</button></div>`;
+ const pl=ob.plan,first=pl.workouts[pl.cycle[0]].exercises[0],days=ob.type==="run"?DAYMAP[Math.max(2,Math.min(6,+ob.days))]:DAYMAP[+ob.days];let li=0;
+ const wk=WEEKDAYS.map((d,i)=>{const on=days.includes(i);const L=on?pl.workouts[pl.cycle[li++%pl.cycle.length]].letter:"·";return`<div class="${on?"on":""}"><span>${d}</span><b>${L}</b></div>`}).join("");
+ const tName={weights:"כוח במשקולות",bodyweight:"משקל גוף",run:"ריצה וכוח",mixed:"משולב"}[ob.type],gName={muscle:"בניית שריר",strength:"כוח",fat:"ירידה במשקל"}[ob.goal];
+ return`<div class="ob">${obTop()}<p class="ob-eye">מוכן</p><h1 class="ob-h">התוכנית שלך</h1><p class="ob-sub">${tName} · ${gName} · ${ob.place==="home"||ob.type==="bodyweight"?"בבית":"חדר כושר"}</p>
+  <div class="ob-stats"><div class="ob-card"><p class="ob-n">${pl.cycle.length}</p><small>אימונים בסבב</small></div><div class="ob-card"><p class="ob-n" dir="ltr">${first.sets}×${esc(first.repsLabel)}</p><small>סטים × חזרות</small></div><div class="ob-card"><p class="ob-n">${esc(first.restLabel)}</p><small>מנוחה</small></div></div>
+  <p class="ob-label">השבוע שלך${ob.type==="run"?" · בשאר הימים: ריצה":""}</p><div class="ob-week">${wk}</div>
+  <p class="ob-label">האימונים</p>${pl.cycle.map(k=>{const w=pl.workouts[k];return`<div class="ob-card ob-plan"><span class="ob-lt">${w.letter}</span><div><b>אימון ${w.letter} · ${esc(w.name)}</b><small>${w.exercises.length} תרגילים · ${w.exercises.map(e=>esc(e.name)).slice(0,3).join(", ")}…</small></div></div>`}).join("")}
+  <p class="note mt12">אפשר להחליף כל תרגיל אחר כך במסך האימונים.</p>
+  <button class="btn mt20" data-act="ob" data-arg="apply">התחל להתאמן</button><button class="ghost mt8" data-act="ob" data-arg="back">חזרה ושינוי</button></div>`};
+A.ob=function(a){const[c,k,v]=String(a).split(":");
+ if(c==="next"){ob.step=Math.min(4,ob.step+1)}
+ else if(c==="back"){if(ob.step===0){A.ob("skip");return}ob.step-=1}
+ else if(c==="set"){ob[k]=k==="days"?+v:v}
+ else if(c==="inc"){const[mn,mx]=OB_RANGE[k];ob[k]=Math.max(mn,Math.min(mx,(+ob[k])+(+v)))}
+ else if(c==="build"){ob.plan=buildPlan(ob,byName);ob.step=5}
+ else if(c==="skip"){S.settings.onboarded=true;store.meta();ob=null;go("home");return}
+ else if(c==="apply"){const{plan,step,...profile}=ob;S.plan=plan;S.profile=profile;S.settings.onboarded=true;S.settings.cycle_index=0;
+  if(+profile.weight&&(!S.weights[0]||+S.weights[0].kg!==+profile.weight)){const wr={id:uid(),date:new Date().toISOString(),kg:+profile.weight};S.weights.unshift(wr);store.put("weights",wr)}
+  store.meta();ob=null;go("home");toast("התוכנית שלך מוכנה");return}
+ render();window.scrollTo(0,0)};
+A.obStart=function(){ob=obNew();ob.step=1;go("onb")};
+A.planReset=function(){S.plan=null;S.settings.cycle_index=0;store.meta();render();toast("חזרת לתוכנית המקורית")};
+const planCard=()=>`<div class="card p16 mt24"><p class="s13 m55">התוכנית שלי</p><p class="s14 mt4">${S.plan?`${esc(S.plan.label)} · ${S.plan.cycle.length} אימונים בסבב`:"התוכנית המקורית: א׳ ג׳ ה׳"}</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap" class="mt12"><button class="mini" data-act="obStart">בנה לי תוכנית חדשה</button>${S.plan?`<button class="mini" data-act="planReset">חזרה לתוכנית המקורית</button>`:""}</div></div>`;
+
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 app.innerHTML=`<div class="wrap"><p class="s13 m40">טוען…</p></div>`;
 store.init(async u=>{
@@ -424,7 +488,8 @@ store.init(async u=>{
  const coachName=await within(store.claimInvite(),8000).catch(()=>null);
  if(coachName)setTimeout(()=>toast(`חובר למאמן: ${coachName}`),600);
 loadExt();
- view="home";render();
+ const fresh=!S.settings.onboarded&&!S.plan&&!S.profile&&!S.workouts.length&&!S.runs.length;
+ view=fresh?"onb":"home";if(fresh)ob=null;render();
 }).catch(e=>{console.error(e);app.innerHTML=`<div class="wrap"><p class="s14">לא הצלחנו להתחבר ל-Firebase. בדוק את ההגדרות ב-firebase-config.js.</p></div>`});
 
 document.addEventListener("pt-logout",()=>store.logout());
