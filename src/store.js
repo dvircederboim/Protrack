@@ -7,7 +7,7 @@ export const cloud = !!(firebaseConfig && firebaseConfig.apiKey);
 export const empty = () => ({
   settings: { rest_seconds: 60, cycle_index: 0 },
   workouts: [], runs: [], weights: [], photos: [], meals: [], messages: [], measures: [],
-  guides: {}, overrides: {}, custom: [],
+  guides: {}, overrides: {}, custom: [], tplPlans: [], tplMenus: [],
   plan: null, profile: null,
 });
 
@@ -92,6 +92,8 @@ export async function load() {
     S.guides = d.guides || {};
     S.overrides = d.overrides || {};
     S.custom = d.custom || [];
+    S.tplPlans = d.tplPlans || [];
+    S.tplMenus = d.tplMenus || [];
     S.plan = d.plan || null;
     S.profile = d.profile || null;
   }
@@ -115,6 +117,7 @@ export function meta() {
   const S = getS();
   fire(f.setDoc(f.doc(db, "users", uid), clean({
     settings: S.settings, guides: S.guides, overrides: S.overrides, custom: S.custom,
+    tplPlans: S.tplPlans || [], tplMenus: S.tplMenus || [],
     plan: S.plan || null, profile: S.profile || null,
     updated_at: new Date().toISOString(),
   }), { merge: true }));
@@ -250,10 +253,10 @@ export async function loadTraineeData(traineeUid) {
   const get = async (c, n) => (await f.getDocs(
     f.query(f.collection(db, "users", traineeUid, c), f.orderBy("date", "desc"), f.limit(n)))).docs.map((x) => x.data());
   const doc = async (name) => { const d = await f.getDoc(f.doc(db, "users", traineeUid, "coach", name)).catch(() => null); return d?.exists() ? d.data() : null; };
-  const [workouts, weights, meals, plan, menu, messages, runs] = await Promise.all([
-    get("workouts", 30), get("weights", 30), get("meals", 14).catch(() => []), doc("plan"), doc("menu"),
-    get("messages", 30).catch(() => []), get("runs", 20).catch(() => [])]);
-  return { workouts, weights, meals, plan, menu, messages, runs };
+  const [workouts, weights, meals, plan, menu, messages, runs, measures, chat] = await Promise.all([
+    get("workouts", 30), get("weights", 30), get("meals", 60).catch(() => []), doc("plan"), doc("menu"),
+    get("messages", 50).catch(() => []), get("runs", 20).catch(() => []), get("measures", 20).catch(() => []), doc("chat")]);
+  return { workouts, weights, meals, plan, menu, messages, runs, measures, chat };
 }
 
 // Coach CRM: the coach's own record of a trainee (notes, goal, payment) lives under the coach.
@@ -271,11 +274,11 @@ export async function sendToTrainee(traineeUid, name, data) {
 
 // Trainee side: read what the coach sent.
 export async function loadFromCoach() {
-  if (!cloud) return { plan: null, menu: null };
+  if (!cloud) return { plan: null, menu: null, chat: null };
   const { f, db } = F;
   const doc = async (name) => { const d = await f.getDoc(f.doc(db, "users", uid, "coach", name)).catch(() => null); return d?.exists() ? d.data() : null; };
-  const [plan, menu] = await Promise.all([doc("plan"), doc("menu")]);
-  return { plan, menu };
+  const [plan, menu, chat] = await Promise.all([doc("plan"), doc("menu"), doc("chat")]);
+  return { plan, menu, chat };
 }
 
 // Trainee side: if a coach invited this email, link the account to that coach.
