@@ -2201,9 +2201,8 @@ A.doneSet=function(){if(busy10)return;const row=document.querySelector(".ws-set.
  if(RM10()||!row||!b){focus10=true;return _ds10.apply(this,arguments)}
  busy10=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
  row.classList.add("sw10");const ck=row.querySelector(".chk");if(ck){ck.classList.add("on10");ck.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'}
- b.style.width=b.offsetWidth+"px";void b.offsetWidth;b.classList.add("m10");b.style.width="56px";b.innerHTML='<span class="spin10"></span>';b.setAttribute("aria-label","שומר");
- setTimeout(()=>{b.classList.add("g10");b.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}},380);
- setTimeout(()=>{busy10=false;focus10=true;_ds10.call(A)},720)};
+ b.disabled=true;
+ setTimeout(()=>{busy10=false;focus10=true;_ds10.call(A)},480)};
 /* PR celebration: red/black confetti, bouncy card, wiggling trophy */
 const _cel10=celebrate;celebrate=function(t){const r=_cel10.apply(this,arguments);const e=document.getElementById("pr");if(e){const cols=["#E11D2E","#0B0B0C","#F4A3AB","#E11D2E"];e.querySelectorAll("s").forEach((s,i)=>{s.style.background=cols[i%4]})}return r};
 /* skeleton instead of "טוען…", content fades up when it arrives */
