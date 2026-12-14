@@ -2154,7 +2154,7 @@ const _rm9=renderModal;renderModal=function(){const t=modal?.t;
 const _start9=A.start,_close9=A.close;
 Object.assign(A,{
  start(k){if(sess){go("session");return}modal={t:"st9",k};renderModal()},
- start9(k){audio9();try{if("Notification"in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{})}catch(e){}modal=null;renderModal();_start9(k)},
+ start9(k){audio9();modal=null;renderModal();_start9(k)},
  sessMenu(){modal={t:"ex9"};renderModal()},
  jump9(ix){const d=sess.sets.filter(s=>s.done),u=sess.sets.filter(s=>!s.done),a=u.filter(s=>String(s.exerciseIndex)===String(ix)),b=u.filter(s=>String(s.exerciseIndex)!==String(ix));sess.sets=[...d,...a,...b];modal=null;render();save9()},
  st9(a){const[k,d]=a.split("|"),c=cur9();if(!c)return;try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
@@ -2171,6 +2171,28 @@ Object.assign(A,{
  close(){if(modal?.t==="resume9"){try{localStorage.removeItem(SK9())}catch(e){}}return _close9()}
 });
 const _yes9=A.yes;A.yes=function(){const k=modal?.k;const r=_yes9.apply(this,arguments);if(k==="cancel"){try{localStorage.removeItem(SK9())}catch(e){}}return r};
+/* v9: rest-end push through the ProTrack push service (Cloudflare), so it arrives with the screen locked */
+const PUSH9="";
+let sub9=null;
+const dev9=()=>{let d="";try{d=localStorage.getItem("pt_dev9")||"";if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,"0")).join("");localStorage.setItem("pt_dev9",d)}}catch(e){d=d||"anon00000"}return d};
+const u8=s=>{const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function push9Sub(){if(!PUSH9||!("serviceWorker"in navigator)||!("PushManager"in window)||!("Notification"in window))return null;
+ try{if(Notification.permission!=="granted")return null;const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+  if(!s){const k=(await (await fetch(PUSH9+"/key")).json()).key;s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k)})}sub9=s.toJSON();return sub9}catch(e){console.error(e);return null}}
+function push9At(sec){if(!PUSH9||!sub9||!sess)return;const nx=sess.sets.find(s=>!s.done);
+ fetch(PUSH9+"/at",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:dev9(),sub:sub9,delay:Math.max(1,Math.round(sec)),title:"⏱ המנוחה נגמרה!",body:nx?`${nx.exerciseName} · סט ${nx.setNumber} · ${nx.bodyweight?"משקל גוף":nx.weight+" ק״ג"} × ${nx.repsLabel||nx.reps}`:"",tag:"rest"}),keepalive:true}).catch(()=>{})}
+function push9Cancel(){if(!PUSH9||!sub9)return;fetch(PUSH9+"/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:dev9()}),keepalive:true}).catch(()=>{})}
+const _or9=openRest;openRest=function(sec){_or9(sec);push9At(sec);const iv=setInterval(()=>{if(!modal||modal.t!=="rest"){clearInterval(iv);return}if(!document.hidden&&modal.left<=2){clearInterval(iv);push9Cancel()}},500)};
+const _r30=A.rest30,_r15=A.rest15,_cr9=A.closeRest,_s9=A.start9,_res9=A.resume9;
+Object.assign(A,{
+ rest30(){_r30.apply(this,arguments);if(modal?.t==="rest")push9At((modal.end-Date.now())/1000)},
+ rest15(){_r15.apply(this,arguments);if(modal?.t==="rest")push9At((modal.end-Date.now())/1000)},
+ closeRest(){push9Cancel();return _cr9.apply(this,arguments)},
+ start9(k){const r=_s9.apply(this,arguments);try{if("Notification"in window&&Notification.permission==="default")Notification.requestPermission().then(()=>push9Sub()).catch(()=>{});else push9Sub()}catch(e){}return r},
+ resume9(){const r=_res9.apply(this,arguments);push9Sub();return r}
+});
+const isIOS9=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)&&!(matchMedia("(display-mode: standalone)").matches||navigator.standalone);
+const _sh9=startHtml9;startHtml9=function(k){const h=_sh9(k);if(!PUSH9||!isIOS9())return h;return h.replace('<div class="s9-go">','<p class="s9-tip">🔔 כדי לקבל התראה כשהמסך נעול: בספארי לוחצים על כפתור השיתוף ← "הוספה למסך הבית", ופותחים את האפליקציה משם.</p><div class="s9-go">')};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */

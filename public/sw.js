@@ -19,3 +19,19 @@ self.addEventListener("fetch", (e) => {
       .catch(() => caches.match(req).then((r) => r || caches.match("./")))
   );
 });
+// Rest timer: a push from the ProTrack push service when the rest ends.
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "⏱ המנוחה נגמרה!", {
+    body: d.body || "", tag: d.tag || "rest", renotify: true, requireInteraction: false,
+    vibrate: [250, 100, 250, 100, 400], icon: "./icons/icon-192.png", badge: "./icons/icon-192.png", lang: "he", dir: "rtl",
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => {
+    const c = cs.find((x) => "focus" in x);
+    return c ? c.focus() : self.clients.openWindow("./");
+  }));
+});
