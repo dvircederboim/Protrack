@@ -2218,7 +2218,7 @@ const _rm11=renderModal;renderModal=function(){const t=modal?.t||null,same=t&&t=
  const s=mroot.querySelector(".sheet");if(s)s.classList.add(same?"nm11":"op11");lastT11=t;return r};
 /* v12: gentle scroll ends — soft spring when pulling past the top/bottom, a bounce when a fast scroll hits the end, and a faint haze at the edges while there is more to scroll */
 (function(){
- if(!matchMedia("(pointer:coarse)").matches)return;
+ return; /* paused until the new version is approved */
  const MAX=14,RM=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
  const ht=document.createElement("div"),hb=document.createElement("div");ht.className="hz12 t";hb.className="hz12 b";document.body.append(ht,hb);
  const parts=()=>{const w=app.querySelector(".wrap");return w?[...w.children].filter(c=>getComputedStyle(c).position!=="fixed"):[]};
