@@ -2075,6 +2075,13 @@ const _bc8=A.broadcast;A.broadcast=async function(){const e=document.getElementB
 A.bcOpen=function(){modal={t:"bc8"};renderModal()};
 V.messages=function(){if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">טוען…</p>`}const u=unreadTotal();
  return`${isDesk()?"":back("overview")}`+c4head("הודעות",u?`${u} הודעות שלא נקראו`:"הכל נקרא",`<button class="btn c8-bc" data-act="bcOpen">${ic("send")} שליחה לכולם</button>`)+`<div class="card c7-box mt16">${convoList()}</div>`};
+
+/* v8: mark attention items as handled */
+function akey8(t,a){const d=tsum[t.email]?.data;const x=a.kind==="pay"?(t.payment?.paidUntil||""):a.kind==="plan"?(d?.plan?.validUntil||(d?.plan?"p":"none")):a.kind==="idle"?(d?.workouts?.[0]?.date||"none"):"";return`${t.email}|${a.kind}|${x}`}
+const _af8=alertsFor;alertsFor=function(t){const dn=S.settings.attnDone||{};return _af8(t).filter(a=>!dn[akey8(t,a)])};
+attnRows=function(limit){const al=trainees.map(t=>{const a=alertsFor(t).sort((x,y)=>(x.lvl==="r"?0:1)-(y.lvl==="r"?0:1));return a.length?{...a[0],more:a.length-1,t}:null}).filter(Boolean).sort((x,y)=>(x.lvl==="r"?0:1)-(y.lvl==="r"?0:1));
+ return{n:al.length,html:al.slice(0,limit||99).map(a=>`<div class="crm-al c8-al ${a.lvl==="r"?"r":""}"><button class="c8-alm" data-act="go" data-arg="${a.kind==="plan"?"bld:":"tr:"}${esc(a.t.email)}">${avatar(a.t.name,a.lvl==="r"?"r":"")}<span style="min-width:0"><b>${esc(a.t.name)}</b><small>${esc(a.txt)}${a.more?` · ועוד ${a.more}`:""}</small></span></button><button class="c8-done" data-act="attnDone" data-arg="${esc(a.t.email)}" aria-label="סמן כטופל: ${esc(a.t.name)}">${ic("check")} טופל</button></div>`).join("")}};
+A.attnDone=function(em){const t=trainees.find(x=>x.email===em);if(!t)return;S.settings.attnDone=S.settings.attnDone||{};alertsFor(t).forEach(a=>S.settings.attnDone[akey8(t,a)]=Date.now());store.meta();toast("סומן כטופל");render()};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
