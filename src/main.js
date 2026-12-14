@@ -2042,6 +2042,32 @@ async function checkUpdate(){if(!myBundle||!import.meta.env.PROD)return;try{cons
  if(m&&!myBundle.includes(m[0])&&!document.getElementById("updBar")){const d=document.createElement("div");d.id="updBar";d.className="upd-bar";d.innerHTML=`<span>יש גרסה חדשה של האפליקציה</span><button onclick="location.reload()">רענון</button>`;document.body.appendChild(d)}}catch(e){}}
 setTimeout(checkUpdate,4000);setInterval(checkUpdate,5*60000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
 
+/* ================= v8: WhatsApp look + C1 composer ================= */
+Object.assign(IC,{smile8:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.1 2 3.5 2s2.5-.7 3.5-2M9 9.8v.4M15 9.8v.4"/>',clip8:'<path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.2-8.2a3.4 3.4 0 0 1 4.8 4.8l-8.1 8.1a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4"/>',cam8:'<path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>'});
+const MB8={mic:'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',send:'<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="transform:scaleX(-1)"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>'};
+const EMO8=["👍","💪","🔥","👏","❤️","😊","😅","🙏","✅","🎉","😂","🤔","💧","🥗","🏋️","⭐"];
+const emoHtml=()=>`<div class="c8-emo" id="c8emo">${EMO8.map(e=>`<button data-act="c8Emo" data-arg="${e}" aria-label="${e}">${e}</button>`).join("")}</div>`;
+chatBox=function(opts={}){const coach=role==="coach";
+ return`<div class="c6 c8${opts.sheet?" sheet6":""}${opts.full?" full6":""}"><div class="c6-top">${opts.full?`<button class="ib" data-act="c6Back" aria-label="חזרה">${ic("right")}</button>`:""}<div class="c6-hd" id="c6hd">${headHtml()}</div>${coach?`<button class="c8-hb" data-act="payReq" aria-label="בקשת תשלום">₪</button>`:""}</div>${opts.search?`<label class="c6-srch">${ic("search")}<input data-in="c6q" value="${esc(chat.q)}" placeholder="חיפוש בהודעות…" aria-label="חיפוש בהודעות"></label>`:""}
+ <div class="c6-th" id="c6th" role="log" aria-live="polite">${threadHtml()}</div>${opts.ws||chat.chips?`<div class="c6-qr" id="c6qr">${chipsHtml(opts.ws)}</div>`:""}${chat.emo?emoHtml():""}<div id="c6pre">${preHtml()}</div>
+ <div class="c8-in"><div class="c8-pill"><button data-act="c8EmoT" aria-label="אימוג׳י">${ic("smile8")}</button><input id="c6txt" data-ph="1" placeholder="הודעה" aria-label="הודעה" enterkeyhint="send" autocomplete="off"><button data-act="c6Plus" aria-label="צירוף">${ic("clip8")}</button><button data-act="c6Photo" aria-label="תמונה">${ic("cam8")}</button></div><button class="c8-mb" id="c8mb" data-act="c8Main" aria-label="הקלטה קולית">${MB8.mic}</button></div></div>`};
+function upd8(){const i=document.getElementById("c6txt"),b=document.getElementById("c8mb");if(!b)return;const s=!!(i&&i.value.trim());if(b.dataset.s===String(s))return;b.dataset.s=String(s);b.innerHTML=s?MB8.send:MB8.mic;b.setAttribute("aria-label",s?"שלח":"הקלטה קולית")}
+document.addEventListener("input",e=>{if(e.target?.id==="c6txt")upd8()});
+function att8(){const coach=role==="coach",it=coach?[["#7C3AED","תמונה",ic("img"),"c6Photo",""],["#0B0B0C","בקשת תשלום","<b>₪</b>","c8Pay",""],["#F59E0B","הודעות מהירות",ic("msg"),"c8Chips",""]]:[["#7C3AED","תמונה",ic("img"),"c6Photo",""],["#E11D2E","שינוי תרגיל",ic("swap2"),"c6ReqOpen","ex"],["#16A34A","שינוי בתפריט",ic("food"),"c6ReqOpen","menu"],["#2563EB","ימי אימון",ic("cal"),"c6ReqOpen","days"],["#F59E0B","הודעות מהירות",ic("msg"),"c8Chips",""]];
+ return`<div class="c8-att">${it.map(([c,t,i,a,g])=>`<button data-act="${a}"${g?` data-arg="${g}"`:""}><span style="background:${c}">${i}</span>${t}</button>`).join("")}</div><button class="ghost mt8" data-act="close">ביטול</button>`}
+const _rm8=renderModal;renderModal=function(){if(modal?.t==="plus6"){mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="צירוף">${att8()}</div></div>`;return}return _rm8()};
+const _send8=A.c6Send;
+Object.assign(A,{
+ c6Plus(){modal={t:"plus6",prev:modal};renderModal()},
+ async c6Send(){await _send8.apply(this,arguments);upd8()},
+ c8Main(){const i=document.getElementById("c6txt");if(i&&i.value.trim())return A.c6Send();return A.recStart()},
+ c8EmoT(){chat.emo=!chat.emo;const e=document.getElementById("c8emo");if(e)e.remove();else document.getElementById("c6pre")?.insertAdjacentHTML("beforebegin",emoHtml())},
+ c8Emo(e){const i=document.getElementById("c6txt");if(!i)return;const s=i.selectionStart??i.value.length,t=i.selectionEnd??s;i.value=i.value.slice(0,s)+e+i.value.slice(t);i.focus();const p=s+e.length;try{i.setSelectionRange(p,p)}catch(_){}upd8()},
+ c8Pay(){backToChat();A.payReq()},
+ c8Chips(){backToChat();chat.chips=!chat.chips;const q=document.getElementById("c6qr");if(q)q.remove();else document.getElementById("c6pre")?.insertAdjacentHTML("beforebegin",`<div class="c6-qr" id="c6qr">${chipsHtml()}</div>`)}
+});
+const _q8=A.c6Q;if(_q8)A.c6Q=function(){const r=_q8.apply(this,arguments);upd8();return r};
+
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */

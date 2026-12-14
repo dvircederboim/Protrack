@@ -676,3 +676,26 @@ input[type="hidden"]{display:none}
 .c7-tk{font-style:normal;color:#38BDF8;font-weight:800;letter-spacing:-3px;margin-inline-end:6px}
 .c7-n{min-width:22px;height:22px;border-radius:99px;background:var(--red);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 6px;flex:none}
 .upd-bar{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:99px;padding:6px 6px 6px 16px;font-size:13.5px;font-weight:600;box-shadow:0 12px 30px -12px rgba(0,0,0,.5);white-space:nowrap}.upd-bar button{height:34px;padding:0 16px;border-radius:99px;background:var(--red);color:#fff;font-weight:700}
+/* v8 WhatsApp look */
+.c8 .c6-th{gap:3px;background-color:#EFEAE2;background-image:radial-gradient(rgba(0,0,0,.05) 1.2px,transparent 1.3px),radial-gradient(rgba(0,0,0,.035) 1px,transparent 1.1px);background-size:22px 22px,13px 13px;background-position:0 0,7px 9px}
+.c8 .c6-sep{border:0;border-radius:8px;box-shadow:0 1px .5px rgba(0,0,0,.13);color:#54656F;font-size:12px;font-weight:600;padding:4px 11px;margin:6px 0}
+.c8 .c6-b{border:0;border-radius:8px 0 8px 8px;padding:6px 9px 5px;box-shadow:0 1px .5px rgba(0,0,0,.13);max-width:80%;margin-top:3px}
+.c8 .c6-b:after{content:"";position:absolute;top:0;right:-7px;border:7px solid transparent;border-top-color:#fff;border-right:0}
+.c8 .c6-b.me{background:#FDE2E4;color:var(--ink);border-radius:0 8px 8px 8px}
+.c8 .c6-b.me:after{right:auto;left:-7px;border:7px solid transparent;border-top-color:#FDE2E4;border-left:0}
+.c8 .c6-b>small{justify-content:flex-end;color:#667781;opacity:1;font-size:11px;margin-top:0}
+.c8 .c6-b.me .c6-rep,.c8 .c6-b.me .c6-ctx{background:rgba(0,0,0,.05);color:#3F3F46}
+.c8 .c6-rep{border-inline-start-width:4px;border-radius:6px}
+.c8 .c6-tk{color:#8696A0}.c8 .c6-tk.on{color:#53BDEB}
+.c8 .c6-ty{border:0;box-shadow:0 1px .5px rgba(0,0,0,.13);border-radius:8px 0 8px 8px}
+.c8 .c6-away{border:0;box-shadow:0 1px .5px rgba(0,0,0,.13)}
+.c8 .c6-qr,.c8 #c6pre{background:#EFEAE2}.c8 .c6-qr{padding:6px 10px}
+.c8-hb{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:17px;color:var(--ink);flex:none;background:#fff}
+.c8-in{display:flex;align-items:flex-end;gap:6px;padding:6px 6px calc(8px + env(safe-area-inset-bottom));background:#EFEAE2;flex:none}
+.c8-pill{flex:1;min-width:0;min-height:46px;border-radius:24px;background:#fff;display:flex;align-items:center;padding:0 4px;box-shadow:0 1px .5px rgba(0,0,0,.13)}
+.c8-pill input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;height:46px;padding:0 4px;color:var(--ink)}.c8-pill input::placeholder{color:#8696A0}
+.c8-pill button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#54656F;flex:none}.c8-pill button svg.i{width:23px;height:23px}
+.c8-mb{width:46px;height:46px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;flex:none}
+.c8-emo{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:6px 8px;background:#fff;border-top:1px solid var(--line);flex:none}.c8-emo button{height:40px;font-size:22px;border-radius:10px}
+.c8-att{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 0;padding:8px 0 4px}.c8-att button{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:#3F3F46}
+.c8-att span{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff}.c8-att span svg.i{width:24px;height:24px}.c8-att b{font-size:22px}
