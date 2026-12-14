@@ -2216,6 +2216,31 @@ new MutationObserver(()=>{skel10();if(focus10){focus10=false;const c=app.querySe
 let lastT11=null;
 const _rm11=renderModal;renderModal=function(){const t=modal?.t||null,same=t&&t===lastT11;const r=_rm11.apply(this,arguments);
  const s=mroot.querySelector(".sheet");if(s)s.classList.add(same?"nm11":"op11");lastT11=t;return r};
+/* v12: gentle scroll ends — soft spring when pulling past the top/bottom, a bounce when a fast scroll hits the end, and a faint haze at the edges while there is more to scroll */
+(function(){
+ if(!matchMedia("(pointer:coarse)").matches)return;
+ const MAX=14,RM=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const ht=document.createElement("div"),hb=document.createElement("div");ht.className="hz12 t";hb.className="hz12 b";document.body.append(ht,hb);
+ const parts=()=>{const w=app.querySelector(".wrap");return w?[...w.children].filter(c=>getComputedStyle(c).position!=="fixed"):[]};
+ let cur=[],off=0,y0=null,ok=false,lastY=scrollY,lastT=performance.now(),vel=0,bounceAt=0;
+ const set=v=>{off=v;cur.forEach(c=>{c.style.transform=v?`translateY(${v}px)`:""})};
+ const back=()=>{cur.forEach(c=>{c.style.transition="transform .45s cubic-bezier(.2,.9,.3,1.2)"});set(0);const cs=cur;setTimeout(()=>cs.forEach(c=>c.style.transition=""),470)};
+ const maxY=()=>document.documentElement.scrollHeight-innerHeight;
+ const atTop=()=>scrollY<=0,atBot=()=>scrollY>=maxY()-1;
+ const pull=d=>Math.sign(d)*MAX*(1-Math.exp(-Math.abs(d)/90));
+ const inner=t=>{for(let e=t;e&&e!==document.body;e=e.parentElement){if(e===mroot)return true;const s=getComputedStyle(e);if(/(auto|scroll)/.test(s.overflowY)&&e.scrollHeight>e.clientHeight+2)return true}return false};
+ addEventListener("touchstart",e=>{ok=!RM()&&!modal&&!inner(e.target)&&maxY()>4;y0=ok?e.touches[0].clientY:null;if(ok){cur=parts();cur.forEach(c=>c.style.transition="")}},{passive:true});
+ addEventListener("touchmove",e=>{if(y0==null)return;const d=e.touches[0].clientY-y0;
+  if((d>0&&atTop())||(d<0&&atBot())){if(e.cancelable)e.preventDefault();set(pull(d))}else if(off)set(0)},{passive:false});
+ addEventListener("touchend",()=>{y0=null;if(off)back()},{passive:true});
+ addEventListener("scroll",()=>{const t=performance.now(),y=scrollY,dt=t-lastT;if(dt>0)vel=(y-lastY)/dt;
+  if(y0==null&&!RM()&&Math.abs(vel)>.9&&t-bounceAt>600&&((vel<0&&y<=0)||(vel>0&&y>=maxY()-1))){bounceAt=t;const amp=Math.min(MAX,Math.abs(vel)*7)*(vel<0?1:-1);
+   parts().forEach(c=>c.animate([{transform:"translateY(0)"},{transform:`translateY(${amp}px)`,offset:.35},{transform:"translateY(0)"}],{duration:480,easing:"cubic-bezier(.2,.8,.3,1)"}))}
+  lastY=y;lastT=t;haze()},{passive:true});
+ function haze(){const nb=document.querySelector("nav"),fb=document.querySelector(".ws-foot");hb.style.bottom=(nb?nb.offsetHeight:0)+"px";
+  ht.classList.toggle("on",!modal&&scrollY>4);hb.classList.toggle("on",!modal&&!fb&&scrollY<maxY()-4)}
+ new MutationObserver(()=>requestAnimationFrame(haze)).observe(app,{childList:true});addEventListener("resize",haze);setTimeout(haze,500);
+})();
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */

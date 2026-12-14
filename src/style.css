@@ -753,3 +753,7 @@ input[type="hidden"]{display:none}
 .sheet.nm11,.sheet.nm11>div{animation:none!important}
 @keyframes fd11{from{opacity:0}}@keyframes fd11u{from{opacity:0;transform:translateY(8px)}}
 @media(prefers-reduced-motion:reduce){.sheet.op11,.sheet.op11>div{animation:none}}
+/* v12 scroll-edge haze */
+.hz12{position:fixed;left:50%;transform:translateX(-50%);width:100%;max-width:460px;height:26px;pointer-events:none;z-index:35;opacity:0;transition:opacity .25s}
+.hz12.t{top:0;background:linear-gradient(var(--bg),rgba(244,244,245,0))}.hz12.b{background:linear-gradient(rgba(244,244,245,0),var(--bg))}.hz12.on{opacity:1}
+body.desk .hz12{display:none}
