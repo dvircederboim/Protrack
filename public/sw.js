@@ -1,6 +1,6 @@
 // Network first for the app's own files, cache as fallback so the app opens offline.
 // Firebase traffic (other origins) is never touched: Firestore has its own offline cache.
-const CACHE = "protrack-v2";
+const CACHE = "protrack-v3";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./manifest.webmanifest"])).then(() => self.skipWaiting()));
 });

@@ -2172,7 +2172,7 @@ Object.assign(A,{
 });
 const _yes9=A.yes;A.yes=function(){const k=modal?.k;const r=_yes9.apply(this,arguments);if(k==="cancel"){try{localStorage.removeItem(SK9())}catch(e){}}return r};
 /* v9: rest-end push through the ProTrack push service (Cloudflare), so it arrives with the screen locked */
-const PUSH9="";
+const PUSH9="https://protrack-push.dvirphoto3.workers.dev";
 let sub9=null;
 const dev9=()=>{let d="";try{d=localStorage.getItem("pt_dev9")||"";if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,"0")).join("");localStorage.setItem("pt_dev9",d)}}catch(e){d=d||"anon00000"}return d};
 const u8=s=>{const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))};
