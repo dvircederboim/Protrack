@@ -748,3 +748,8 @@ input[type="hidden"]{display:none}
 .s9-ex:nth-child(1){animation-delay:.35s}.s9-ex:nth-child(2){animation-delay:.43s}.s9-ex:nth-child(3){animation-delay:.51s}.s9-ex:nth-child(4){animation-delay:.59s}.s9-ex:nth-child(n+5){animation-delay:.65s}
 .s9-list{animation:fu10 .4s .3s both}.s9-go{animation:fu10 .45s .6s both}
 @media(prefers-reduced-motion:reduce){.s9 *,.wrap.in10>*,.ws-set.fo10,#pr .box,#pr .tro{animation:none!important}}
+/* v11 sheet open: short fade, only once */
+.sheet.op11{animation:fd11 .3s ease-out}.sheet.op11>div{animation:fd11u .3s ease-out}
+.sheet.nm11,.sheet.nm11>div{animation:none!important}
+@keyframes fd11{from{opacity:0}}@keyframes fd11u{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.sheet.op11,.sheet.op11>div{animation:none}}

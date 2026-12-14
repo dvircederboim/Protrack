@@ -2212,6 +2212,10 @@ function skel10(){const ps=[...app.querySelectorAll("p")].filter(p=>p.textConten
  if(ps.length){ps.forEach(p=>{p.outerHTML=SK10});had10=true;return}
  if(had10&&!app.querySelector(".sk10")){had10=false;const w=app.querySelector(".wrap");if(w&&!RM10()){w.classList.remove("in10");void w.offsetWidth;w.classList.add("in10")}}}
 new MutationObserver(()=>{skel10();if(focus10){focus10=false;const c=app.querySelector(".ws-set.cur");if(c&&!RM10())c.classList.add("fo10")}}).observe(app,{childList:true,subtree:true});
+/* v11: sheets animate only when they open (a short fade), not on every redraw */
+let lastT11=null;
+const _rm11=renderModal;renderModal=function(){const t=modal?.t||null,same=t&&t===lastT11;const r=_rm11.apply(this,arguments);
+ const s=mroot.querySelector(".sheet");if(s)s.classList.add(same?"nm11":"op11");lastT11=t;return r};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
