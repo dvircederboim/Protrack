@@ -1286,8 +1286,8 @@ V.overview=function(){
  const bc=panel("הודעה לכולם","",`<textarea id="bcTxt" class="field sm crm-ta" rows="3" placeholder="למשל: שבוע טוב לכולם! השבוע מתמקדים בשינה 💪"></textarea><button class="btn mt8" data-act="broadcast">${ic("send")} שלח ל-${act} מתאמנים</button>`);
  const add=`<button class="${dk?"btn dk-add":"ib red"}" data-act="go" data-arg="newtr" aria-label="מתאמן חדש">${ic("plus")}${dk?" מתאמן חדש":""}</button>`;
  const head=c4head(`${greet()}${firstName()?", "+esc(firstName()):""}`,todayStr(),add);
- if(dk)return head+kpis+`<div class="c4-g3 mt16">${attn}${msgBox}${payBox}</div><div class="c4-g3 mt16">${winBox}${nutBox}${bc}</div>`;
- return head+kpis+`<div class="stack mt16">${attn}${msgBox}${payBox}${winBox}${nutBox}${bc}</div>`};
+ if(dk)return head+kpis+`<div class="c4-g3 mt16">${attn}${msgBox}${payBox}</div><div class="c4-g3 mt16">${winBox}${nutBox}</div>`;
+ return head+kpis+`<div class="stack mt16">${attn}${msgBox}${payBox}${winBox}${nutBox}</div>`};
 
 /* ---------- trainees: cards ---------- */
 function trCard(t){const d=trData(t),st=payState(t),al=sortAl(alertsFor(t))[0],pl=plannedDays(d?.plan),wk=d?weekCount(d.workouts):0,ws=d?.weights||[];
@@ -2048,7 +2048,7 @@ const MB8={mic:'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentCol
 const EMO8=["👍","💪","🔥","👏","❤️","😊","😅","🙏","✅","🎉","😂","🤔","💧","🥗","🏋️","⭐"];
 const emoHtml=()=>`<div class="c8-emo" id="c8emo">${EMO8.map(e=>`<button data-act="c8Emo" data-arg="${e}" aria-label="${e}">${e}</button>`).join("")}</div>`;
 chatBox=function(opts={}){const coach=role==="coach";
- return`<div class="c6 c8${opts.sheet?" sheet6":""}${opts.full?" full6":""}"><div class="c6-top">${opts.full?`<button class="ib" data-act="c6Back" aria-label="חזרה">${ic("right")}</button>`:""}<div class="c6-hd" id="c6hd">${headHtml()}</div>${coach?`<button class="c8-hb" data-act="payReq" aria-label="בקשת תשלום">₪</button>`:""}</div>${opts.search?`<label class="c6-srch">${ic("search")}<input data-in="c6q" value="${esc(chat.q)}" placeholder="חיפוש בהודעות…" aria-label="חיפוש בהודעות"></label>`:""}
+ return`<div class="c6 c8${opts.sheet?" sheet6":""}${opts.full?" full6":""}"><div class="c6-top">${opts.full?`<button class="ib" data-act="c6Back" aria-label="חזרה">${ic("right")}</button>`:""}<div class="c6-hd" id="c6hd">${headHtml()}</div>${coach?`<button class="c8-hb" data-act="payReq" aria-label="בקשת תשלום">₪</button>`:""}</div>
  <div class="c6-th" id="c6th" role="log" aria-live="polite">${threadHtml()}</div>${opts.ws||chat.chips?`<div class="c6-qr" id="c6qr">${chipsHtml(opts.ws)}</div>`:""}${chat.emo?emoHtml():""}<div id="c6pre">${preHtml()}</div>
  <div class="c8-in"><div class="c8-pill"><button data-act="c8EmoT" aria-label="אימוג׳י">${ic("smile8")}</button><input id="c6txt" data-ph="1" placeholder="הודעה" aria-label="הודעה" enterkeyhint="send" autocomplete="off"><button data-act="c6Plus" aria-label="צירוף">${ic("clip8")}</button><button data-act="c6Photo" aria-label="תמונה">${ic("cam8")}</button></div><button class="c8-mb" id="c8mb" data-act="c8Main" aria-label="הקלטה קולית">${MB8.mic}</button></div></div>`};
 function upd8(){const i=document.getElementById("c6txt"),b=document.getElementById("c8mb");if(!b)return;const s=!!(i&&i.value.trim());if(b.dataset.s===String(s))return;b.dataset.s=String(s);b.innerHTML=s?MB8.send:MB8.mic;b.setAttribute("aria-label",s?"שלח":"הקלטה קולית")}
@@ -2068,6 +2068,13 @@ Object.assign(A,{
 });
 const _q8=A.c6Q;if(_q8)A.c6Q=function(){const r=_q8.apply(this,arguments);upd8();return r};
 
+
+const bcModal8=()=>{const n=trainees.filter(t=>t.traineeUid&&trData(t)).length;return`<h3>הודעה לכל המתאמנים</h3><p class="s13 m40 mt4">ההודעה תישלח בצ׳אט לכל ${n} המתאמנים</p><textarea id="bcTxt" class="field sm crm-ta mt12" rows="4" placeholder="למשל: שבוע טוב לכולם! השבוע מתמקדים בשינה 💪"></textarea><button class="btn mt12" data-act="broadcast">${ic("send")} שלח ל-${n} מתאמנים</button><button class="ghost mt8" data-act="close">ביטול</button>`};
+const _rm8b=renderModal;renderModal=function(){if(modal?.t==="bc8"){mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="הודעה לכולם">${bcModal8()}</div></div>`;setTimeout(()=>document.getElementById("bcTxt")?.focus(),60);return}return _rm8b()};
+const _bc8=A.broadcast;A.broadcast=async function(){const e=document.getElementById("bcTxt");if(!(e?.value||"").trim()){e?.focus();return}await _bc8.apply(this,arguments);if(modal?.t==="bc8"){modal=null;renderModal()}};
+A.bcOpen=function(){modal={t:"bc8"};renderModal()};
+V.messages=function(){if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">טוען…</p>`}const u=unreadTotal();
+ return`${isDesk()?"":back("overview")}`+c4head("הודעות",u?`${u} הודעות שלא נקראו`:"הכל נקרא",`<button class="btn c8-bc" data-act="bcOpen">${ic("send")} שליחה לכולם</button>`)+`<div class="card c7-box mt16">${convoList()}</div>`};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */

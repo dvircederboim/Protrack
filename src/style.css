@@ -699,3 +699,4 @@ input[type="hidden"]{display:none}
 .c8-emo{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:6px 8px;background:#fff;border-top:1px solid var(--line);flex:none}.c8-emo button{height:40px;font-size:22px;border-radius:10px}
 .c8-att{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 0;padding:8px 0 4px}.c8-att button{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:#3F3F46}
 .c8-att span{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff}.c8-att span svg.i{width:24px;height:24px}.c8-att b{font-size:22px}
+.c8-bc{width:auto;min-height:42px;padding:0 16px;border-radius:99px;font-size:14px;gap:6px;white-space:nowrap}.c8-bc svg.i{width:17px;height:17px}
