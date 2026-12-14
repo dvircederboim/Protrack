@@ -2244,6 +2244,14 @@ const _rm11=renderModal;renderModal=function(){const t=modal?.t||null,same=t&&t=
   ht.classList.toggle("on",!modal&&scrollY>4);hb.classList.toggle("on",!modal&&!fb&&scrollY<maxY()-4)}
  new MutationObserver(()=>requestAnimationFrame(haze)).observe(app,{childList:true});addEventListener("resize",haze);setTimeout(()=>{lift();haze()},500);
 })();
+/* v13: nutrition — calories and protein as two rings side by side */
+function ring13(p,c,v,t,u,name,emptyTxt){const R=86,C=2*Math.PI*R,f=Math.max(0,Math.min(1,p||0));
+ return`<div class="r13"><div class="r13-c"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="${R}" fill="none" stroke="#F1F1F3" stroke-width="14"/><circle class="r13-a" cx="100" cy="100" r="${R}" fill="none" stroke="${c}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 100 100)"${f?"":' style="display:none"'}/></svg>
+ <div class="r13-t">${v==null?`<b class="r13-na">—</b><small>${emptyTxt}</small>`:`<b dir="ltr">${v.toLocaleString("en-US")}</b><small>${t?`מתוך ${t.toLocaleString("en-US")}${u}`:"אין יעד"}</small>`}</div></div><span class="r13-n">${name}</span></div>`}
+const _vm13=V.menu;V.menu=function(){const h=_vm13();const id=nutDay||dayISO(),r=dayRec(id),eat=kcalOfRec(r),tg=+S.coachMenu?.kcal||0,ptg=+S.coachMenu?.protein||0;
+ const items=(r?.log||[]).flatMap(l=>l.items||[]),hasP=items.some(i=>i.p!=null&&i.p!==""),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0));
+ const card=`<div class="card r13-card" role="group" aria-label="קלוריות וחלבון">${ring13(tg?eat/tg:0,"#E11D2E",eat,tg," קל׳","קלוריות")}${ring13(ptg&&hasP?prot/ptg:0,"#0B0B0C",hasP?prot:null,ptg," ג׳","חלבון","אין עדיין נתוני חלבון")}</div>`;
+ return h.replace(/<div class="card strip">[\s\S]*?<\/span><\/div>/,card)};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */

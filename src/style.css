@@ -763,3 +763,11 @@ body.desk .hz12{display:none}
 .sum9-t{font-size:0;margin-top:24px}
 .ws-set .chk{position:relative}.ws-set button.chk::after{content:"";position:absolute;inset:-8px}
 @media (min-width:700px){.s9-go{margin-top:28px}.s9-in{min-height:0;padding-top:40px}}
+/* v13 calorie + protein rings */
+.r13-card{display:flex;justify-content:space-around;gap:8px;padding:18px 12px 14px;margin-top:10px}
+.r13{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1}
+.r13-c{position:relative;width:min(140px,38vw);aspect-ratio:1}.r13-c svg{width:100%;height:100%;transform:scaleX(-1)}
+.r13-a{transition:stroke-dasharray .6s cubic-bezier(.2,.8,.2,1)}
+.r13-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 18px}
+.r13-t b{font-size:26px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}.r13-t small{font-size:11.5px;color:var(--t2);margin-top:2px;line-height:1.3}
+.r13-na{color:var(--t3)}.r13-n{font-size:13.5px;font-weight:700}
