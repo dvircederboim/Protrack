@@ -2082,6 +2082,95 @@ const _af8=alertsFor;alertsFor=function(t){const dn=S.settings.attnDone||{};retu
 attnRows=function(limit){const al=trainees.map(t=>{const a=alertsFor(t).sort((x,y)=>(x.lvl==="r"?0:1)-(y.lvl==="r"?0:1));return a.length?{...a[0],more:a.length-1,t}:null}).filter(Boolean).sort((x,y)=>(x.lvl==="r"?0:1)-(y.lvl==="r"?0:1));
  return{n:al.length,html:al.slice(0,limit||99).map(a=>`<div class="crm-al c8-al ${a.lvl==="r"?"r":""}"><button class="c8-alm" data-act="go" data-arg="${a.kind==="plan"?"bld:":"tr:"}${esc(a.t.email)}">${avatar(a.t.name,a.lvl==="r"?"r":"")}<span style="min-width:0"><b>${esc(a.t.name)}</b><small>${esc(a.txt)}${a.more?` · ועוד ${a.more}`:""}</small></span></button><button class="c8-done" data-act="attnDone" data-arg="${esc(a.t.email)}" aria-label="סמן כטופל: ${esc(a.t.name)}">${ic("check")} טופל</button></div>`).join("")}};
 A.attnDone=function(em){const t=trainees.find(x=>x.email===em);if(!t)return;S.settings.attnDone=S.settings.attnDone||{};alertsFor(t).forEach(a=>S.settings.attnDone[akey8(t,a)]=Date.now());store.meta();toast("סומן כטופל");render()};
+/* ================= v9: workout flow (start, steppers, rest, resume, summary) ================= */
+const LOGO9='<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 7v10M3.5 9.5v5M18 7v10M20.5 9.5v5M6 12h12"/></svg>';
+let ac9=null;
+function audio9(){try{if(!ac9){const C=window.AudioContext||window.webkitAudioContext;if(C)ac9=new C()}if(ac9?.state==="suspended")ac9.resume()}catch(e){}}
+function beep9(){try{if(!ac9)return;const t=ac9.currentTime;[0,.28,.56].forEach((d,i)=>{const o=ac9.createOscillator(),g=ac9.createGain();o.type="sine";o.frequency.value=i===2?1175:880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.35,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.22);o.connect(g);g.connect(ac9.destination);o.start(t+d);o.stop(t+d+.25)})}catch(e){}}
+function restDone9(){const nx=sess?.sets.find(s=>!s.done);try{navigator.vibrate&&navigator.vibrate([250,100,250,100,400])}catch(e){}beep9();
+ if(document.hidden&&"Notification"in window&&Notification.permission==="granted"){const body=nx?`${nx.exerciseName} · סט ${nx.setNumber} · ${nx.bodyweight?"משקל גוף":nx.weight+" ק״ג"} × ${nx.repsLabel||nx.reps}`:"";
+  navigator.serviceWorker?.ready.then(r=>r.showNotification("⏱ המנוחה נגמרה!",{body,tag:"rest",renotify:true,vibrate:[250,100,250],icon:"./icon-192.png"})).catch(()=>{})}}
+/* rest overlay: −15 / +30 / skip, previous result, sound + vibration at the end */
+const prevOf9=s=>{const lw=lastWorkoutFor(sess.key),ps=(lw?.exercises||[]).find(e=>e.name===s.exerciseName)?.sets||[],pv=ps[s.setNumber-1];return pv?`${pv.bodyweight||!pv.weight?"גוף":pv.weight}×${pv.reps}`:""};
+restHtml=function(){const m=modal,nx=sess?.sets.find(s=>!s.done);
+ const lbl=!nx?"מנוחה":nx.setNumber===1?`מנוחה לפני ${nx.exerciseName}`:`מנוחה לפני סט ${nx.setNumber}`,pv=nx?prevOf9(nx):"";
+ return`<div class="rest-ov" role="dialog" aria-modal="true" aria-label="${esc(lbl)}"><p class="ro-l">${esc(lbl)}</p>
+ <div class="ro-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="none" stroke="#F4D4D7" stroke-width="5"/><circle id="restArc" cx="50" cy="50" r="45" fill="none" stroke="#E11D2E" stroke-width="5" stroke-linecap="round" stroke-dasharray="${RING}" stroke-dashoffset="${RING*(1-m.left/m.total)}"/></svg>
+ <div class="ro-c"><b id="restLeft" dir="ltr">${fmtPace(m.left)}</b><small id="restTot">מתוך ${fmtPace(m.total)}</small></div></div>
+ <div class="ro-btns r9"><button class="btn2" data-act="rest15" aria-label="פחות 15 שניות">−15</button><button class="btn2" data-act="rest30" aria-label="עוד 30 שניות">+30</button><button class="btn" data-act="closeRest">דלג</button></div>
+ ${nx?`<div class="ro-next"><span class="av r">${nx.setNumber}</span><div><b>הסט הבא · ${esc(nx.exerciseName)}</b><small>${nx.bodyweight?"משקל גוף":esc(nx.weight)+" ק״ג"} × ${esc(nx.repsLabel||nx.reps)}${pv?` · בפעם הקודמת ${pv}`:""}</small></div></div>`:""}</div>`};
+openRest=function(sec){modal={t:"rest",end:Date.now()+sec*1000,left:sec,total:sec};renderModal();stopRest();
+ restTimer=setInterval(()=>{if(!modal||modal.t!=="rest"){stopRest();return}modal.left=Math.max(0,Math.ceil((modal.end-Date.now())/1000));
+  if(modal.left<=0){stopRest();modal=null;renderModal();if(S.settings.vibrate!==false)restDone9();return}restTick()},500)};
+/* E4: big − / + steppers for the current set */
+const cur9=()=>sess?.sets.find(s=>!s.done);
+function stepBar9(){const c=cur9();if(!c)return"";const pv=prevOf9(c);
+ const st=(k,v,u,lab)=>`<div class="st9"><button class="st9-b k" data-act="st9" data-arg="${k}|+" aria-label="הוסף ${lab}">+</button><div class="st9-v"><b id="st9${k}" dir="ltr">${esc(v===""||v==null?"–":v)}</b><small>${u}</small></div><button class="st9-b" data-act="st9" data-arg="${k}|-" aria-label="הורד ${lab}">−</button></div>`;
+ return`<div class="card st9-card"><div class="st9-h"><span>סט ${c.setNumber} מתוך ${c.setsCount}</span>${pv?`<span>בפעם הקודמת ${pv}</span>`:""}</div><div class="st9-row">${c.bodyweight?"":st("w",c.weight,"ק״ג","משקל")}${st("r",c.reps===""||c.reps==null?(String(c.repsLabel||"").split("-").pop()):c.reps,"חזרות","חזרה")}</div></div>`}
+const _vs9=V.session;V.session=function(){const h=_vs9(),k=h.indexOf('<div class="ws-foot">');if(k<0)return h;return h.slice(0,k)+stepBar9()+h.slice(k)};
+function sync9(){const c=cur9();if(!c)return;["w","r"].forEach(k=>{const v=k==="w"?c.weight:c.reps,b=document.getElementById("st9"+k),i=document.querySelector(`.ws-set.cur [data-in="${k}"]`);if(b)b.textContent=v===""||v==null?"–":v;if(i&&document.activeElement!==i)i.value=v})}
+const _inw9=IN.w,_inr9=IN.r;IN.w=v=>{_inw9(v);sync9()};IN.r=v=>{_inr9(v);sync9()};
+/* P1: start question */
+function startHtml9(k){const p=prog(k),sets=buildSets(p,lastWorkoutFor(k)),nm=(user?.displayName||"").trim().split(" ")[0],mins=Math.max(15,Math.round(sets.length*2.6/5)*5);
+ const ex=p.exercises.map((e,i)=>{const f=sets.find(s=>s.exerciseIndex===i);return`<div class="s9-ex"><span class="n9">${i+1}</span><div><b>${esc(e.name)}</b><small>${e.sets||f?.setsCount||""} × ${esc(e.repsLabel||e.reps||"")}${f&&!f.bodyweight&&f.weight?` · ${esc(f.weight)} ק״ג`:""}</small></div></div>`}).join("");
+ const note=p.note||S.coachPlan?.note||"";
+ return`<div class="s9" role="dialog" aria-modal="true" aria-label="התחלת אימון"><div class="s9-in"><button class="ib" data-act="close" aria-label="חזרה">${ic("right")}</button>
+ <div class="s9-logo">${LOGO9}</div><h1>${nm?`היי ${esc(nm)}, `:""}מתחילים את<br>אימון ${esc(p.letter)}׳?</h1><p class="s13 m40">${esc(p.name)} · כ-${mins} דק׳</p>
+ <div class="card s9-list">${ex}</div>${note&&S.coachPlan?`<div class="ws-note mt12">${avatar(coachName(),"r")}<span><b>${esc(coachName())}:</b> ${esc(note)}</span></div>`:""}
+ <div class="s9-go"><button class="btn" data-act="start9" data-arg="${esc(k)}">כן, יאללה 💪</button><button class="ghost" data-act="close">לא עכשיו</button></div></div></div>`}
+/* P3: exercises sheet */
+function exSheet9(){const p=prog(sess.key),c=cur9(),order=[...new Set(sess.sets.map(s=>s.exerciseIndex))],dn=sess.sets.filter(s=>s.done).length;
+ const rows=order.map((ix,i)=>{const ss=sess.sets.filter(s=>s.exerciseIndex===ix),d=ss.filter(s=>s.done).length,all=d===ss.length,now=c&&c.exerciseIndex===ix,nm=ss[0]?.exerciseName||p.exercises[Math.ceil(ix)]?.name||"";
+  return`<div class="x9${all?" ok":now?" now":""}"><span class="n9${all?" g":now?" r":""}">${all?"✓":i+1}</span><div style="flex:1;min-width:0"><b>${esc(nm)}</b><small>${d}/${ss.length} סטים${all?" · הושלם":now?" · עכשיו":""}</small></div>${!all&&!now?`<button class="mini" data-act="jump9" data-arg="${ix}">מכשיר תפוס? עבור</button>`:""}</div>`}).join("");
+ return`<div class="row"><h3>התרגילים באימון</h3><span class="s12 m40">${dn} מתוך ${sess.sets.length} סטים</span></div><div class="mt8">${rows}</div>
+ <div class="stack mt16"><button class="btn" data-act="close">המשך באימון</button><button class="btn2 red9" data-act="sessEnd" data-arg="early">סיום האימון ושמירה</button><button class="ghost" data-act="confirm" data-arg="cancel">ביטול האימון</button></div>`}
+/* P4: resume after the app was closed */
+const SK9=()=>"pt_sess9_"+(user?.email||"");let resumeOn9=false;
+function save9(){if(!resumeOn9)return;try{if(sess&&!sess.savedId&&sess.sets.some(s=>s.done))localStorage.setItem(SK9(),JSON.stringify({sess,at:Date.now()}));else if(!sess||sess.savedId)localStorage.removeItem(SK9())}catch(e){}}
+function resumeHtml9(){const r=modal.r,s=r.sess,p=prog(s.key),nx=s.sets.find(x=>!x.done),dn=s.sets.filter(x=>x.done).length,ago=Math.max(1,Math.round((Date.now()-r.at)/6e4));
+ const order=[...new Set(s.sets.map(x=>x.exerciseIndex))],pos=nx?order.indexOf(nx.exerciseIndex):order.length;
+ return`<div class="r9-ok">✓</div><h3 style="text-align:center">האימון שלך נשמר</h3><p class="s13 m40 mt4" style="text-align:center">עצרת לפני ${ago<60?ago+" דקות":Math.round(ago/60)+" שעות"}. שום סט לא הלך לאיבוד.</p>
+ <div class="r9-box"><div class="row"><b>אימון ${esc(p.letter)}׳ · ${esc(p.name)}</b><span class="s12 m40">${new Date(s.started).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"})}</span></div><div class="ws-prog mt8">${order.map((x,i)=>`<i class="${i<pos?"d":i===pos?"c":""}"></i>`).join("")}</div><p class="s13 m40 mt8">${nx?`הבא: <b style="color:var(--ink)">${esc(nx.exerciseName)} · סט ${nx.setNumber} מתוך ${nx.setsCount}</b> · `:""}${dn} סטים בוצעו</p></div>
+ <div class="stack mt16"><button class="btn" data-act="resume9">להמשיך מאיפה שעצרתי</button><button class="ghost" data-act="resumeEnd9">לסיים ולשמור את מה שעשיתי</button></div>`}
+function resumeCheck9(){if(role==="coach"){resumeOn9=true;return}let r=null;try{r=JSON.parse(localStorage.getItem(SK9())||"null")}catch(e){}
+ resumeOn9=true;if(!r?.sess?.sets||Date.now()-r.at>36e6||sess){try{localStorage.removeItem(SK9())}catch(e){}return}
+ if(view==="sign")return;modal={t:"resume9",r};renderModal()}
+setInterval(save9,2000);document.addEventListener("visibilitychange",()=>{if(document.hidden)save9()});addEventListener("pagehide",save9);
+/* P6: summary */
+const _cel9=celebrate;celebrate=function(t){if(sess){sess.prs9=sess.prs9||[];const c=sess.sets.find(s=>!s.done);sess.prs9.push({n:c?.exerciseName||"",t})}return _cel9(t)};
+function sumHtml9(){const s=sess,w=S.workouts.find(x=>x.id===s?.savedId),p=prog(s.key),done=s.sets.filter(x=>x.done),vol=done.reduce((a,x)=>a+(x.bodyweight?0:(+x.weight||0)*(+x.reps||0)),0),nm=(user?.displayName||"").trim().split(" ")[0];
+ const pr=(s.prs9||[]).slice(-1)[0],sel=modal.n9||0,F=[["😴","קל מדי"],["🙂","קל"],["💪","בדיוק"],["😮‍💨","קשה"],["🥵","קשה מדי"]];
+ return`<div class="s9 sum9" role="dialog" aria-modal="true" aria-label="סיכום אימון"><div class="s9-in"><div class="sum9-t">🏆</div><h1>כל הכבוד${nm?", "+esc(nm):""}!</h1><p class="s13 m40">סיימת את אימון ${esc(p.letter)}׳ · ${esc(p.name)}</p>
+ <div class="sum9-k"><div class="card"><b dir="ltr">${w?.duration_minutes||Math.max(1,Math.round((Date.now()-s.started)/6e4))}</b><small>דקות</small></div><div class="card"><b dir="ltr">${done.length}/${s.sets.length}</b><small>סטים</small></div><div class="card"><b dir="ltr">${Math.round(vol).toLocaleString("en-US")}</b><small>ק״ג הורמו</small></div></div>
+ ${pr?`<div class="sum9-pr"><span>🔥</span><div><b>שיא חדש ב${esc(pr.n)}!</b><small>${esc(pr.t)}</small></div></div>`:""}
+ <div class="card sum9-f"><b>איך הרגיש האימון?</b><div class="sum9-e">${F.map(([e,t],i)=>`<button class="${sel===i+1?"on":""}" data-act="feel9" data-arg="${i+1}" aria-pressed="${sel===i+1}"><span>${e}</span>${t}</button>`).join("")}</div></div>
+ <div class="s9-go"><button class="btn" data-act="sum9Save">${S.coachPlan?`שמירה ושליחה ל${esc(coachName().split(" ")[0])}`:"שמירה"}</button></div></div></div>`}
+const _rm9=renderModal;renderModal=function(){const t=modal?.t;
+ if(t==="st9"){mroot.innerHTML=startHtml9(modal.k);return}
+ if(t==="ex9"){mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="התרגילים באימון">${exSheet9()}</div></div>`;return}
+ if(t==="resume9"){mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="המשך אימון">${resumeHtml9()}</div></div>`;return}
+ if(t==="rpe"&&sess){mroot.innerHTML=sumHtml9();return}
+ return _rm9()};
+const _start9=A.start,_close9=A.close;
+Object.assign(A,{
+ start(k){if(sess){go("session");return}modal={t:"st9",k};renderModal()},
+ start9(k){audio9();try{if("Notification"in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{})}catch(e){}modal=null;renderModal();_start9(k)},
+ sessMenu(){modal={t:"ex9"};renderModal()},
+ jump9(ix){const d=sess.sets.filter(s=>s.done),u=sess.sets.filter(s=>!s.done),a=u.filter(s=>String(s.exerciseIndex)===String(ix)),b=u.filter(s=>String(s.exerciseIndex)!==String(ix));sess.sets=[...d,...a,...b];modal=null;render();save9()},
+ st9(a){const[k,d]=a.split("|"),c=cur9();if(!c)return;try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
+  if(k==="w"){const v=Math.max(0,Math.round(((parseFloat(c.weight)||0)+(d==="+"?2.5:-2.5))*10)/10);c.weight=v}else{const b=parseInt(c.reps)||parseInt(String(c.repsLabel||"").split("-").pop())||0;c.reps=Math.max(0,b+(d==="+"?1:-1))}sync9()},
+ rest15(){if(!modal||modal.t!=="rest")return;modal.end-=15000;modal.left=Math.max(1,modal.left-15);restTick()},
+ resume9(){const r=modal.r;sess=r.sess;modal=null;renderModal();audio9();go("session");holdWake();tickClock()},
+ resumeEnd9(){const r=modal.r;sess=r.sess;modal=null;try{localStorage.removeItem(SK9())}catch(e){}finish()},
+ feel9(n){modal.n9=+n;renderModal()},
+ async sum9Save(){const n=modal?.n9||0,s=sess,p=prog(s.key),done=s.sets.filter(x=>x.done),vol=done.reduce((a,x)=>a+(x.bodyweight?0:(+x.weight||0)*(+x.reps||0)),0),w=S.workouts.find(x=>x.id===s.savedId);
+  const F=["","😴 קל מדי","🙂 קל","💪 בדיוק","😮‍💨 קשה","🥵 קשה מדי"],pr=(s.prs9||[]).slice(-1)[0];
+  if(S.coachPlan&&role!=="coach"){const txt=`סיימתי את אימון ${p.letter}׳ · ${p.name} 💪\n${w?.duration_minutes||""} דק׳ · ${done.length}/${s.sets.length} סטים · ${Math.round(vol).toLocaleString("en-US")} ק״ג${pr?`\nשיא חדש ב${pr.n}: ${pr.t}`:""}${n?`\nאיך הרגיש: ${F[n]}`:""}`;
+   store.chatSendT({id:uid(),date:new Date().toISOString(),text:txt,from:"trainee"}).catch(e=>console.error(e))}
+  try{localStorage.removeItem(SK9())}catch(e){}A.rate(String(n))},
+ close(){if(modal?.t==="resume9"){try{localStorage.removeItem(SK9())}catch(e){}}return _close9()}
+});
+const _yes9=A.yes;A.yes=function(){const k=modal?.k;const r=_yes9.apply(this,arguments);if(k==="cancel"){try{localStorage.removeItem(SK9())}catch(e){}}return r};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
@@ -2112,7 +2201,7 @@ loadExt();
  const fresh=!S.settings.onboarded&&!S.plan&&!S.profile&&!S.coachPlan&&!S.workouts.length&&!S.runs.length&&!store.usernameOf(user?.email);
  await new Promise(r=>setTimeout(r,Math.max(0,1300-(Date.now()-T0))));
  if(TLINK&&store.usernameOf(user?.email)!==TLINK){view="tlink";render();return}if(TLINK)clearTLink();
- view=role==="coach"?"overview":(pendDocs().length?"sign":"home");if(role!=="coach")chatStart(null);render();
+ view=role==="coach"?"overview":(pendDocs().length?"sign":"home");if(role!=="coach")chatStart(null);render();resumeCheck9();
 }).catch(e=>{console.error(e);app.innerHTML=`<div class="wrap"><p class="s14">לא הצלחנו להתחבר ל-Firebase. בדוק את ההגדרות ב-firebase-config.js.</p></div>`});
 
 document.addEventListener("pt-logout",()=>store.logout());
