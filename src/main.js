@@ -2216,30 +2216,33 @@ new MutationObserver(()=>{skel10();if(focus10){focus10=false;const c=app.querySe
 let lastT11=null;
 const _rm11=renderModal;renderModal=function(){const t=modal?.t||null,same=t&&t===lastT11;const r=_rm11.apply(this,arguments);
  const s=mroot.querySelector(".sheet");if(s)s.classList.add(same?"nm11":"op11");lastT11=t;return r};
-/* v12: gentle scroll ends — soft spring when pulling past the top/bottom, a bounce when a fast scroll hits the end, and a faint haze at the edges while there is more to scroll */
+/* v12b: gentle scroll ends — the whole page moves as ONE piece (fixed bars stay put), spring physics, bounce on fast scroll, faint haze while there is more content */
 (function(){
- return; /* paused until the new version is approved */
- const MAX=14,RM=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+ if(!matchMedia("(pointer:coarse)").matches)return;
+ const RM=()=>matchMedia("(prefers-reduced-motion: reduce)").matches,MAX=16;
  const ht=document.createElement("div"),hb=document.createElement("div");ht.className="hz12 t";hb.className="hz12 b";document.body.append(ht,hb);
- const parts=()=>{const w=app.querySelector(".wrap");return w?[...w.children].filter(c=>getComputedStyle(c).position!=="fixed"):[]};
- let cur=[],off=0,y0=null,ok=false,lastY=scrollY,lastT=performance.now(),vel=0,bounceAt=0;
- const set=v=>{off=v;cur.forEach(c=>{c.style.transform=v?`translateY(${v}px)`:""})};
- const back=()=>{cur.forEach(c=>{c.style.transition="transform .45s cubic-bezier(.2,.9,.3,1.2)"});set(0);const cs=cur;setTimeout(()=>cs.forEach(c=>c.style.transition=""),470)};
- const maxY=()=>document.documentElement.scrollHeight-innerHeight;
- const atTop=()=>scrollY<=0,atBot=()=>scrollY>=maxY()-1;
- const pull=d=>Math.sign(d)*MAX*(1-Math.exp(-Math.abs(d)/90));
- const inner=t=>{for(let e=t;e&&e!==document.body;e=e.parentElement){if(e===mroot)return true;const s=getComputedStyle(e);if(/(auto|scroll)/.test(s.overflowY)&&e.scrollHeight>e.clientHeight+2)return true}return false};
- addEventListener("touchstart",e=>{ok=!RM()&&!modal&&!inner(e.target)&&maxY()>4;y0=ok?e.touches[0].clientY:null;if(ok){cur=parts();cur.forEach(c=>c.style.transition="")}},{passive:true});
- addEventListener("touchmove",e=>{if(y0==null)return;const d=e.touches[0].clientY-y0;
-  if((d>0&&atTop())||(d<0&&atBot())){if(e.cancelable)e.preventDefault();set(pull(d))}else if(off)set(0)},{passive:false});
- addEventListener("touchend",()=>{y0=null;if(off)back()},{passive:true});
- addEventListener("scroll",()=>{const t=performance.now(),y=scrollY,dt=t-lastT;if(dt>0)vel=(y-lastY)/dt;
-  if(y0==null&&!RM()&&Math.abs(vel)>.9&&t-bounceAt>600&&((vel<0&&y<=0)||(vel>0&&y>=maxY()-1))){bounceAt=t;const amp=Math.min(MAX,Math.abs(vel)*7)*(vel<0?1:-1);
-   parts().forEach(c=>c.animate([{transform:"translateY(0)"},{transform:`translateY(${amp}px)`,offset:.35},{transform:"translateY(0)"}],{duration:480,easing:"cubic-bezier(.2,.8,.3,1)"}))}
-  lastY=y;lastT=t;haze()},{passive:true});
- function haze(){const nb=document.querySelector("nav"),fb=document.querySelector(".ws-foot");hb.style.bottom=(nb?nb.offsetHeight:0)+"px";
+ // keep fixed bars (workout footer, full-screen chat) outside the moving page
+ function lift(){const w=app.querySelector(":scope > .wrap");if(!w)return;[...w.children].forEach(c=>{if(getComputedStyle(c).position==="fixed")app.appendChild(c)})}
+ const _r12=render;render=function(){const r=_r12.apply(this,arguments);lift();return r};
+ const W=()=>app.querySelector(":scope > .wrap");
+ let x=0,v=0,raf=null,drag=false,y0=0,start=0,ok=false;
+ const setX=n=>{x=n;const w=W();if(w)w.style.transform=Math.abs(n)<.05?"":`translate3d(0,${n.toFixed(2)}px,0)`};
+ function spring(v0){cancelAnimationFrame(raf);v=v0||0;let last=performance.now();const k=170,c=19;
+  const step=t=>{const dt=Math.min(.032,(t-last)/1000);last=t;v+=(-k*x-c*v)*dt;setX(x+v*dt);if(Math.abs(x)<.05&&Math.abs(v)<.5){setX(0);raf=null;return}raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+ const rubber=d=>Math.sign(d)*MAX*(1-1/(Math.abs(d)/120+1));
+ const maxY=()=>document.documentElement.scrollHeight-innerHeight,atTop=()=>scrollY<=0,atBot=()=>scrollY>=maxY()-1;
+ const inner=t=>{for(let e=t;e&&e!==document.body;e=e.parentElement){if(e===mroot)return true;const s=getComputedStyle(e);if(s.position==="fixed")return true;if(/(auto|scroll)/.test(s.overflowY)&&e.scrollHeight>e.clientHeight+2)return true}return false};
+ addEventListener("touchstart",e=>{ok=!RM()&&!modal&&!inner(e.target)&&maxY()>4;drag=true;y0=e.touches[0].clientY;start=0;if(ok)cancelAnimationFrame(raf)},{passive:true});
+ addEventListener("touchmove",e=>{if(!ok)return;const d=e.touches[0].clientY-y0;
+  if((d>0&&atTop())||(d<0&&atBot())){if(e.cancelable)e.preventDefault();if(!start)start=d;setX(rubber(d-start+Math.sign(d)))}else{start=0;if(x)setX(0)}},{passive:false});
+ addEventListener("touchend",()=>{drag=false;if(ok&&x)spring(0)},{passive:true});
+ let ly=scrollY,lt=performance.now(),vel=0,cool=0;
+ addEventListener("scroll",()=>{const t=performance.now(),y=scrollY,dt=t-lt;if(dt>0)vel=(y-ly)/dt;
+  if(!drag&&!RM()&&!modal&&t>cool&&Math.abs(vel)>.6&&((vel<0&&y<=0)||(vel>0&&y>=maxY()-1))){cool=t+500;const s=Math.min(1,Math.abs(vel)/3);spring((vel<0?1:-1)*(140+260*s))}
+  ly=y;lt=t;haze()},{passive:true});
+ function haze(){const nb=document.querySelector("nav"),fb=app.querySelector(".ws-foot");hb.style.bottom=(nb?nb.offsetHeight:0)+"px";
   ht.classList.toggle("on",!modal&&scrollY>4);hb.classList.toggle("on",!modal&&!fb&&scrollY<maxY()-4)}
- new MutationObserver(()=>requestAnimationFrame(haze)).observe(app,{childList:true});addEventListener("resize",haze);setTimeout(haze,500);
+ new MutationObserver(()=>requestAnimationFrame(haze)).observe(app,{childList:true});addEventListener("resize",haze);setTimeout(()=>{lift();haze()},500);
 })();
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
