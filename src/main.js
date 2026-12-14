@@ -2312,6 +2312,15 @@ V.overview=function(){
  const head=c4head(`${greet()}${firstName()?", "+esc(firstName()):""}`,todayStr(),add);
  return head+`<div class="k15-row">${k1}${k2}${k3}</div><div class="c15-g">${attn15(dk)}${chart15()}</div>`};
 Object.assign(A,{ovCat(k){ovCat=k;ovAll=false;render()},ovAll(){ovAll=!ovAll;render()},ovMetric(k){ovMetric=k;render()}});
+/* v16: weekly wins card under the yearly chart */
+function wins16(){const f=weekStart().getTime(),o=[],seen=new Set();
+ trainees.forEach(t=>{const d=trData(t);if(!d)return;(d.messages||[]).filter(m=>m.kind==="win"&&dayKey(m.date)>=f).forEach(m=>{const k=t.email+"|"+m.title;if(seen.has(k))return;seen.add(k);o.push({t,txt:m.title||m.text||"ניצחון",ic:m.icon||"🏆",date:m.date})})});
+ wins().forEach(w=>{const k=w.t.email+"|"+w.txt;if(!seen.has(k)){seen.add(k);o.push({t:w.t,txt:w.txt,ic:/ירד/.test(w.txt)?"⬇":"✓",date:""})}});
+ return o.sort((a,b)=>(b.date||"")>(a.date||"")?1:-1)}
+function winsCard16(){const w=wins16();
+ return`<div class="card c15-w"><div class="row"><h3 style="flex:1">ניצחונות השבוע</h3>${w.length?`<span class="chip15 up">${w.length}</span>`:""}</div>${w.slice(0,4).map(x=>`<div class="w16"><span class="w16-i">${ic("star")}</span><button class="w16-m" data-act="go" data-arg="tr:${esc(x.t.email)}"><b>${esc(x.t.name)}</b><small>${esc(x.txt)}</small></button><button class="mini" data-act="cheer16" data-arg="${esc(x.t.email)}" aria-label="פרגון ל${esc(x.t.name)}">פרגון</button></div>`).join("")||`<p class="s13 m40 mt8">עוד אין ניצחונות השבוע. כשמתאמן ישבור שיא, ישלים שבוע או ירד במשקל, זה יופיע כאן.</p>`}</div>`}
+const _ov16=V.overview;V.overview=function(){const h=_ov16();const k=h.lastIndexOf('</svg></div></div>');if(k<0)return h;const at=k+'</svg></div>'.length;return h.slice(0,at).replace(/<div class="card c15-c">/,'<div class="c15-col"><div class="card c15-c">')+winsCard16()+'</div>'+h.slice(at)};
+A.cheer16=function(em){const t=trainees.find(x=>x.email===em);go("chat:"+em);setTimeout(()=>{const i=document.getElementById("c6txt");if(i&&!i.value){i.value=`כל הכבוד ${fname(t?.name||"")}! 💪`;i.focus();try{upd8()}catch(e){}}},350)};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
