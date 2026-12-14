@@ -2252,6 +2252,8 @@ const _vm13=V.menu;V.menu=function(){const h=_vm13();const id=nutDay||dayISO(),r
  const items=(r?.log||[]).flatMap(l=>l.items||[]),hasP=items.some(i=>i.p!=null&&i.p!==""),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0));
  const card=`<div class="card r13-card" role="group" aria-label="קלוריות וחלבון">${ring13(tg?eat/tg:0,"#E11D2E",eat,tg," קל׳","קלוריות")}${ring13(ptg&&hasP?prot/ptg:0,"#0B0B0C",hasP?prot:null,ptg," ג׳","חלבון","אין עדיין נתוני חלבון")}</div>`;
  return h.replace(/<div class="card strip">[\s\S]*?<\/span><\/div>/,card)};
+/* v14: demo-mode banner for the coach */
+if(store.DEMO){const b=document.createElement("div");b.className="demo14";b.innerHTML=`<b>מצב הדגמה</b><span>25 מתאמני דמה · רק במכשיר הזה, לא נשמר</span><a href="./?demo=0">יציאה</a>`;document.body.appendChild(b)}
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */

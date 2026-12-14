@@ -178,6 +178,7 @@ export async function setRole(role) {
 }
 
 export async function listTrainees() {
+  if (DEMO) return demo.list();
   if (!cloud) return [];
   const { f, db } = F;
   const snap = await f.getDocs(f.collection(db, "users", uid, "trainees"));
@@ -230,6 +231,7 @@ export async function issueTrainee({ username, password, name, phone }) {
 }
 
 export async function traineeInfo(email) {
+  if (DEMO) return demo.info(email);
   if (!cloud) return null;
   const { f, db } = F;
   const s = await f.getDoc(f.doc(db, "invites", emailKey(email)));
@@ -237,6 +239,7 @@ export async function traineeInfo(email) {
 }
 
 export async function removeTrainee(email) {
+  if (DEMO) { const b = demoBuild(); b.list.splice(b.list.findIndex((x) => x.email === email), 1); return; }
   if (!cloud) return;
   const { f, db } = F;
   const k = emailKey(email);
@@ -250,6 +253,7 @@ export async function removeTrainee(email) {
 }
 
 export async function loadTraineeData(traineeUid) {
+  if (isDemoUid(traineeUid)) return demo.data(traineeUid);
   const { f, db } = F;
   const get = async (c, n) => (await f.getDocs(
     f.query(f.collection(db, "users", traineeUid, c), f.orderBy("date", "desc"), f.limit(n)))).docs.map((x) => x.data());
@@ -262,6 +266,7 @@ export async function loadTraineeData(traineeUid) {
 
 // Coach CRM: the coach's own record of a trainee (notes, goal, payment) lives under the coach.
 export async function updateTrainee(email, patch) {
+  if (DEMO) { const t = demoBuild().list.find((x) => x.email === email); if (t) Object.assign(t, patch); return; }
   if (!cloud) return;
   const { f, db } = F;
   await f.setDoc(f.doc(db, "users", uid, "trainees", emailKey(email)), clean(patch), { merge: true });
@@ -269,6 +274,7 @@ export async function updateTrainee(email, patch) {
 
 // What the coach sends to the trainee: users/{trainee}/coach/plan and users/{trainee}/coach/menu.
 export async function sendToTrainee(traineeUid, name, data) {
+  if (isDemoUid(traineeUid)) { demoBuild().data[traineeUid][name] = data; return; }
   const { f, db } = F;
   await f.setDoc(f.doc(db, "users", traineeUid, "coach", name), clean({ ...data, updated: new Date().toISOString(), coachUid: uid }));
 }
@@ -353,6 +359,7 @@ export async function docData(meta, owner = "lib") {
 }
 // Coach: send a library document to a trainee (a copy under users/{trainee}/coach, plus the list in coach/docs).
 export async function docSend(traineeUid, meta, list) {
+  if (isDemoUid(traineeUid)) return;
   const rec = { id: meta.id, name: meta.name, type: meta.type, size: meta.size, chunks: meta.chunks, sentAt: new Date().toISOString() };
   const next = [...(list || []).filter((x) => x.id !== meta.id), rec];
   if (!cloud) { const o = LD(); o.sent = o.sent || {}; o.sent[meta.id] = { data: o.lib?.[meta.id]?.data }; o.sentList = next; LDsave(o); return next; }
@@ -363,6 +370,7 @@ export async function docSend(traineeUid, meta, list) {
 }
 // Coach: what was sent to a trainee and what they signed.
 export async function docsOfTrainee(traineeUid) {
+  if (isDemoUid(traineeUid)) return { list: [], signs: [] };
   if (!cloud) { const o = LD(); return { list: o.sentList || [], signs: Object.values(o.signs || {}) }; }
   const { f, db } = F;
   const [d, s] = await Promise.all([f.getDoc(f.doc(db, "users", traineeUid, "coach", "docs")).catch(() => null), f.getDocs(f.collection(db, "users", traineeUid, "signs")).catch(() => null)]);
@@ -390,6 +398,7 @@ const LCsave = (o) => { try { localStorage.setItem("pt_chat_local", JSON.stringi
 const localChat = () => { const o = LC(); return { tm: o.tm || [], cm: o.cm || [], cst: o.cst || {}, tst: o.tst || {} }; };
 export const myUid = () => uid;
 export function chatListen(traineeUid, cb) {
+  if (isDemoUid(traineeUid)) return demo.listen(traineeUid, cb);
   if (!cloud) { let last = ""; const tick = () => { const s = JSON.stringify(localChat()); if (s !== last) { last = s; cb(JSON.parse(s)); } }; tick(); const h = setInterval(tick, 700); return () => clearInterval(h); }
   const { f, db } = F, t = traineeUid || uid, st = { tm: [], cm: [], cst: {}, tst: {} }, push = () => cb({ ...st });
   const un = [
@@ -406,18 +415,21 @@ export async function chatSendT(rec) {
   await f.setDoc(f.doc(db, "users", uid, "messages", rec.id), clean(rec));
 }
 export async function chatSetC(traineeUid, msgs) {
+  if (isDemoUid(traineeUid)) return demo.setC(traineeUid, msgs);
   if (!cloud) { const o = LC(); o.cm = msgs; LCsave(o); return; }
   const { f, db } = F;
   await f.setDoc(f.doc(db, "users", traineeUid, "coach", "chat"), clean({ msgs, updated: new Date().toISOString(), coachUid: uid }));
 }
 // side "c": coach state (coach writes); side "t": trainee state (trainee writes).
 export async function chatState(traineeUid, side, patch) {
+  if (isDemoUid(traineeUid)) return demo.state(traineeUid, side, patch);
   if (!cloud) { const o = LC(); const k = side === "c" ? "cst" : "tst"; o[k] = { ...(o[k] || {}), ...patch }; LCsave(o); return; }
   const { f, db } = F, t = traineeUid || uid;
   const ref = side === "c" ? f.doc(db, "users", t, "coach", "cstate") : f.doc(db, "users", t, "tstate", "s");
   await f.setDoc(ref, clean(patch), { merge: true });
 }
 export async function mediaPut(traineeUid, side, dataUrl) {
+  if (isDemoUid(traineeUid)) { const id = "dm" + Date.now(); (DM.media = DM.media || {})[id] = dataUrl; return { id, chunks: 1 }; }
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), parts = split(dataUrl);
   if (!cloud) { const o = LC(); o.media = o.media || {}; o.media[id] = dataUrl; LCsave(o); return { id, chunks: parts.length }; }
   const { f, db } = F, t = traineeUid || uid;
@@ -428,8 +440,53 @@ export async function mediaPut(traineeUid, side, dataUrl) {
   return { id, chunks: parts.length };
 }
 export async function mediaGet(traineeUid, side, m) {
+  if (isDemoUid(traineeUid)) return DM.media?.[m.id] || "";
   if (!cloud) return LC().media?.[m.id] || "";
   const { f, db } = F, t = traineeUid || uid;
   const ps = await Promise.all([...Array(m.chunks)].map((_, i) => f.getDoc(side === "c" ? f.doc(db, "users", t, "coach", `m_${m.id}_${i}`) : f.doc(db, "users", t, "media", `${m.id}_${i}`))));
   return ps.map((p) => p.data()?.data || "").join("");
 }
+
+/* ---------- demo mode (?demo=1 / ?demo=0): 25 sample trainees for the coach, kept only in this browser ---------- */
+export const DEMO = (() => { try { const q = new URLSearchParams(location.search).get("demo"); if (q === "1") localStorage.setItem("pt_demo", "1"); if (q === "0") localStorage.removeItem("pt_demo"); return localStorage.getItem("pt_demo") === "1"; } catch { return false; } })();
+const DM = { built: null, chat: {}, cst: {}, subs: {} };
+function demoBuild() {
+  if (DM.built) return DM.built;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = (a) => a[Math.floor(rnd() * a.length)];
+  const D = (n) => new Date(Date.now() - n * 864e5).toISOString(), ISO = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const NM = ["מיכל צדרבוים","נועה בר","אורי לוי","דנה כהן","יואב פרץ","שירה כץ","עומר דהן","רוני מזרחי","גל אדרי","מאיה אוחיון","איתי שפירא","הילה ביטון","תומר אזולאי","ליאור גבאי","עדי מלכה","נטע פרידמן","אלון רוזן","שני חדד","יובל עמר","קרן אברהם","רועי סויסה","טל שגיא","ענבל דוד","אביב נחום","ליה גולן"];
+  const MSG = ["סיימתי את אימון ב׳ 💪","אפשר להחליף את הלאנג׳ים?","כאב לי הברך היום","תודה!","מה לאכול לפני אימון?","ירדתי עוד חצי קילו 🎉","לא אספיק להתאמן מחר"];
+  const plan = (n) => ({ cycle: ["a", "b"], label: "עליון / תחתון", validUntil: ISO(Math.round(rnd() * 40) - 5), updated: D(10), workouts: {
+    a: { key: "a", letter: "א", name: "פלג גוף עליון", days: [0, 3], exercises: [{ name: "לחיצת חזה בשכיבה עם מוט", muscles: "חזה", sets: 4, reps: 8, repsLabel: "6-8", weight: 30 + n % 20, rest: 120 }, { name: "חתירה עם תמיכה בחזה", muscles: "גב", sets: 3, reps: 10, repsLabel: "8-10", weight: 25, rest: 90 }] },
+    b: { key: "b", letter: "ב", name: "פלג גוף תחתון", days: [1, 4], exercises: [{ name: "סקוואט עם מוט", muscles: "רגליים", sets: 4, reps: 8, repsLabel: "6-8", weight: 40 + n % 25, rest: 120 }, { name: "לאנג׳ים עם משקולות", muscles: "רגליים", sets: 3, reps: 10, repsLabel: "10", weight: 12, rest: 90 }] } } });
+  const list = [], data = {};
+  NM.forEach((name, i) => {
+    const u = "demo_" + i, email = `demo${i}@${TRAINEE_DOMAIN}`, amount = pick([450, 500, 550, 600, 650]), late = rnd() < 0.25, active = rnd() > 0.1;
+    list.push({ email, username: "demo" + i, name, phone: "050-000" + String(1000 + i).slice(1), traineeUid: u, created: D(20 + Math.round(rnd() * 200)),
+      goalKey: pick(["loss", "loss", "mass", "fit"]), goal: pick(["ירידה במשקל", "חיטוב", "עלייה במסה"]), demo: true,
+      payment: { amount, paidUntil: ISO(late ? -Math.round(rnd() * 12) - 1 : Math.round(rnd() * 25) + 1) }, payments: late ? [] : [{ date: D(Math.round(rnd() * 20)), amount }] });
+    const gap = active ? Math.round(rnd() * 3) : 6 + Math.round(rnd() * 5), nW = active ? 6 + Math.round(rnd() * 8) : 2;
+    const workouts = [...Array(nW)].map((_, k) => ({ id: u + "w" + k, program_key: k % 2 ? "a" : "b", program_name: k % 2 ? "אימון א · פלג גוף עליון" : "אימון ב · פלג גוף תחתון", date: D(gap + k * 2 + rnd()), duration_minutes: 38 + Math.round(rnd() * 25), rpe: 3 + Math.round(rnd() * 2) }));
+    const start = 58 + Math.round(rnd() * 30), drop = rnd() * 3 - 0.4;
+    const weights = [0, 7, 14, 21, 30, 45].map((d, k) => ({ id: u + "k" + k, kg: Math.round((start - drop * (1 - d / 45)) * 10) / 10, date: D(d + 0.3) }));
+    const logDays = Math.round(rnd() * 7);
+    const meals = [...Array(7)].map((_, n) => { const id = new Date(Date.now() - n * 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+      return { id, date: D(n), checked: [], log: n < logDays ? [{ id: id + "b", type: "b", time: D(n + 0.6), items: [{ name: "יוגורט טבעי", g: 200, kcal: 122 }, { name: "גרנולה", g: 40, kcal: 188 }] }, { id: id + "l", type: "l", time: D(n + 0.3), items: [{ name: "חזה עוף צלוי", g: 160, kcal: 264 }, { name: "אורז מלא מבושל", g: 150, kcal: 167 }] }] : [] }; });
+    const hasMsg = rnd() < 0.45, messages = hasMsg ? [{ id: u + "m1", date: D(rnd() * 0.9), text: pick(MSG), from: "trainee" }] : [];
+    const chat = { msgs: [{ id: u + "c1", date: D(2 + rnd() * 3), text: pick(["שבוע מעולה, תמשיך ככה", "איך הרגיש האימון?", "עדכנתי לך את התוכנית"]) }] };
+    data[u] = { workouts, weights, meals, plan: rnd() < 0.9 ? plan(i) : null, menu: { kcal: pick([1500, 1650, 1800, 2100, 2400]), protein: pick([100, 120, 140, 160]) }, messages, runs: [], measures: [], chat };
+    DM.chat[u] = { tm: messages, cm: chat.msgs, cst: { readAt: hasMsg && rnd() < 0.4 ? new Date().toISOString() : D(3) }, tst: {} };
+  });
+  return (DM.built = { list, data });
+}
+const isDemoUid = (t) => DEMO && String(t || "").startsWith("demo_");
+export const demo = {
+  on: () => DEMO,
+  list: async () => demoBuild().list,
+  info: async (email) => { const t = demoBuild().list.find((x) => x.email === email); return t ? { traineeUid: t.traineeUid } : null; },
+  data: async (u) => JSON.parse(JSON.stringify(demoBuild().data[u] || {})),
+  is: isDemoUid,
+  listen(u, cb) { demoBuild(); const push = () => cb(JSON.parse(JSON.stringify(DM.chat[u] || { tm: [], cm: [], cst: {}, tst: {} }))); (DM.subs[u] = DM.subs[u] || new Set()).add(push); push(); return () => DM.subs[u].delete(push); },
+  setC(u, msgs) { demoBuild(); DM.chat[u].cm = msgs; DM.subs[u]?.forEach((f) => f()); },
+  state(u, side, patch) { demoBuild(); const k = side === "c" ? "cst" : "tst"; DM.chat[u][k] = { ...DM.chat[u][k], ...patch }; DM.subs[u]?.forEach((f) => f()); },
+};
