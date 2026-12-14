@@ -2193,6 +2193,26 @@ Object.assign(A,{
 });
 const isIOS9=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)&&!(matchMedia("(display-mode: standalone)").matches||navigator.standalone);
 const _sh9=startHtml9;startHtml9=function(k){const h=_sh9(k);if(!PUSH9||!isIOS9())return h;return h.replace('<div class="s9-go">','<p class="s9-tip">🔔 כדי לקבל התראה כשהמסך נעול: בספארי לוחצים על כפתור השיתוף ← "הוספה למסך הבית", ופותחים את האפליקציה משם.</p><div class="s9-go">')};
+/* ================= v10: animations (1A set done, 9B button, PR, skeleton loading, start screen) ================= */
+const RM10=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+let busy10=false,focus10=false;
+const _ds10=A.doneSet;
+A.doneSet=function(){if(busy10)return;const row=document.querySelector(".ws-set.cur"),b=document.querySelector(".ws-foot .btn[data-act=doneSet]");
+ if(RM10()||!row||!b){focus10=true;return _ds10.apply(this,arguments)}
+ busy10=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+ row.classList.add("sw10");const ck=row.querySelector(".chk");if(ck){ck.classList.add("on10");ck.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'}
+ b.style.width=b.offsetWidth+"px";void b.offsetWidth;b.classList.add("m10");b.style.width="56px";b.innerHTML='<span class="spin10"></span>';b.setAttribute("aria-label","שומר");
+ setTimeout(()=>{b.classList.add("g10");b.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}},380);
+ setTimeout(()=>{busy10=false;focus10=true;_ds10.call(A)},720)};
+/* PR celebration: red/black confetti, bouncy card, wiggling trophy */
+const _cel10=celebrate;celebrate=function(t){const r=_cel10.apply(this,arguments);const e=document.getElementById("pr");if(e){const cols=["#E11D2E","#0B0B0C","#F4A3AB","#E11D2E"];e.querySelectorAll("s").forEach((s,i)=>{s.style.background=cols[i%4]})}return r};
+/* skeleton instead of "טוען…", content fades up when it arrives */
+const SK10='<div class="sk10" role="status" aria-label="טוען"><i style="width:55%"></i><i></i><i style="width:82%"></i><i style="width:40%"></i></div>';
+let had10=false;
+function skel10(){const ps=[...app.querySelectorAll("p")].filter(p=>p.textContent.trim()==="טוען…"&&!p.children.length);
+ if(ps.length){ps.forEach(p=>{p.outerHTML=SK10});had10=true;return}
+ if(had10&&!app.querySelector(".sk10")){had10=false;const w=app.querySelector(".wrap");if(w&&!RM10()){w.classList.remove("in10");void w.offsetWidth;w.classList.add("in10")}}}
+new MutationObserver(()=>{skel10();if(focus10){focus10=false;const c=app.querySelector(".ws-set.cur");if(c&&!RM10())c.classList.add("fo10")}}).observe(app,{childList:true,subtree:true});
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
