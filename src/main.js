@@ -1513,7 +1513,7 @@ function wzSummary(i){const d=wz.d,tp=(S.tplPlans||[]).find(x=>x.id===d.plan),tm
   [goalLbl(d.goal),d.kg&&d.goalKg?`${d.kg} ← ${d.goalKg} קילו`:"",d.until?"עד "+dmy(d.until):"",d.height?d.height+" ס״מ":""].filter(Boolean).join(" · "),
   [d.plan?(tp?tp.name:d.plan.startsWith("gen")?`תבנית מוכנה · ${d.plan.slice(3)} ימים`:""):"תוכנית אחר כך",d.days.length?d.days.map(x=>DOW[x]+"׳").join(" "):"",d.menu?(tm?tm.name:""):"בלי תפריט"].filter(Boolean).join(" · "),
   [d.amount?`₪${d.amount}`:"",d.day?d.day+" בחודש":"",{bit:"ביט",bank:"העברה",cash:"מזומן"}[d.method],d.remind?"תזכורת 3 ימים לפני":""].filter(Boolean).join(" · ")][i]}
-function wzMsg(){const d=wz.d,url=location.origin+location.pathname;return d.msg||`היי ${d.first||""}! 👋 ברוך/ה הבא/ה ל-ProTrack\nהכניסה לאפליקציה:\n${url}\nשם משתמש: ${d.user}\nסיסמה: ${d.pw}\n${d.plan||d.menu?"התוכנית כבר מחכה לך 💪":"נדבר בקרוב 💪"}`}
+function wzMsg(){const d=wz.d,url=location.origin+location.pathname+"?t="+encodeURIComponent(d.user||"");return d.msg||`היי ${d.first||""}! 👋 ברוך/ה הבא/ה ל-ProTrack\nהכניסה לאפליקציה:\n${url}\nשם משתמש: ${d.user}\nסיסמה: ${d.pw}\n${d.plan||d.menu?"התוכנית כבר מחכה לך 💪":"נדבר בקרוב 💪"}`}
 const wf=(id,l,v,o="")=>`<label class="c4-f"><span>${l}</span><input id="wz_${id}" class="field sm" value="${esc(v)}" ${o}></label>`;
 const wch=(id,opts,v)=>`<div class="chips">${opts.map(([k,l])=>`<button class="chip${v===k?" on":""}" data-act="wzSet" data-arg="${id}:${k}">${l}</button>`).join("")}</div><input type="hidden" id="wz_${id}" value="${esc(v)}">`;
 function wzStep(i){const d=wz.d;
@@ -1815,9 +1815,20 @@ const _wzCreate5=A.wzCreate;A.wzCreate=async function(how){wzSync();const ids=[.
 
 
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
+
+/* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
+const TLINK=(new URLSearchParams(location.search).get("t")||"").trim().toLowerCase().replace(/[^a-z0-9._-]/g,"");
+const clearTLink=()=>{try{history.replaceState(null,"",location.pathname+location.hash)}catch{}};
+if(TLINK)authWho="trainee";
+const _login6=V.login;V.login=function(){const h=_login6();return TLINK&&authWho==="trainee"&&authMode!=="up"?h.replace('id="lEmail"',`id="lEmail" value="${esc(TLINK)}"`):h};
+NONAV.add("tlink");
+V.tlink=function(){const me=user?.displayName||user?.email||"";return`<div class="auth"><div class="auth-logo" dir="ltr"><i></i>ProTrack</div><h1 class="auth-h">הקישור הזה מיועד ל-${esc(TLINK)}</h1>
+ <p class="auth-sub">במכשיר הזה מחובר עכשיו ${esc(me)}. כדי להיכנס כמתאמן, צריך קודם להתנתק.</p>
+ <button class="btn mt16" data-act="tlinkOut">התנתקות וכניסה כמתאמן</button><button class="btn2 mt8" data-act="tlinkStay">להמשיך כ${esc(me)}</button></div>`};
+Object.assign(A,{tlinkOut(){store.logout()},tlinkStay(){clearTLink();view=role==="coach"?"overview":(pendDocs().length?"sign":"home");render()}});
 const SPLASH=document.querySelector(".spl")?.outerHTML||"";const T0=Date.now();if(SPLASH)app.innerHTML=SPLASH;
 store.init(async u=>{
- if(!u){user=null;S=empty();sess=null;modal=null;view="login";render();return}
+ if(!u){user=null;S=empty();sess=null;modal=null;if(TLINK)authWho="trainee";view="login";render();setTimeout(()=>{if(TLINK)document.getElementById("lPw")?.focus()},50);return}
  user=u;if(SPLASH&&!app.querySelector(".spl"))app.innerHTML=SPLASH;
  const within=(pr,ms)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(Object.assign(new Error("timeout"),{code:"timeout"})),ms))]);
  try{S=await within(store.load(),15000)}catch(e){console.error(e);
@@ -1832,6 +1843,7 @@ loadExt();
  if(role!=="coach"){const fc=await within(store.loadFromCoach(),8000).catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;S.myDocs=await within(store.myDocs(),8000).catch(()=>null);if(fc.plan&&S.settings.coachPlanAt!==fc.plan.updated){S.settings.coachPlanAt=fc.plan.updated;S.settings.cycle_index=0}}
  const fresh=!S.settings.onboarded&&!S.plan&&!S.profile&&!S.coachPlan&&!S.workouts.length&&!S.runs.length&&!store.usernameOf(user?.email);
  await new Promise(r=>setTimeout(r,Math.max(0,1300-(Date.now()-T0))));
+ if(TLINK&&store.usernameOf(user?.email)!==TLINK){view="tlink";render();return}if(TLINK)clearTLink();
  view=role==="coach"?"overview":(pendDocs().length?"sign":"home");render();
 }).catch(e=>{console.error(e);app.innerHTML=`<div class="wrap"><p class="s14">לא הצלחנו להתחבר ל-Firebase. בדוק את ההגדרות ב-firebase-config.js.</p></div>`});
 
