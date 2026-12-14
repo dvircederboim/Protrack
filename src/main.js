@@ -1712,6 +1712,108 @@ A.pick=function(name){if(modal?.ctx==="pe")return A.peAdd(name);
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target?.id==="chatIn"){e.preventDefault();A.chatSend()}});
 
 
+
+/* ================= v5: documents the trainee signs (each coach uploads their own) ================= */
+const DOCMAX=3*1024*1024,ACK="קראתי את המסמך, והפרטים שמסרתי נכונים";
+let docLib=null;const docCache={},tdocs={};
+const kb=n=>n>1048576?(Math.round(n/104857.6)/10)+"MB":Math.max(1,Math.round(n/1024))+"KB";
+const isPdf=m=>(m.type||"").includes("pdf");
+async function loadDocLib(){try{docLib=await store.docList()}catch(e){console.error(e);docLib=[]}render()}
+function pickFile(){return new Promise(res=>{const i=document.createElement("input");i.type="file";i.accept="application/pdf,image/png,image/jpeg";i.onchange=()=>res(i.files[0]||null);i.click()})}
+async function uploadDoc(){const p=pickFile(),f=await p;if(!f)return null;
+ if(!/pdf|png|jpe?g/.test(f.type)){toast("אפשר להעלות PDF או תמונה (PNG, JPG)");return null}
+ if(f.size>DOCMAX){toast(`הקובץ ${kb(f.size)}. אפשר עד 3MB.`);return null}
+ toast("מעלה את הקובץ…");try{const m=await store.docUpload(f);docLib=[m,...(docLib||[])];toast("הקובץ נשמר");return m}catch(e){console.error(e);toast(errTxt(e));return null}}
+const b64bytes=d=>Uint8Array.from(atob(d.split(",")[1]),c=>c.charCodeAt(0));
+async function docDataOf(meta,owner){const k=owner+":"+meta.id;if(!docCache[k])docCache[k]=await store.docData(meta,owner);return docCache[k]}
+async function renderDocPages(meta,owner,el){if(!el)return;el.innerHTML=`<p class="s13 m40 p16">טוען את המסמך…</p>`;
+ try{const d=await docDataOf(meta,owner);if(!d)throw new Error("empty");
+  if(!isPdf(meta)){el.innerHTML=`<img src="${d}" alt="${esc(meta.name)}">`;return}
+  const pdfjs=await import("pdfjs-dist"),w=(await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;pdfjs.GlobalWorkerOptions.workerSrc=w;
+  const pdf=await pdfjs.getDocument({data:b64bytes(d),standardFontDataUrl:new URL("pdfjs/standard_fonts/",location.href).href,useSystemFonts:false}).promise;el.innerHTML="";
+  for(let p=1;p<=Math.min(pdf.numPages,20);p++){const pg=await pdf.getPage(p),vp=pg.getViewport({scale:1.8}),c=document.createElement("canvas");c.dir="ltr";c.style.direction="ltr";c.width=vp.width;c.height=vp.height;c.setAttribute("aria-label",`עמוד ${p}`);el.appendChild(c);await pg.render({canvasContext:c.getContext("2d"),viewport:vp,canvas:c}).promise}}
+ catch(e){console.error(e);el.innerHTML=`<p class="s13 red p16">לא הצלחנו להציג את המסמך.</p>`}}
+async function signedPdf(meta,owner,sign){const{PDFDocument}=await import("pdf-lib"),d=await docDataOf(meta,owner),bytes=b64bytes(d);let pdf;
+ if(isPdf(meta))pdf=await PDFDocument.load(bytes,{ignoreEncryption:true});
+ else{pdf=await PDFDocument.create();const img=(meta.type||"").includes("png")?await pdf.embedPng(bytes):await pdf.embedJpg(bytes),pg=pdf.addPage([595,842]),sc=Math.min(555/img.width,802/img.height);pg.drawImage(img,{x:(595-img.width*sc)/2,y:(842-img.height*sc)/2,width:img.width*sc,height:img.height*sc})}
+ const c=document.createElement("canvas");c.width=1190;c.height=1684;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,1190,1684);x.direction="rtl";x.textAlign="right";x.fillStyle="#0B0B0C";
+ x.font="bold 52px Heebo, Arial, sans-serif";x.fillText("אישור וחתימה",1110,170);x.font="34px Heebo, Arial, sans-serif";
+ [`מסמך: ${meta.name}`,`שם: ${sign.signer}`,`תאריך ושעה: ${new Date(sign.signedAt).toLocaleString("he-IL")}`,`הצהרה: ${sign.ack}`].forEach((l,i)=>x.fillText(l,1110,270+i*62));
+ const im=new Image();im.src=sign.sig;await im.decode();x.strokeStyle="#D4D4D8";x.lineWidth=2;x.strokeRect(80,560,1030,380);const sc=Math.min(990/im.width,340/im.height);x.drawImage(im,595-im.width*sc/2,750-im.height*sc/2,im.width*sc,im.height*sc);
+ x.font="28px Heebo, Arial, sans-serif";x.fillStyle="#71717A";x.fillText("חתימה",1100,985);x.fillText("נחתם באפליקציית ProTrack",1100,1600);
+ const png=await pdf.embedPng(await (await fetch(c.toDataURL("image/png"))).arrayBuffer()),pg=pdf.addPage([595,842]);pg.drawImage(png,{x:0,y:0,width:595,height:842});
+ const out=await pdf.save(),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"application/pdf"}));a.download=`${meta.name} - חתום - ${sign.signer}.pdf`;document.body.appendChild(a);a.click();a.remove()}
+
+/* coach: document cards */
+const docCard=(m,on,act,arg)=>`<button class="c5-doc${on?" on":""}" data-act="${act}" data-arg="${esc(arg||m.id)}" aria-pressed="${!!on}"><span class="c5-ft${on?" r":""}">${isPdf(m)?"PDF":"IMG"}</span><span><b>${esc(m.name)}</b><small>${kb(m.size)}</small></span>${on?`<i>${ic("check")}</i>`:""}</button>`;
+function wzDocs(){if(docLib===null){loadDocLib();return`<p class="s12 m40">טוען מסמכים…</p>`}const sel=wz.d.docs||[];
+ return`<div class="c4-ph mt16" style="margin-bottom:6px"><b class="s14">מסמך לחתימה</b><span class="s12 red" style="margin-inline-start:auto">יחתמו עליו בכניסה הראשונה</span></div>
+ <div class="c5-docs">${docLib.map(m=>docCard(m,sel.includes(m.id),"wzDoc")).join("")}<button class="c5-doc up" data-act="wzUp">${ic("plus")} העלאת קובץ</button></div><p class="s12 m40 mt4">${docLib.length?"אפשר לבחור יותר ממסמך אחד. ":""}PDF או תמונה, עד 3MB.</p>`}
+const _wzStep5=wzStep;wzStep=function(i){const h=_wzStep5(i);return i===0?h+wzDocs():h};
+const _wzSum5=wzSummary;wzSummary=function(i){const s=_wzSum5(i),n=(wz.d.docs||[]).length;return i===0&&n?`${s} · ${n} מסמכים לחתימה`:s};
+function docsBox(t){const st=tdocs[t.email];if(!t.traineeUid)return"";if(!st){store.docsOfTrainee(t.traineeUid).then(r=>{tdocs[t.email]=r;render()}).catch(e=>{console.error(e);tdocs[t.email]={list:[],signs:[],err:1};render()});return`<div class="card p16 mt12"><b class="s14">מסמכים</b><p class="s12 m40 mt4">טוען…</p></div>`}
+ return`<div class="card p16 mt12"><div class="row"><b class="s14">מסמכים</b><button class="c4-lnk" data-act="docAdd">+ מסמך</button></div>${st.list.map(d=>{const s=st.signs.find(x=>x.id===d.id);
+  return`<div class="c5-row"><span class="c5-ft${s?" r":""}">${isPdf(d)?"PDF":"IMG"}</span><span><b>${esc(d.name)}</b><small>${s?`נחתם ${new Date(s.signedAt).toLocaleString("he-IL",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}`:`נשלח ${dmy(d.sentAt)}`}</small></span><span class="crm-tag ${s?"ok":"mid"}">${s?"נחתם":"ממתין"}</span></div>
+  <div class="c5-ra"><button class="mini" data-act="docView" data-arg="${esc(d.id)}">צפייה</button>${s?`<button class="mini dark" data-act="docSigned" data-arg="${esc(d.id)}">הורדת החתום</button>`:""}</div>`}).join("")||`<p class="s12 m40 mt8">עוד לא נשלחו מסמכים לחתימה.</p>`}</div>`}
+const _drawer5=drawerHtml;drawerHtml=function(t){const h=_drawer5(t),k=h.indexOf('<label class="auth-l mt12">יעד');return k<0?h+docsBox(t):h.slice(0,k)+docsBox(t)+h.slice(k)};
+function libCard(){if(docLib===null){loadDocLib();return""}
+ return`<div class="card p16 mt16"><div class="row"><h3>המסמכים שלי</h3><button class="c4-lnk" data-act="libUp">+ העלאת קובץ</button></div><p class="s12 m40 mt4">הצהרת בריאות, תקנון וכל מסמך שהמתאמנים חותמים עליו. PDF או תמונה, עד 3MB.</p>
+ ${docLib.map(m=>`<div class="c5-row"><span class="c5-ft">${isPdf(m)?"PDF":"IMG"}</span><span><b>${esc(m.name)}</b><small>${kb(m.size)} · ${dmy(m.date)}</small></span><button class="mini" data-act="libView" data-arg="${esc(m.id)}">צפייה</button><button class="crm-x" data-act="libDel" data-arg="${esc(m.id)}" aria-label="מחק את ${esc(m.name)}">×</button></div>`).join("")||`<p class="s13 m40 mt12">עוד לא העלית מסמכים.</p>`}</div>`}
+const _me5=V.me;V.me=function(){const h=_me5();return role==="coach"?h+libCard():h};
+function docViewModal(){const m=modal.meta;return`<div class="c4-mh"><h3>${esc(m.name)}</h3><button class="ib" data-act="close" aria-label="סגור">${ic("xx")}</button></div><div id="docPages" class="c5-pages mt12"></div>`}
+function docAddModal(){return`<h3>מסמך לחתימה</h3><p class="s12 m40 mt4">המתאמן יתבקש לחתום עליו בכניסה הבאה לאפליקציה.</p><div class="c5-docs one mt12">${(docLib||[]).map(m=>docCard(m,false,"docSend")).join("")}<button class="c5-doc up" data-act="docUpSend">${ic("plus")} העלאת קובץ חדש</button></div><button class="ghost mt8" data-act="close">ביטול</button>`}
+const _rm5=renderModal;renderModal=function(){if(modal?.t==="docView"||modal?.t==="docAdd"){mroot.innerHTML=`<div class="sheet${modal.t==="docView"?" c4-wide":""}"><div role="dialog" aria-modal="true">${modal.t==="docView"?docViewModal():docAddModal()}</div></div>`;if(modal.t==="docView")renderDocPages(modal.meta,modal.owner,document.getElementById("docPages"));return}_rm5()};
+
+/* trainee: sign before entering the app */
+let sg={i:0,strokes:[],cur:null};
+const pendDocs=()=>{const d=S.myDocs;if(!d)return[];return d.list.filter(x=>!d.signs.some(s=>s.id===x.id))};
+NONAV.add("sign");
+V.sign=function(){const p=pendDocs(),m=p[0];if(!m){setTimeout(()=>{view="home";render()});return""}
+ const all=S.myDocs.list.length,n=all-p.length+1,cn=S.coachPlan?.coachName||"המאמן שלך";
+ return`<div class="c5-sign"><div class="auth-logo" dir="ltr"><i></i>ProTrack</div>${all>1?`<div class="c5-st">${S.myDocs.list.map((_,i)=>`<i class="${i<n?"on":""}"></i>`).join("")}</div>`:""}
+ <h1>לפני שמתחילים</h1><p class="s13 m55" style="line-height:1.6">${esc(cn)} ביקש שתקרא/י ותחתום/י על "${esc(m.name)}".${all>1?` מסמך ${n} מתוך ${all}.`:""}</p>
+ <div id="signPages" class="c5-pages${sg.full?" full":""}"></div><button class="btn2 c5-full" data-act="sgFull">${sg.full?"הקטנה":"פתיחה במסך מלא"}</button>
+ <label class="c5-ck"><input type="checkbox" id="sgAck"><span>${ACK}</span></label>
+ <div class="c5-pad"><small>חתימה</small><canvas id="sgPad" aria-label="אזור חתימה. חתמו עם האצבע או העכבר"></canvas><button class="c4-lnk" data-act="sgClear">נקה</button></div>
+ <p id="sgErr" class="s12 red" aria-live="polite"></p><button class="btn" data-act="sgDone">חתימה והמשך</button></div>`};
+function sigSetup(){const m=pendDocs()[0];if(!m)return;renderDocPages(m,"me",document.getElementById("signPages"));
+ const c=document.getElementById("sgPad");if(!c)return;const r=c.getBoundingClientRect(),dpr=devicePixelRatio||1;c.width=r.width*dpr;c.height=r.height*dpr;const x=c.getContext("2d");x.scale(dpr,dpr);x.lineWidth=2.6;x.lineCap="round";x.lineJoin="round";x.strokeStyle="#0B0B0C";
+ const draw=()=>{x.clearRect(0,0,r.width,r.height);sg.strokes.forEach(s=>{x.beginPath();s.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));if(s.length===1)x.lineTo(s[0][0]+.1,s[0][1]);x.stroke()})};draw();sg.draw=draw;
+ const pt=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);sg.cur=[pt(e)];sg.strokes.push(sg.cur);draw();document.getElementById("sgErr").textContent=""};
+ c.onpointermove=e=>{if(!sg.cur)return;sg.cur.push(pt(e));draw()};c.onpointerup=c.onpointercancel=()=>{sg.cur=null}}
+const _r5=render;render=function(){_r5();if(view==="sign")sigSetup()};
+
+Object.assign(A,{
+ wzDoc(id){wzSync();const a=wz.d.docs||[];wz.d.docs=a.includes(id)?a.filter(x=>x!==id):[...a,id];render()},
+ async wzUp(){wzSync();const m=await uploadDoc();if(m){wz.d.docs=[...(wz.d.docs||[]),m.id];render()}},
+ async libUp(){if(await uploadDoc())render()},
+ libView(id){const m=(docLib||[]).find(x=>x.id===id);if(m){modal={t:"docView",meta:m,owner:"lib"};renderModal()}},
+ libDel(id){const m=(docLib||[]).find(x=>x.id===id);if(!m)return;modal={t:"confirm4",k:"libDel",id,title:`למחוק את "${m.name}"?`,body:"המסמך יימחק מהספרייה שלך. מתאמנים שכבר קיבלו אותו ימשיכו לראות אותו, והחתימות שלהם נשמרות.",ok:"כן, מחק"};renderModal()},
+ docView(id){const t=curT(),d=tdocs[t?.email]?.list.find(x=>x.id===id);if(d){modal={t:"docView",meta:d,owner:t.traineeUid};renderModal()}},
+ async docSigned(id){const t=curT(),st=tdocs[t?.email],d=st?.list.find(x=>x.id===id),s=st?.signs.find(x=>x.id===id);if(!d||!s)return;toast("מכין את הקובץ…");try{await signedPdf(d,t.traineeUid,s)}catch(e){console.error(e);toast("לא הצלחנו להכין את הקובץ")}},
+ docAdd(){if(docLib===null)loadDocLib();modal={t:"docAdd"};renderModal()},
+ async docSend(id){const t=curT(),m=(docLib||[]).find(x=>x.id===id);if(!t?.traineeUid||!m)return;modal=null;renderModal();toast("שולח…");
+  try{const list=await store.docSend(t.traineeUid,m,tdocs[t.email]?.list);tdocs[t.email]={...(tdocs[t.email]||{signs:[]}),list};render();toast(`נשלח ל${fname(t.name)} לחתימה`)}catch(e){console.error(e);toast(errTxt(e))}},
+ async docUpSend(){const m=await uploadDoc();if(m)A.docSend(m.id)},
+ sgFull(){sg.full=!sg.full;const e=document.getElementById("signPages"),b=document.querySelector(".c5-full");if(e)e.classList.toggle("full",sg.full);if(b)b.textContent=sg.full?"הקטנה":"פתיחה במסך מלא"},
+ sgClear(){sg.strokes=[];sg.draw?.()},
+ async sgDone(){const m=pendDocs()[0],err=document.getElementById("sgErr");if(!m)return;
+  if(!document.getElementById("sgAck").checked){err.textContent="סמנו קודם שקראתם את המסמך.";return}
+  if(!sg.strokes.some(s=>s.length>2)){err.textContent="חסרה חתימה. חתמו בתוך המסגרת.";return}
+  const c=document.getElementById("sgPad"),now=new Date().toISOString();
+  const rec={id:m.id,docId:m.id,name:m.name,signedAt:now,date:now,signer:user?.displayName||store.usernameOf(user?.email)||"",ack:ACK,sig:c.toDataURL("image/png")};
+  err.textContent="שומר…";try{await store.signDoc(rec);S.myDocs.signs.push(rec);sg={i:0,strokes:[],cur:null};if(pendDocs().length){render();window.scrollTo(0,0)}else{view="home";render();toast("תודה! המסמך נחתם")}}
+  catch(e){console.error(e);err.textContent="השמירה נכשלה. בדקו את החיבור ונסו שוב."}},
+});
+const _yes5=A.yes4;A.yes4=function(){if(modal?.k==="libDel"){const id=modal.id,m=(docLib||[]).find(x=>x.id===id);modal=null;renderModal();if(!m)return;
+ store.docDelete(m).then(()=>{docLib=docLib.filter(x=>x.id!==id);render();toast("נמחק")}).catch(e=>{console.error(e);toast(errTxt(e))});return}return _yes5()};
+const _wzCreate5=A.wzCreate;A.wzCreate=async function(how){wzSync();const ids=[...(wz.d.docs||[])];await _wzCreate5(how);const c=wz.done;if(!c||!ids.length)return;
+ const t=trainees.find(x=>x.email===c.email);if(!t?.traineeUid)return;let list=[];
+ try{for(const id of ids){const m=(docLib||[]).find(x=>x.id===id);if(m)list=await store.docSend(t.traineeUid,m,list)}tdocs[t.email]={list,signs:[]}}
+ catch(e){console.error(e);c.warn=(c.warn?c.warn+" ":"")+"המסמכים לחתימה לא נשלחו. אפשר לשלוח מהכרטיס של המתאמן.";render()}};
+
+
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 const SPLASH=document.querySelector(".spl")?.outerHTML||"";const T0=Date.now();if(SPLASH)app.innerHTML=SPLASH;
 store.init(async u=>{
@@ -1727,10 +1829,10 @@ store.init(async u=>{
  const coachName=await within(store.claimInvite(),8000).catch(()=>null);
  if(coachName)setTimeout(()=>toast(`חובר למאמן: ${coachName}`),600);
 loadExt();
- if(role!=="coach"){const fc=await within(store.loadFromCoach(),8000).catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;if(fc.plan&&S.settings.coachPlanAt!==fc.plan.updated){S.settings.coachPlanAt=fc.plan.updated;S.settings.cycle_index=0}}
+ if(role!=="coach"){const fc=await within(store.loadFromCoach(),8000).catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;S.myDocs=await within(store.myDocs(),8000).catch(()=>null);if(fc.plan&&S.settings.coachPlanAt!==fc.plan.updated){S.settings.coachPlanAt=fc.plan.updated;S.settings.cycle_index=0}}
  const fresh=!S.settings.onboarded&&!S.plan&&!S.profile&&!S.coachPlan&&!S.workouts.length&&!S.runs.length&&!store.usernameOf(user?.email);
  await new Promise(r=>setTimeout(r,Math.max(0,1300-(Date.now()-T0))));
- view=role==="coach"?"overview":"home";render();
+ view=role==="coach"?"overview":(pendDocs().length?"sign":"home");render();
 }).catch(e=>{console.error(e);app.innerHTML=`<div class="wrap"><p class="s14">לא הצלחנו להתחבר ל-Firebase. בדוק את ההגדרות ב-firebase-config.js.</p></div>`});
 
 document.addEventListener("pt-logout",()=>store.logout());

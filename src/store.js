@@ -306,3 +306,74 @@ export async function changePassword(current, next) {
   await a.reauthenticateWithCredential(u, a.EmailAuthProvider.credential(u.email, current));
   await a.updatePassword(u, next);
 }
+
+/* ---------- documents to sign (stored in Firestore in chunks, no Cloud Storage needed) ---------- */
+const CH = 600000; // characters of base64 per Firestore document (under the 1 MiB limit)
+const LD = () => { try { return JSON.parse(localStorage.getItem("pt_docs_local") || "{}"); } catch { return {}; } };
+const LDsave = (o) => { try { localStorage.setItem("pt_docs_local", JSON.stringify(o)); } catch (e) { console.error(e); } };
+const fileToDataUrl = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(file); });
+const split = (s) => { const out = []; for (let i = 0; i < s.length; i += CH) out.push(s.slice(i, i + CH)); return out; };
+
+// Coach: the library of documents the coach uploaded.
+export async function docList() {
+  if (!cloud) return Object.values(LD().lib || {}).map((x) => x.meta).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const { f, db } = F;
+  const s = await f.getDocs(f.collection(db, "users", uid, "docs"));
+  return s.docs.map((d) => d.data()).sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+export async function docUpload(file) {
+  const data = await fileToDataUrl(file), parts = split(data), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const meta = { id, name: file.name.replace(/\.[^.]+$/, ""), type: file.type || "application/pdf", size: file.size, chunks: parts.length, date: new Date().toISOString() };
+  if (!cloud) { const o = LD(); o.lib = o.lib || {}; o.lib[id] = { meta, data }; LDsave(o); return meta; }
+  const { f, db } = F;
+  for (let i = 0; i < parts.length; i++) await f.setDoc(f.doc(db, "users", uid, "docchunks", `${id}_${i}`), { data: parts[i] });
+  await f.setDoc(f.doc(db, "users", uid, "docs", id), meta);
+  return meta;
+}
+export async function docRename(id, name) {
+  if (!cloud) { const o = LD(); if (o.lib?.[id]) { o.lib[id].meta.name = name; LDsave(o); } return; }
+  const { f, db } = F;
+  await f.setDoc(f.doc(db, "users", uid, "docs", id), { name }, { merge: true });
+}
+export async function docDelete(meta) {
+  if (!cloud) { const o = LD(); delete o.lib?.[meta.id]; LDsave(o); return; }
+  const { f, db } = F;
+  await f.deleteDoc(f.doc(db, "users", uid, "docs", meta.id));
+  for (let i = 0; i < meta.chunks; i++) await f.deleteDoc(f.doc(db, "users", uid, "docchunks", `${meta.id}_${i}`)).catch(() => {});
+}
+// The file itself. owner "lib": the coach's library copy; otherwise the trainee's copy (traineeUid, or "me" for the trainee).
+export async function docData(meta, owner = "lib") {
+  if (!cloud) { const o = LD(); return owner === "lib" ? o.lib?.[meta.id]?.data : (o.sent?.[meta.id]?.data || o.lib?.[meta.id]?.data); }
+  const { f, db } = F, who = owner === "me" ? uid : owner;
+  const parts = await Promise.all([...Array(meta.chunks)].map((_, i) => owner === "lib"
+    ? f.getDoc(f.doc(db, "users", uid, "docchunks", `${meta.id}_${i}`))
+    : f.getDoc(f.doc(db, "users", who, "coach", `docc_${meta.id}_${i}`))));
+  return parts.map((p) => p.data()?.data || "").join("");
+}
+// Coach: send a library document to a trainee (a copy under users/{trainee}/coach, plus the list in coach/docs).
+export async function docSend(traineeUid, meta, list) {
+  const rec = { id: meta.id, name: meta.name, type: meta.type, size: meta.size, chunks: meta.chunks, sentAt: new Date().toISOString() };
+  const next = [...(list || []).filter((x) => x.id !== meta.id), rec];
+  if (!cloud) { const o = LD(); o.sent = o.sent || {}; o.sent[meta.id] = { data: o.lib?.[meta.id]?.data }; o.sentList = next; LDsave(o); return next; }
+  const { f, db } = F, data = await docData(meta, "lib"), parts = split(data);
+  for (let i = 0; i < parts.length; i++) await f.setDoc(f.doc(db, "users", traineeUid, "coach", `docc_${meta.id}_${i}`), { data: parts[i] });
+  await f.setDoc(f.doc(db, "users", traineeUid, "coach", "docs"), { list: next, updated: new Date().toISOString(), coachUid: uid });
+  return next;
+}
+// Coach: what was sent to a trainee and what they signed.
+export async function docsOfTrainee(traineeUid) {
+  if (!cloud) { const o = LD(); return { list: o.sentList || [], signs: Object.values(o.signs || {}) }; }
+  const { f, db } = F;
+  const [d, s] = await Promise.all([f.getDoc(f.doc(db, "users", traineeUid, "coach", "docs")).catch(() => null), f.getDocs(f.collection(db, "users", traineeUid, "signs")).catch(() => null)]);
+  return { list: d?.exists() ? d.data().list || [] : [], signs: s ? s.docs.map((x) => x.data()) : [] };
+}
+// Trainee: my documents and my signatures.
+export async function myDocs() {
+  if (!cloud) { const o = LD(); return { list: o.sentList || [], signs: Object.values(o.signs || {}) }; }
+  return docsOfTrainee(uid);
+}
+export async function signDoc(rec) {
+  if (!cloud) { const o = LD(); o.signs = o.signs || {}; o.signs[rec.id] = rec; LDsave(o); return; }
+  const { f, db } = F;
+  await f.setDoc(f.doc(db, "users", uid, "signs", rec.id), clean(rec));
+}
