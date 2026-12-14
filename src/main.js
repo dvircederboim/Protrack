@@ -1814,6 +1814,209 @@ const _wzCreate5=A.wzCreate;A.wzCreate=async function(how){wzSync();const ids=[.
  catch(e){console.error(e);c.warn=(c.warn?c.warn+" ":"")+"המסמכים לחתימה לא נשלחו. אפשר לשלוח מהכרטיס של המתאמן.";render()}};
 
 
+
+/* ================= v6: live chat (both sides) ================= */
+Object.assign(IC,{mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+ reply:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+ swap2:'<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',play:'<path d="M8 5v14l11-7z"/>',pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'});
+const EMO=["👍","❤️","🔥","💪","👏","😂"];
+const chat={st:null,un:null,who:null,tuid:null,reply:null,att:null,q:"",gf:"all",rec:null,tpl:false,sentTyping:0,readSent:"",audio:null};
+const mediaCache={};
+const meSide=()=>role==="coach"?"c":"t";
+const chatItems=st=>[...(st?.tm||[]).map(m=>({...m,from:"t"})),...(st?.cm||[]).map(m=>({...m,from:"c"}))].sort((a,b)=>a.date<b.date?-1:1);
+const otherState=()=>meSide()==="c"?(chat.st?.tst||{}):(chat.st?.cst||{});
+const myState=()=>meSide()==="c"?(chat.st?.cst||{}):(chat.st?.tst||{});
+const unreadFrom=(st,side)=>{const read=(side==="c"?st?.tst:st?.cst)?.readAt||"";return chatItems(st).filter(m=>m.from===side&&m.date>read).length};
+const hm=d=>new Date(d).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"});
+const durTxt=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}`;
+/* availability */
+function availNow(a){if(!a?.on)return null;const n=new Date(),d=n.getDay(),t=n.toTimeString().slice(0,5),inDay=(a.days||[]).includes(d);if(inDay&&t>=a.from&&t<a.to)return null;
+ for(let i=0;i<8;i++){const x=new Date(n);x.setDate(n.getDate()+i);if(!(a.days||[]).includes(x.getDay()))continue;if(i===0&&t>=a.from)continue;return i===0?`היום ב-${a.from}`:i===1?`מחר ב-${a.from}`:`ביום ${DOW[x.getDay()]}׳ ב-${a.from}`}return"בקרוב"}
+const availLine=a=>{if(!a?.on)return"";const ds=(a.days||[]).map(d=>DOW[d]+"׳");return a.msg||`זמין ${ds.length>2?ds[0]+"–"+ds[ds.length-1]:ds.join(" ")} ${a.from}–${a.to}. ההודעה תחכה עד אז.`};
+
+/* ---------- bubbles ---------- */
+function reactsOf(m){const a=(chat.st?.tst?.reacts||{})[m.id],b=(chat.st?.cst?.reacts||{})[m.id];return[a,b].filter(Boolean)}
+function ticks(m){const r=otherState().readAt||"";return m.date<=r?`<span class="c6-tk on" aria-label="נקרא">✓✓</span>`:`<span class="c6-tk" aria-label="נשלח">✓</span>`}
+function ctxHtml(m){const c=m.ctxCard||(m.ctx&&m.from==="t"&&!m.kind?{kind:"note",title:m.ctx}:null);if(!c)return"";return`<div class="c6-ctx"><i>${ic(c.kind==="meal"?"food":c.kind==="ex"?"dumb":"msg")}</i><span><b>${esc(c.title)}</b>${c.sub?`<small>${esc(c.sub)}</small>`:""}</span></div>`}
+function mediaHtml(m){const x=m.media;if(!x)return"";const side=m.from;
+ if(x.kind==="img")return`<button class="c6-img" data-act="c6Img" data-arg="${esc(m.id)}" style="aspect-ratio:${x.w||4}/${x.h||3}"><img data-media="${esc(x.id)}" data-side="${side}" data-ch="${x.chunks}" alt="תמונה"></button>`;
+ return`<div class="c6-au"><button class="c6-pl" data-act="c6Play" data-arg="${esc(x.id)}|${side}|${x.chunks}" aria-label="נגן הודעה קולית">${ic(chat.audio?.id===x.id&&!chat.audio.el.paused?"pause":"play")}</button><span class="c6-wv">${[...Array(26)].map((_,i)=>`<i style="height:${6+((i*7919+x.id.charCodeAt(i%x.id.length))%18)}px"></i>`).join("")}</span><span class="s12">${durTxt(x.dur||0)}</span></div>`}
+function bubble6(m){const me=meSide(),mine=m.from===me,rx=reactsOf(m),cn=role==="coach"?fname(curT()?.name):coachName().split(" ")[0];
+ const rxs=rx.length?`<span class="c6-rx">${rx.join(" ")}</span>`:"";
+ if(m.kind==="win")return`<div class="c6-win" data-mid="${esc(m.id)}"><span class="t">${esc(m.icon||"🏆")}</span><b>${esc(m.title)}</b>${m.sub?`<small>${esc(m.sub)}</small>`:""}<div class="c6-wr">${["👏","🔥","💪"].map(e=>`<button class="${(me==="c"?chat.st?.cst?.reacts?.[m.id]:chat.st?.tst?.reacts?.[m.id])===e?"on":""}" data-act="c6React" data-arg="${esc(m.id)}|${e}" aria-label="פרגון ${e}">${e}</button>`).join("")}${rx.length?`<span class="s12">${rx.join(" ")}</span>`:""}</div></div>`;
+ if(m.kind==="pay"){const paid=m.paid||(chat.st?.tm||[]).some(x=>x.payId===m.id);
+  return`<div class="c4-pc${paid?" ok":""}${mine?"":" them"}" data-mid="${esc(m.id)}"><small>בקשת תשלום${m.label?" · "+esc(m.label):""}</small><b>${nis(m.amount)}</b><span>${m.due?"עד "+new Date(m.due).toLocaleDateString("he-IL"):""}</span>${me==="t"&&!paid?`<button class="btn mt8" data-act="iPaid" data-arg="${esc(m.id)}">שילמתי</button>`:`<em>${paid?"שולם ✓":`${esc(cn)} רואה כפתור "שילמתי"`}</em>`}</div>`}
+ if(m.kind==="req"){const r=(chat.st?.cst?.reqs||{})[m.id],L={ex:["swap2","בקשת שינוי תרגיל"],menu:["food","בקשת שינוי בתפריט"],days:["cal","שינוי ימי אימון"]}[m.req?.type]||["msg","בקשה"];
+  return`<div class="c6-req${r?" done":""}${mine?" me":""}" data-mid="${esc(m.id)}"><div class="h">${ic(L[0])}${L[1]} · ${hm(m.date)}</div><div class="bd">${m.req?.title?`<b>${esc(m.req.title)}</b>`:""}${esc(m.text||"")}</div>
+  <div class="ac">${r?`<span class="ok">✓ טופל${r.note?": "+esc(r.note):""}</span>`:me==="c"?`${m.req?.type!=="days"?`<button class="p" data-act="c6ReqDo" data-arg="${esc(m.id)}">${m.req?.type==="menu"?"עריכת התפריט":"החלף תרגיל בתוכנית"}</button>`:`<button class="p" data-act="c6ReqDo" data-arg="${esc(m.id)}">לתוכנית</button>`}<button data-act="c6Reply" data-arg="${esc(m.id)}">ענה בהודעה</button><button data-act="c6ReqDone" data-arg="${esc(m.id)}">סמן כטופל</button>`:`<span class="w">ממתין ל${esc(cn)}</span>`}</div>${rxs}</div>`}
+ const rep=m.replyTo?`<div class="c6-rep">${esc((m.replyTo.text||"").slice(0,90))}</div>`:"";
+ return`<div class="c6-b${mine?" me":""}" data-mid="${esc(m.id)}">${rep}${ctxHtml(m)}${mediaHtml(m)}${m.text?`<p>${esc(m.text)}</p>`:""}<small>${hm(m.date)}${mine?" "+ticks(m):""}</small>${rxs}</div>`}
+function typingHtml(){const o=otherState(),last=chatItems(chat.st).filter(m=>m.from!==meSide()).pop();if(!o.typingAt||Date.now()-new Date(o.typingAt)>6000||(last&&last.date>o.typingAt))return"";
+ return`<div class="c6-ty"><i></i><i></i><i></i></div>`}
+function threadHtml(){const items=chatItems(chat.st),q=(chat.q||"").trim();let last="",h="";
+ const list=q?items.filter(m=>(m.text||"").includes(q)||(m.req?.title||"").includes(q)):items;
+ list.forEach(m=>{const d=dayISO(new Date(m.date));if(d!==last){h+=`<div class="c6-sep">${d===dayISO()?"היום":daysBetween(d,dayISO())===1?"אתמול":new Date(m.date).toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"numeric"})}</div>`;last=d}h+=bubble6(m)});
+ const a=role==="coach"?null:chat.st?.cst?.avail,away=availNow(a);
+ if(away&&items.length&&items[items.length-1].from==="t")h+=`<div class="c6-away">🌙 ${esc(availLine(a))}</div>`;
+ return(h||`<p class="c6-empty">${q?"לא נמצאו הודעות.":"עוד אין הודעות. כתבו את ההודעה הראשונה 👋"}</p>`)+typingHtml()}
+function headHtml(){const coach=role==="coach",t=coach?curT():null,nm=coach?t?.name:coachName(),o=otherState(),seen=o.seenAt?Date.now()-new Date(o.seenAt):1e12;
+ const away=coach?null:availNow(chat.st?.cst?.avail);
+ const sub=away?`<small class="m40">חוזר ${esc(away)}</small>`:seen<150000?`<small class="on">מחובר עכשיו</small>`:o.seenAt?`<small class="m40">נראה לאחרונה ${ago(o.seenAt)}</small>`:`<small class="m40">${coach?"מתאמן":"המאמן שלך"}</small>`;
+ return`<span class="av${coach?"":" r"}">${esc((nm||"?").trim()[0]||"?")}${seen<150000?"<i></i>":""}</span><span class="c6-hn"><b>${esc(nm||"")}${coach?"":" · המאמן שלך"}</b>${sub}</span>`}
+function preHtml(){let h="";if(chat.reply){const m=chatItems(chat.st).find(x=>x.id===chat.reply);h+=`<div class="c6-pre">${ic("reply")}<span><b>תגובה ל${m?.from===meSide()?"הודעה שלך":"הודעה"}</b><small>${esc((m?.text||m?.req?.title||"").slice(0,70))}</small></span><button class="crm-x" data-act="c6Unreply" aria-label="בטל תגובה">×</button></div>`}
+ if(chat.att){const a=chat.att;h+=`<div class="c6-pre att">${ic(a.kind==="req"?"swap2":a.ctxCard?.kind==="meal"?"food":"dumb")}<span><b>${esc(a.kind==="req"?{ex:"בקשת שינוי תרגיל",menu:"בקשת שינוי בתפריט",days:"שינוי ימי אימון"}[a.req.type]+(a.req.title?" · "+a.req.title:""):a.ctxCard.title)}</b>${a.ctxCard?.sub?`<small>${esc(a.ctxCard.sub)}</small>`:""}</span><button class="crm-x" data-act="c6Unatt" aria-label="הסר">×</button></div>`}
+ if(chat.rec)h+=`<div class="c6-pre rec"><i class="dot"></i><span><b>מקליט… <span id="c6recT">0:00</span></b><small>עד דקה</small></span><button class="mini" data-act="recCancel">ביטול</button><button class="mini dark" data-act="recSend">שליחה</button></div>`;
+ return h}
+const QR_T=["👍 קיבלתי","סיימתי את האימון 💪","יש לי שאלה על התפריט"],QR_W=["המשקל כבד מדי","המשקל קל מדי","כואב לי ב…","איך מבצעים נכון?"],QR_C=["כל הכבוד על השבוע! 💪","איך הרגיש האימון?","אל תשכח/י לשקול מחר","קיבלתי, תודה!"];
+function chipsHtml(inWs){if(role!=="coach")return(inWs?QR_W:QR_T).map(q=>`<button data-act="c6Q" data-arg="${esc(q)}">${esc(q)}</button>`).join("");
+ const tp=S.chatTpl||[];return`<button class="tpl${chat.tpl?" on":""}" data-act="c6Tpl">★ התבניות שלי${tp.length?" · "+tp.length:""}</button>`+(chat.tpl?tp.map((q,i)=>`<button data-act="c6Q" data-arg="${esc(q)}">${esc(q.length>40?q.slice(0,40)+"…":q)}</button><button class="x" data-act="c6TplDel" data-arg="${i}" aria-label="מחק תבנית">×</button>`).join("")||`<span class="s12 m40">עוד אין תבניות</span>`:QR_C.map(q=>`<button data-act="c6Q" data-arg="${esc(q)}">${esc(q)}</button>`).join(""))+`<button class="sv" data-act="c6TplAdd">+ שמור כתבנית</button>`}
+function chatBox(opts={}){const coach=role==="coach";
+ return`<div class="c6${opts.sheet?" sheet6":""}${opts.full?" full6":""}"><div class="c6-top">${opts.full?`<button class="ib" data-act="c6Back" aria-label="חזרה">${ic("right")}</button>`:""}<div class="c6-hd" id="c6hd">${headHtml()}</div></div>${opts.search?`<label class="c6-srch">${ic("search")}<input data-in="c6q" value="${esc(chat.q)}" placeholder="חיפוש בהודעות…" aria-label="חיפוש בהודעות"></label>`:""}
+ <div class="c6-th" id="c6th" role="log" aria-live="polite">${threadHtml()}</div><div class="c6-qr" id="c6qr">${chipsHtml(opts.ws)}</div><div id="c6pre">${preHtml()}</div>
+ <div class="c6-in">${coach?`<button class="mini" data-act="payReq">₪ בקשת תשלום</button>`:""}<button class="c6-ib" data-act="c6Plus" aria-label="${coach?"צירוף תמונה":"צירוף ובקשות"}">${ic(coach?"img":"plus")}</button><input id="c6txt" class="field sm" data-ph="1" placeholder="כתוב${coach?" ל"+esc(fname(curT()?.name)):"/י ל"+esc(coachName().split(" ")[0])}…" aria-label="הודעה" enterkeyhint="send" autocomplete="off"><button class="c6-ib" data-act="recStart" aria-label="הקלטה קולית">${ic("mic")}</button><button class="ib red" data-act="c6Send" aria-label="שלח">${ic("send")}</button></div></div>`}
+async function loadMedia(){document.querySelectorAll("img[data-media]:not([src])").forEach(async el=>{const id=el.dataset.media;try{if(!mediaCache[id])mediaCache[id]=await store.mediaGet(chat.tuid,el.dataset.side,{id,chunks:+el.dataset.ch});el.src=mediaCache[id]}catch(e){console.error(e)}})}
+function paint(){const th=document.getElementById("c6th");if(!th)return false;const near=th.scrollHeight-th.scrollTop-th.clientHeight<120;th.innerHTML=threadHtml();if(near||!chat.painted){th.scrollTop=th.scrollHeight;chat.painted=true}
+ const hd=document.getElementById("c6hd");if(hd)hd.innerHTML=headHtml();loadMedia();markRead();return true}
+const paintPre=()=>{const e=document.getElementById("c6pre");if(e)e.innerHTML=preHtml()};
+function markRead(){if(!chat.st||document.visibilityState!=="visible"||!document.getElementById("c6th"))return;const other=meSide()==="c"?"t":"c",l=chatItems(chat.st).filter(m=>m.from===other).pop();if(!l||l.date<=(myState().readAt||"")||chat.readSent===l.date)return;
+ chat.readSent=l.date;const now=new Date().toISOString();store.chatState(chat.tuid,meSide(),{readAt:now,seenAt:now}).catch(e=>console.error(e));
+ if(role==="coach"){const t=curT(),ms=chat.st.tm||[];if(t&&ms.length&&(!t.msgRead||ms[0].date>t.msgRead)){t.msgRead=ms[0].date;store.updateTrainee(t.email,{msgRead:t.msgRead}).catch(()=>{})}}}
+/* ---------- listeners ---------- */
+function chatStop(){if(chat.un){chat.un();chat.un=null}chat.who=null;chat.st=null;chat.painted=false}
+function chatStart(t){const key=t?t.email:"me";if(chat.who===key)return;chatStop();chat.who=key;chat.tuid=t?t.traineeUid:null;if(t&&!t.traineeUid)return;
+ chat.un=store.chatListen(chat.tuid,st=>{const before=chat.st;chat.st=st;
+  if(role==="coach"){if(tv.data){tv.data.messages=st.tm;tv.data.chat={msgs:st.cm}}if(tsum[t.email]?.data){tsum[t.email].data.messages=st.tm;tsum[t.email].data.chat={msgs:st.cm}}}
+  else{S.messages=st.tm;S.coachChat={msgs:st.cm}}
+  if(!paint()){const u0=before?unreadFrom(before,meSide()==="c"?"t":"c"):-1,u1=unreadFrom(st,meSide()==="c"?"t":"c");if(u0!==u1&&!modal&&["home","session"].includes(view))render()}});
+ store.chatState(chat.tuid,meSide(),{seenAt:new Date().toISOString()}).catch(()=>{})}
+setInterval(()=>{if(!chat.st)return;const hd=document.getElementById("c6hd");if(hd){hd.innerHTML=headHtml();const th=document.getElementById("c6th");if(th){const ty=th.querySelector(".c6-ty"),want=typingHtml();if(!!ty!==!!want)paint()}}},2500);
+setInterval(()=>{if(chat.un&&document.visibilityState==="visible")store.chatState(chat.tuid,meSide(),{seenAt:new Date().toISOString()}).catch(()=>{})},60000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")markRead()});
+document.addEventListener("input",e=>{if(e.target?.id!=="c6txt"||!chat.st)return;const n=Date.now();if(n-chat.sentTyping>3000){chat.sentTyping=n;store.chatState(chat.tuid,meSide(),{typingAt:new Date().toISOString()}).catch(()=>{})}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target?.id==="c6txt"){e.preventDefault();A.c6Send()}});
+/* long press / right click on a bubble */
+let lpT=null;
+document.addEventListener("pointerdown",e=>{const b=e.target.closest?.("[data-mid]");if(!b||e.target.closest("button,a,input"))return;clearTimeout(lpT);lpT=setTimeout(()=>{lpT=null;openLp(b.dataset.mid)},450)});
+["pointerup","pointercancel","pointermove"].forEach(ev=>document.addEventListener(ev,e=>{if(ev==="pointermove"&&Math.abs(e.movementX)+Math.abs(e.movementY)<3)return;clearTimeout(lpT)}));
+document.addEventListener("contextmenu",e=>{const b=e.target.closest?.("[data-mid]");if(b){e.preventDefault();openLp(b.dataset.mid)}});
+function openLp(mid){const m=chatItems(chat.st).find(x=>x.id===mid);if(!m)return;navigator.vibrate?.(15);chat.lpPrev=modal;modal={t:"lp6",mid,prev:modal};renderModal()}
+function lpModal(){const m=chatItems(chat.st).find(x=>x.id===modal.mid),mine=(myState().reacts||{})[modal.mid];
+ return`<div class="c6-lpe">${EMO.map(e=>`<button class="${mine===e?"on":""}" data-act="c6React" data-arg="${esc(modal.mid)}|${e}" aria-label="תגובה ${e}">${e}</button>`).join("")}</div>
+ <div class="c6-lpm">${m?.kind==="win"||m?.kind==="pay"?"":`<button data-act="c6Reply" data-arg="${esc(modal.mid)}">${ic("reply")} תגובה להודעה</button>`}${m?.text?`<button data-act="c6Copy" data-arg="${esc(modal.mid)}">${ic("copy")} העתקה</button>`:""}${role==="coach"&&m?.from==="c"&&m?.text?`<button data-act="c6TplFrom" data-arg="${esc(modal.mid)}">★ שמירה כתבנית</button>`:""}</div><button class="ghost mt8" data-act="close">סגירה</button>`}
+/* trainee: requests */
+function reqModal(){const p=S.coachPlan,mn=S.coachMenu,k=modal.k;
+ if(k==="ex"){const ws=p?p.cycle.map(c=>p.workouts[c]):[];return`<h3>איזה תרגיל לשנות?</h3><div class="stack mt12">${ws.map(w=>`<p class="lb2">אימון ${esc(w.letter)} · ${esc(w.name)}</p>${w.exercises.map(e=>`<button class="c4-li" data-act="c6ReqPick" data-arg="ex|${esc(e.name)} · אימון ${esc(w.letter)}"><span><b>${esc(e.name)}</b><small>${e.sets}×${esc(e.repsLabel||e.reps)}</small></span><i>›</i></button>`).join("")}`).join("")||`<p class="s13 m40">עוד אין תוכנית.</p>`}</div><button class="ghost mt8" data-act="close">ביטול</button>`}
+ const ms=(mn?.meals||[]);return`<h3>מה לשנות בתפריט?</h3><div class="stack mt12">${ms.map(x=>{const items=(x.list&&x.list.length?x.list.map(i=>i.name):String(x.items||"").split("\n").map(s=>s.split("·")[0].trim())).filter(Boolean);return`<p class="lb2">${esc(x.name)}</p>${items.map(i=>`<button class="c4-li" data-act="c6ReqPick" data-arg="menu|${esc(x.name)} · ${esc(i)}"><span><b>${esc(i)}</b></span><i>›</i></button>`).join("")||`<button class="c4-li" data-act="c6ReqPick" data-arg="menu|${esc(x.name)}"><span><b>כל הארוחה</b></span><i>›</i></button>`}`}).join("")||`<p class="s13 m40">עוד אין תפריט.</p>`}</div><button class="ghost mt8" data-act="close">ביטול</button>`}
+function plusModal(){return`<h3>מה לשלוח?</h3><div class="stack mt12"><button class="c6-pm on" data-act="c6ReqOpen" data-arg="ex">${ic("swap2")}<span><b>בקשת שינוי תרגיל</b><small>בחר/י תרגיל מהתוכנית שלך</small></span></button><button class="c6-pm" data-act="c6ReqOpen" data-arg="menu">${ic("food")}<span><b>בקשת שינוי בתפריט</b><small>מוצר שלא מתאים לך</small></span></button><button class="c6-pm" data-act="c6ReqOpen" data-arg="days">${ic("cal")}<span><b>שינוי ימי אימון</b><small>למשל: השבוע לא אוכל בשלישי</small></span></button><button class="c6-pm" data-act="c6Photo">${ic("img")}<span><b>תמונה</b><small>צלחת, ביצוע תרגיל או התקדמות</small></span></button></div><button class="ghost mt8" data-act="close">ביטול</button>`}
+function imgModal(){return`<div class="c4-mh"><h3>תמונה</h3><button class="ib" data-act="close" aria-label="סגור">${ic("xx")}</button></div><img class="c6-full" src="${mediaCache[modal.id]||""}" alt="תמונה">`}
+/* ---------- trainee chat screen and in-workout sheet ---------- */
+NONAV.add("chat");
+V.chat=function(){if(!chat.who)chatStart(null);chat.painted=false;return`<div class="c6-page">${chatBox({full:true})}</div>`};
+function wsSheetHtml(){const c=sess?sess.sets.find(s=>!s.done):null,el=sess?Math.round((Date.now()-sess.started)/1000):0;
+ return`<div class="c6-run"><i></i><span>האימון ממשיך ברקע${c?` · ${esc(c.exerciseName)} · סט ${c.setNumber}`:""}</span><b id="c6runT">${durTxt(el)}</b><button class="ib" data-act="close" aria-label="חזרה לאימון">${ic("xx")}</button></div>${chatBox({sheet:true,ws:true})}`}
+setInterval(()=>{const e=document.getElementById("c6runT");if(e&&sess)e.textContent=durTxt(Math.round((Date.now()-sess.started)/1000))},1000);
+/* home and workout entry points: unread badge */
+const tUnread=()=>role==="coach"||!chat.st?0:unreadFrom(chat.st,"c");
+const _vh6=V.home;V.home=function(){const h=_vh6(),n=tUnread();return n?h.replace(/(<button class="ib" data-act="msgCoach"[^>]*>)/,`$1<span class="c6-bd">${n}</span>`):h};
+const _vs6=V.session;V.session=function(){const h=_vs6(),n=tUnread();return h.replace(/<button class="msg" data-act="msgCoach" data-arg="([^"]*)">[\s\S]*?<\/button>/,(_,a)=>`<button class="c6-wsb" data-act="msgCoach" data-arg="${a}" aria-label="צ'אט עם המאמן">${ic("msg")}${n?`<span class="c6-bd">${n}</span>`:""}</button>`)};
+/* ---------- coach: chat tab ---------- */
+function galleryHtml(){const items=chatItems(chat.st).filter(m=>m.media?.kind==="img"),f=chat.gf,tag=m=>m.ctxCard?.kind==="meal"?"meal":m.ctxCard?.kind==="ex"?"ex":"other";
+ const list=items.filter(m=>f==="all"||tag(m)===f).reverse();
+ return`<div class="card c4-p"><div class="c4-ph"><h3>גלריה</h3><span class="s12 m40">${items.length} תמונות</span></div><div class="chips">${[["all","הכל"],["meal","ארוחות"],["ex","ביצועים"],["other","אחר"]].map(([k,l])=>`<button class="chip sm${f===k?" on":""}" data-act="c6Gf" data-arg="${k}">${l}</button>`).join("")}</div>
+ <div class="c6-gal mt8">${list.map(m=>`<button data-act="c6Img" data-arg="${esc(m.id)}"><img data-media="${esc(m.media.id)}" data-side="${m.from}" data-ch="${m.media.chunks}" alt=""></button>`).join("")||`<p class="s12 m40">עוד אין תמונות בצ'אט.</p>`}</div></div>`}
+tChat=function(t){chatStart(t);chat.painted=false;const p=t.payment||{},pays=(t.payments||[]).slice().reverse();
+ const side=`<div class="stack"><div class="card c4-p"><div class="c4-ph"><h3>היסטוריית תשלומים</h3><span class="s12 m40">סה״כ ${nis(pays.reduce((a,x)=>a+(+x.amount||0),0))}</span></div>${payState(t)?`<p class="mt4"><span class="crm-tag ${payState(t).cls}">${payState(t).txt}</span> <span class="s12 m40">${p.paidUntil?"שולם עד "+new Date(p.paidUntil).toLocaleDateString("he-IL"):""}</span></p>`:""}
+ ${pays.slice(0,6).map(x=>`<div class="crm-kv"><span>${new Date(x.date).toLocaleDateString("he-IL",{month:"long",year:"numeric"})}</span><span class="crm-tag ok">${nis(x.amount)}</span></div>`).join("")||`<p class="s13 m40">עוד אין תשלומים.</p>`}
+ <button class="btn mt12" data-act="markPaid4">התקבל תשלום לחודש נוסף</button>
+ <details class="mt12"><summary class="s13">הגדרות תשלום</summary><div class="grid2 mt8"><label class="c4-f"><span>מחיר לחודש (₪)</span><input id="payAmt" class="field sm" inputmode="numeric" value="${p.amount||""}"></label><label class="c4-f"><span>שולם עד</span><input id="payUntil" class="field sm" type="date" value="${esc(p.paidUntil||"")}"></label></div><label class="c4-tg2"><input type="checkbox" id="payRem"${p.remind!==false?" checked":""}><span>תזכורת 3 ימים לפני</span></label><button class="btn2 mt8" data-act="savePay4">שמור</button></details></div>${galleryHtml()}</div>`;
+ return`<div class="c4-cg mt16"><div class="card c6-card">${chatBox({search:true})}</div>${side}</div>`};
+IN.c6q=v=>{chat.q=v;const th=document.getElementById("c6th");if(th){th.innerHTML=threadHtml();loadMedia()}};
+/* coach me: availability */
+function availCard(){const a=S.settings.avail||{on:false,days:[0,1,2,3,4],from:"08:00",to:"20:00",msg:""};
+ return`<div class="card p16 mt16"><div class="row"><div><h3>שעות זמינות</h3><p class="s12 m40 mt4">לא חובה. כשכבוי, המתאמנים לא רואים כלום.</p></div><button class="tgl${a.on?" on":""}" data-act="avOn" role="switch" aria-checked="${!!a.on}" aria-label="להציג שעות זמינות"><i></i></button></div>
+ ${a.on?`<div class="chips mt12">${DOW.map((d,j)=>`<button class="chip${(a.days||[]).includes(j)?" on":""}" data-act="avDay" data-arg="${j}">${d}</button>`).join("")}</div><div class="grid2 mt12"><label class="c4-f"><span>מ-</span><input id="avFrom" class="field sm" type="time" value="${esc(a.from)}"></label><label class="c4-f"><span>עד</span><input id="avTo" class="field sm" type="time" value="${esc(a.to)}"></label></div>
+ <label class="c4-f mt12"><span>ההודעה שהמתאמן יראה מחוץ לשעות</span><input id="avMsg" class="field sm" value="${esc(a.msg||"")}" placeholder="${esc(availLine({...a,msg:""}))}"></label><button class="btn2 mt12" data-act="avSave">שמור</button>`:""}</div>`}
+const _me6=V.me;V.me=function(){const h=_me6();return role==="coach"?h+availCard():h};
+/* ---------- wins (trainee app sends them to the chat) ---------- */
+function sendWin(key,w){S.settings.wins=S.settings.wins||{};if(S.settings.wins[key])return;S.settings.wins[key]=1;store.meta();
+ const rec={id:uid(),date:new Date().toISOString(),kind:"win",from:"trainee",...w};S.messages.unshift(rec);store.chatSendT(rec).catch(e=>console.error(e))}
+const _finish6=finish;finish=function(){if(!sess||!isTraineeAcct())return _finish6();const prev={};records().forEach(r=>prev[r.n]=r.v);const done=sess.sets.filter(s=>s.done);_finish6();
+ const best={};done.forEach(s=>{if(s.bodyweight||!+s.weight)return;const v=+s.weight;if(!best[s.exerciseName]||v>best[s.exerciseName].v)best[s.exerciseName]={v,r:s.reps}});
+ Object.entries(best).forEach(([n,b])=>{if(prev[n]&&b.v>prev[n])sendWin(`pr:${n}:${b.v}`,{icon:"🏆",title:`שיא חדש ב${n}!`,sub:`${b.v} ק״ג × ${b.r||""} · עלייה של ${Math.round((b.v-prev[n])*10)/10} ק״ג`})});
+ const p=S.coachPlan;if(p){const pl=plannedDays(ensureDays(p)),wk=weekCount(S.workouts);if(pl&&wk>=pl)sendWin(`wk:${dayISO(weekStart())}`,{icon:"🔥",title:"שבוע מלא!",sub:`כל ${pl} האימונים של השבוע הושלמו`})}};
+const _saveKg6=A.saveKg;A.saveKg=function(...a){const r=_saveKg6.apply(this,a);if(isTraineeAcct()&&S.weights.length>1){const first=+S.weights[S.weights.length-1].kg,now=+S.weights[0].kg,lost=Math.floor(first-now);if(lost>=1)sendWin(`kg:${lost}`,{icon:"⚖️",title:`ירדת ${lost} ק״ג!`,sub:`מ-${first} ל-${now} ק״ג`})}return r};
+/* ---------- modals ---------- */
+const _rm6=renderModal;renderModal=function(){const t=modal?.t;
+ if(t==="chatSheet"){mroot.innerHTML=`<div class="sheet c6-ws"><div role="dialog" aria-modal="true" aria-label="צ'אט עם המאמן">${wsSheetHtml()}</div></div>`;chat.painted=false;paint();return}
+ if(["lp6","plus6","req6","img6"].includes(t)){const h=t==="lp6"?lpModal():t==="plus6"?plusModal():t==="req6"?reqModal():imgModal();mroot.innerHTML=`<div class="sheet${t==="img6"?" c4-wide":""}"><div role="dialog" aria-modal="true">${h}</div></div>`;return}
+ _rm6()};
+function backToChat(){const prev=modal?.prev;modal=prev&&prev.t==="chatSheet"?prev:null;renderModal()}
+/* ---------- actions ---------- */
+async function sendMsg(extra){const coach=role==="coach",inp=document.getElementById("c6txt"),txt=(inp?.value||"").trim(),now=new Date().toISOString();
+ const base={id:uid(),date:now,...extra};if(txt)base.text=txt.slice(0,1500);if(chat.reply){const r=chatItems(chat.st).find(x=>x.id===chat.reply);if(r)base.replyTo={id:r.id,text:(r.text||r.req?.title||"").slice(0,120)}}
+ if(chat.att&&!extra?.media){if(chat.att.kind==="req"){base.kind="req";base.req=chat.att.req}else base.ctxCard=chat.att.ctxCard}
+ if(!base.text&&!base.media&&base.kind!=="req"){inp?.focus();return}
+ chat.reply=null;chat.att=null;if(inp){inp.value="";inp.placeholder=role==="coach"?`כתוב ל${fname(curT()?.name)}…`:`כתוב/י ל${coachName().split(" ")[0]}…`}paintPre();
+ if(!chat.st){toast("הצ'אט עוד נטען, נסו שוב בעוד רגע");return}try{if(coach){const t=curT();const cur=chat.st.cm||[];await store.chatSetC(t.traineeUid,[...cur,base].slice(-300))}else{base.from="trainee";await store.chatSendT(base)}}catch(e){console.error(e);toast(errTxt(e))}
+ store.chatState(chat.tuid,meSide(),{typingAt:""}).catch(()=>{});chat.sentTyping=0}
+function compressImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const sc=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res({data:c.toDataURL("image/jpeg",.78),w:c.width,h:c.height})};im.onerror=rej;im.src=u})}
+const blobToData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+Object.assign(A,{
+ msgCoach(ctx){if(role==="coach")return;let card=null;if(ctx){const c=sess?sess.sets.find(s=>!s.done):null;card={kind:"ex",title:ctx,sub:c?`סט ${c.setNumber} · ${c.bodyweight?"משקל גוף":(c.weight||0)+" ק״ג"} × ${c.reps||c.targetReps||""}`:""};if(/ארוח|תפריט/.test(ctx))card.kind="meal"}
+  chat.att=card?{ctxCard:card}:null;chat.reply=null;if(!chat.who)chatStart(null);
+  if(view==="session"){modal={t:"chatSheet"};renderModal()}else{view="chat";render()}setTimeout(()=>document.getElementById("c6txt")?.focus(),80)},
+ c6Back(){view="home";render()},
+ c6Send(){sendMsg()},
+ c6Q(q){const e=document.getElementById("c6txt");if(!e)return;if(q.endsWith("…")){e.value=q.slice(0,-1);e.focus();return}e.value=q;if(role!=="coach"&&!q.includes("…"))sendMsg();else e.focus()},
+ c6Reply(id){chat.reply=id;if(modal?.t==="lp6")backToChat();paintPre();document.getElementById("c6txt")?.focus()},
+ c6Unreply(){chat.reply=null;paintPre()},c6Unatt(){chat.att=null;paintPre()},
+ async c6React(a){const[id,e]=a.split("|"),cur=(myState().reacts||{})[id];const v=cur===e?"":e;if(modal?.t==="lp6")backToChat();
+  if(chat.st){const k=meSide()==="c"?"cst":"tst";chat.st[k]={...chat.st[k],reacts:{...(chat.st[k]?.reacts||{}),[id]:v}};paint()}
+  try{await store.chatState(chat.tuid,meSide(),{reacts:{[id]:v}})}catch(err){console.error(err)}},
+ c6Copy(id){const m=chatItems(chat.st).find(x=>x.id===id);backToChat();navigator.clipboard?.writeText(m?.text||"").then(()=>toast("הועתק"),()=>{})},
+ c6Plus(){if(role==="coach")return A.c6Photo();modal={t:"plus6",prev:modal};renderModal()},
+ c6ReqOpen(k){if(k==="days"){backToChat();chat.att={kind:"req",req:{type:"days",title:""}};paintPre();const e=document.getElementById("c6txt");if(e){e.placeholder="מה לשנות? למשל: השבוע לא אוכל בשלישי";e.focus()}return}modal={t:"req6",k,prev:modal.prev};renderModal()},
+ c6ReqPick(a){const i=a.indexOf("|"),type=a.slice(0,i),title=a.slice(i+1);backToChat();chat.att={kind:"req",req:{type,title}};paintPre();const e=document.getElementById("c6txt");if(e){e.placeholder="למה? למשל: כואב לי בכתף בתנועה הזאת";e.focus()}},
+ async c6Photo(){const f=await pickFile2("image/*");if(modal?.t==="plus6")backToChat();if(!f)return;if(!/^image\//.test(f.type)){toast("אפשר לשלוח תמונה");return}
+  toast("שולח תמונה…");try{const{data,w,h}=await compressImg(f);if(data.length>2.4e6){toast("התמונה גדולה מדי");return}const m=await store.mediaPut(chat.tuid,meSide(),data);mediaCache[m.id]=data;
+   const extra={media:{kind:"img",id:m.id,chunks:m.chunks,w,h}};if(chat.att?.ctxCard)extra.ctxCard=chat.att.ctxCard;await sendMsg(extra)}catch(e){console.error(e);toast("שליחת התמונה נכשלה")}},
+ c6Img(id){const m=chatItems(chat.st).find(x=>x.id===id),mid=m?.media?.id;if(!mid)return;const go2=()=>{modal={t:"img6",id:mid,prev:modal};renderModal()};if(mediaCache[mid])go2();else store.mediaGet(chat.tuid,m.from,m.media).then(d=>{mediaCache[mid]=d;go2()})},
+ async c6Play(a){const[id,side,ch]=a.split("|");if(chat.audio?.id===id){const el=chat.audio.el;el.paused?el.play():el.pause();paint();return}
+  if(chat.audio)chat.audio.el.pause();try{if(!mediaCache[id])mediaCache[id]=await store.mediaGet(chat.tuid,side,{id,chunks:+ch});const el=new Audio(mediaCache[id]);chat.audio={id,el};el.onended=el.onpause=()=>paint();await el.play();paint()}catch(e){console.error(e);toast("לא הצלחנו לנגן")}},
+ async recStart(){if(chat.rec)return;if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("ההקלטה לא נתמכת בדפדפן הזה");return}
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true}),mt=["audio/webm;codecs=opus","audio/mp4","audio/webm"].find(x=>MediaRecorder.isTypeSupported(x))||"";const r=new MediaRecorder(s,mt?{mimeType:mt,audioBitsPerSecond:24000}:{}),parts=[];
+   r.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};r.start(250);chat.rec={r,s,parts,t0:Date.now()};paintPre();
+   chat.recT=setInterval(()=>{const sec=(Date.now()-chat.rec.t0)/1000,e=document.getElementById("c6recT");if(e)e.textContent=durTxt(sec);if(sec>=60)A.recSend()},300)}catch(e){console.error(e);toast("אין גישה למיקרופון")}},
+ recCancel(){const r=chat.rec;if(!r)return;clearInterval(chat.recT);try{r.r.stop()}catch{}r.s.getTracks().forEach(t=>t.stop());chat.rec=null;paintPre()},
+ async recSend(){const r=chat.rec;if(!r)return;clearInterval(chat.recT);chat.rec=null;paintPre();const dur=Math.min(60,Math.round((Date.now()-r.t0)/1000));
+  await new Promise(res=>{r.r.onstop=res;try{r.r.stop()}catch{res()}});r.s.getTracks().forEach(t=>t.stop());if(dur<1)return;
+  try{const blob=new Blob(r.parts,{type:r.r.mimeType||"audio/webm"}),data=await blobToData(blob);if(data.length>2.4e6){toast("ההקלטה ארוכה מדי");return}toast("שולח הקלטה…");const m=await store.mediaPut(chat.tuid,meSide(),data);mediaCache[m.id]=data;await sendMsg({media:{kind:"audio",id:m.id,chunks:m.chunks,type:blob.type,dur}})}catch(e){console.error(e);toast("שליחת ההקלטה נכשלה")}},
+ c6Tpl(){chat.tpl=!chat.tpl;const e=document.getElementById("c6qr");if(e)e.innerHTML=chipsHtml()},
+ c6TplAdd(){const e=document.getElementById("c6txt"),v=(e?.value||"").trim();if(!v){toast("כתוב קודם את ההודעה, ואז שמור אותה כתבנית");e?.focus();return}S.chatTpl=[...(S.chatTpl||[]).filter(x=>x!==v),v];store.meta();chat.tpl=true;const q=document.getElementById("c6qr");if(q)q.innerHTML=chipsHtml();toast("נשמר בתבניות")},
+ c6TplFrom(id){const m=chatItems(chat.st).find(x=>x.id===id);backToChat();if(!m?.text)return;S.chatTpl=[...(S.chatTpl||[]).filter(x=>x!==m.text),m.text];store.meta();chat.tpl=true;const q=document.getElementById("c6qr");if(q)q.innerHTML=chipsHtml();toast("נשמר בתבניות")},
+ c6TplDel(i){S.chatTpl=(S.chatTpl||[]).filter((_,j)=>j!==+i);store.meta();const q=document.getElementById("c6qr");if(q)q.innerHTML=chipsHtml()},
+ c6Gf(k){chat.gf=k;render()},
+ async c6ReqDone(id,note){const t=curT();if(!t)return;const v={s:"done",note:typeof note==="string"?note:"",at:new Date().toISOString()};if(chat.st){chat.st.cst={...chat.st.cst,reqs:{...(chat.st.cst?.reqs||{}),[id]:v}};paint()}
+  try{await store.chatState(t.traineeUid,"c",{reqs:{[id]:v}})}catch(e){console.error(e);toast(errTxt(e))}},
+ c6ReqDo(id){const m=chatItems(chat.st).find(x=>x.id===id);if(!m)return;const t=curT();cv.reqId=id;
+  if(m.req?.type==="menu"){if(tv.data?.menu)A.menuEdit();else A.menuNew();return}
+  ttab="plan";ped=null;render();if(m.req?.type!=="ex"||!ped?.plan)return;const nm=(m.req.title||"").split(" · ")[0];
+  const wi=ped.plan.cycle.findIndex(k=>ped.plan.workouts[k].exercises.some(e=>e.name===nm));if(wi<0){toast("התרגיל כבר לא בתוכנית");return}
+  ped.wi=wi;render();const i=curEx().exercises.findIndex(e=>e.name===nm);if(i>=0)A.peSwap(i)},
+ avOn(){const a=S.settings.avail||{on:false,days:[0,1,2,3,4],from:"08:00",to:"20:00",msg:""};a.on=!a.on;S.settings.avail=a;store.meta();pushAvail();render()},
+ avDay(j){const a=S.settings.avail;const d=+j;a.days=a.days.includes(d)?a.days.filter(x=>x!==d):[...a.days,d].sort();render()},
+ avSave(){const a=S.settings.avail;a.from=document.getElementById("avFrom").value||a.from;a.to=document.getElementById("avTo").value||a.to;a.msg=document.getElementById("avMsg").value.trim();store.meta();pushAvail();toast("נשמר")},
+});
+function pushAvail(){const a=S.settings.avail;trainees.filter(t=>t.traineeUid).forEach(t=>store.chatState(t.traineeUid,"c",{avail:a}).catch(e=>console.error(e)))}
+function pickFile2(accept){return new Promise(res=>{const i=document.createElement("input");i.type="file";i.accept=accept;i.onchange=()=>res(i.files[0]||null);i.click()})}
+/* when a request led to swapping an exercise, mark it handled */
+const _pick6=A.pick;A.pick=function(name){const swap=modal?.ctx==="pe-swap",old=swap?curEx().exercises[modal.idx]?.name:"";const r=_pick6(name);
+ if(swap&&cv.reqId){const id=cv.reqId;cv.reqId=null;A.c6ReqDone(id,`הוחלף ב${name}. לא לשכוח "שלח"`);toast("סומן כטופל. עכשיו לשלוח את התוכנית")}return r};
+const _meSend6=A.meSend;A.meSend=async function(){const id=cv.reqId;await _meSend6();if(id&&!modal){cv.reqId=null;A.c6ReqDone(id,"התפריט עודכן")}};
+/* start/stop listeners with the views */
+const _r6=render;render=function(){if(role==="coach"){if(view==="ctrainee"){const t=curT();if(t&&tv.email===t.email&&tv.status==="ok")chatStart(t)}else if(chat.who&&chat.who!=="me")chatStop()}_r6();if(document.getElementById("c6th")){chat.painted=false;paint()}};
+
+
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
@@ -1844,7 +2047,7 @@ loadExt();
  const fresh=!S.settings.onboarded&&!S.plan&&!S.profile&&!S.coachPlan&&!S.workouts.length&&!S.runs.length&&!store.usernameOf(user?.email);
  await new Promise(r=>setTimeout(r,Math.max(0,1300-(Date.now()-T0))));
  if(TLINK&&store.usernameOf(user?.email)!==TLINK){view="tlink";render();return}if(TLINK)clearTLink();
- view=role==="coach"?"overview":(pendDocs().length?"sign":"home");render();
+ view=role==="coach"?"overview":(pendDocs().length?"sign":"home");if(role!=="coach")chatStart(null);render();
 }).catch(e=>{console.error(e);app.innerHTML=`<div class="wrap"><p class="s14">לא הצלחנו להתחבר ל-Firebase. בדוק את ההגדרות ב-firebase-config.js.</p></div>`});
 
 document.addEventListener("pt-logout",()=>store.logout());

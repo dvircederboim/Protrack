@@ -94,6 +94,7 @@ export async function load() {
     S.custom = d.custom || [];
     S.tplPlans = d.tplPlans || [];
     S.tplMenus = d.tplMenus || [];
+    S.chatTpl = d.chatTpl || [];
     S.plan = d.plan || null;
     S.profile = d.profile || null;
   }
@@ -117,7 +118,7 @@ export function meta() {
   const S = getS();
   fire(f.setDoc(f.doc(db, "users", uid), clean({
     settings: S.settings, guides: S.guides, overrides: S.overrides, custom: S.custom,
-    tplPlans: S.tplPlans || [], tplMenus: S.tplMenus || [],
+    tplPlans: S.tplPlans || [], tplMenus: S.tplMenus || [], chatTpl: S.chatTpl || [],
     plan: S.plan || null, profile: S.profile || null,
     updated_at: new Date().toISOString(),
   }), { merge: true }));
@@ -376,4 +377,59 @@ export async function signDoc(rec) {
   if (!cloud) { const o = LD(); o.signs = o.signs || {}; o.signs[rec.id] = rec; LDsave(o); return; }
   const { f, db } = F;
   await f.setDoc(f.doc(db, "users", uid, "signs", rec.id), clean(rec));
+}
+
+/* ---------- live chat ----------
+   trainee messages:  users/{t}/messages/{id}          (trainee writes)
+   coach messages:    users/{t}/coach/chat {msgs:[]}    (coach writes; trainee may update reactions)
+   coach state:       users/{t}/coach/cstate            (coach: readAt, typingAt, seenAt, reacts, reqs, avail)
+   trainee state:     users/{t}/tstate/s                (trainee: readAt, typingAt, seenAt, reacts)
+   media:             users/{t}/media/{id}_{i} (trainee) · users/{t}/coach/m_{id}_{i} (coach) */
+const LC = () => { try { return JSON.parse(localStorage.getItem("pt_chat_local") || "{}"); } catch { return {}; } };
+const LCsave = (o) => { try { localStorage.setItem("pt_chat_local", JSON.stringify(o)); } catch (e) { console.error(e); } };
+const localChat = () => { const o = LC(); return { tm: o.tm || [], cm: o.cm || [], cst: o.cst || {}, tst: o.tst || {} }; };
+export const myUid = () => uid;
+export function chatListen(traineeUid, cb) {
+  if (!cloud) { let last = ""; const tick = () => { const s = JSON.stringify(localChat()); if (s !== last) { last = s; cb(JSON.parse(s)); } }; tick(); const h = setInterval(tick, 700); return () => clearInterval(h); }
+  const { f, db } = F, t = traineeUid || uid, st = { tm: [], cm: [], cst: {}, tst: {} }, push = () => cb({ ...st });
+  const un = [
+    f.onSnapshot(f.query(f.collection(db, "users", t, "messages"), f.orderBy("date", "desc"), f.limit(150)), (s) => { st.tm = s.docs.map((d) => d.data()); push(); }, (e) => console.error(e)),
+    f.onSnapshot(f.doc(db, "users", t, "coach", "chat"), (d) => { st.cm = d.exists() ? d.data().msgs || [] : []; push(); }, (e) => console.error(e)),
+    f.onSnapshot(f.doc(db, "users", t, "coach", "cstate"), (d) => { st.cst = d.exists() ? d.data() : {}; push(); }, (e) => console.error(e)),
+    f.onSnapshot(f.doc(db, "users", t, "tstate", "s"), (d) => { st.tst = d.exists() ? d.data() : {}; push(); }, (e) => console.error(e)),
+  ];
+  return () => un.forEach((u) => u());
+}
+export async function chatSendT(rec) {
+  if (!cloud) { const o = LC(); o.tm = [rec, ...(o.tm || []).filter((x) => x.id !== rec.id)]; LCsave(o); return; }
+  const { f, db } = F;
+  await f.setDoc(f.doc(db, "users", uid, "messages", rec.id), clean(rec));
+}
+export async function chatSetC(traineeUid, msgs) {
+  if (!cloud) { const o = LC(); o.cm = msgs; LCsave(o); return; }
+  const { f, db } = F;
+  await f.setDoc(f.doc(db, "users", traineeUid, "coach", "chat"), clean({ msgs, updated: new Date().toISOString(), coachUid: uid }));
+}
+// side "c": coach state (coach writes); side "t": trainee state (trainee writes).
+export async function chatState(traineeUid, side, patch) {
+  if (!cloud) { const o = LC(); const k = side === "c" ? "cst" : "tst"; o[k] = { ...(o[k] || {}), ...patch }; LCsave(o); return; }
+  const { f, db } = F, t = traineeUid || uid;
+  const ref = side === "c" ? f.doc(db, "users", t, "coach", "cstate") : f.doc(db, "users", t, "tstate", "s");
+  await f.setDoc(ref, clean(patch), { merge: true });
+}
+export async function mediaPut(traineeUid, side, dataUrl) {
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), parts = split(dataUrl);
+  if (!cloud) { const o = LC(); o.media = o.media || {}; o.media[id] = dataUrl; LCsave(o); return { id, chunks: parts.length }; }
+  const { f, db } = F, t = traineeUid || uid;
+  for (let i = 0; i < parts.length; i++) {
+    const ref = side === "c" ? f.doc(db, "users", t, "coach", `m_${id}_${i}`) : f.doc(db, "users", t, "media", `${id}_${i}`);
+    await f.setDoc(ref, { data: parts[i] });
+  }
+  return { id, chunks: parts.length };
+}
+export async function mediaGet(traineeUid, side, m) {
+  if (!cloud) return LC().media?.[m.id] || "";
+  const { f, db } = F, t = traineeUid || uid;
+  const ps = await Promise.all([...Array(m.chunks)].map((_, i) => f.getDoc(side === "c" ? f.doc(db, "users", t, "coach", `m_${m.id}_${i}`) : f.doc(db, "users", t, "media", `${m.id}_${i}`))));
+  return ps.map((p) => p.data()?.data || "").join("");
 }
