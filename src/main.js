@@ -2035,6 +2035,13 @@ V.messages=function(){if(!traineesLoaded){loadTrainees();return`<p class="s13 m4
  return`${isDesk()?"":back("overview")}`+c4head("הודעות",u?`${u} הודעות שלא נקראו`:"הכל נקרא")+`<div class="card c7-box mt16">${convoList()}</div>`};
 
 
+
+/* ---------- new version available: offer a refresh ---------- */
+const myBundle=[...document.scripts].map(s=>s.src).find(s=>/assets\/index-/.test(s))||"";
+async function checkUpdate(){if(!myBundle||!import.meta.env.PROD)return;try{const h=await (await fetch("./?v="+Date.now(),{cache:"no-store"})).text(),m=h.match(/assets\/index-[^"']+\.js/);
+ if(m&&!myBundle.includes(m[0])&&!document.getElementById("updBar")){const d=document.createElement("div");d.id="updBar";d.className="upd-bar";d.innerHTML=`<span>יש גרסה חדשה של האפליקציה</span><button onclick="location.reload()">רענון</button>`;document.body.appendChild(d)}}catch(e){}}
+setTimeout(checkUpdate,4000);setInterval(checkUpdate,5*60000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
+
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
