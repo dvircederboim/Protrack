@@ -2254,6 +2254,64 @@ const _vm13=V.menu;V.menu=function(){const h=_vm13();const id=nutDay||dayISO(),r
  return h.replace(/<div class="card strip">[\s\S]*?<\/span><\/div>/,card)};
 /* v14: demo-mode banner for the coach */
 if(store.DEMO){const b=document.createElement("div");b.className="demo14";b.innerHTML=`<b>מצב הדגמה</b><span>25 מתאמני דמה · רק במכשיר הזה, לא נשמר</span><a href="./?demo=0">יציאה</a>`;document.body.appendChild(b)}
+/* ================= v15: coach overview — KPI row, one "needs attention" list with categories, smooth yearly chart ================= */
+let ovCat="all",ovAll=false,ovMetric="tr";
+const CAT15={plan:["שינוי תוכנית","#7C3AED"],nut:["תזונה","#E11D2E"],msg:["הודעות","#0B0B0C"],idle:["לא מתאמנים","#B45309"],pay:["תשלומים","#15803D"]};
+function ring15(p,c){const R=26,C=2*Math.PI*R;return`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${R}" fill="none" stroke="#F1F1F3" stroke-width="7"/><circle cx="32" cy="32" r="${R}" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C*Math.max(0,Math.min(1,p))).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/></svg>`}
+function items15(){const out=[],dn=S.settings.attnDone||{},now=Date.now(),D3=3*864e5;
+ trainees.forEach(t=>{const d=trData(t),em=esc(t.email);
+  alertsFor(t).forEach(a=>{
+   if(a.kind==="plan")out.push({cat:"plan",t,txt:a.txt,lvl:a.lvl,act:"עדכון תוכנית",go:"bld:"+t.email});
+   else if(a.kind==="idle")out.push({cat:"idle",t,txt:a.txt,lvl:a.lvl,act:"שליחת הודעה",go:"chat:"+t.email});
+   else if(a.kind==="pay")out.push({cat:"pay",t,txt:a.txt,lvl:"r",act:"התקבל",pay:t.email})});
+  if(!d)return;
+  (d.messages||[]).filter(m=>m.kind==="req"&&now-new Date(m.date)<14*864e5&&!dn["req|"+m.id]).forEach(m=>{const k=m.req?.type==="menu"?"nut":"plan";out.push({cat:k,t,txt:"בקשה: "+(m.req?.title||m.text||""),lvl:"r",act:k==="nut"?"תפריט":"עדכון תוכנית",go:(k==="nut"?"tr:":"bld:")+t.email,when:m.date})});
+  if(d.menu){const last=(d.meals||[]).filter(r=>(r.log||[]).length).map(r=>r.id).sort().pop(),days=last?daysBetween(last,dayISO()):null;
+   const key=`${t.email}|nut|${last||"none"}`;if(!dn[key]&&(days===null?t.traineeUid:days>=3))out.push({cat:"nut",t,txt:days===null?"עוד לא תיעד ארוחות":`לא תיעד ארוחות ${days} ימים`,lvl:days!==null&&days>=5?"r":"y",act:"תזכורת",go:"chat:"+t.email,key})}
+  const un=unreadOf(t);if(un){const lm=(d.messages||[]).slice().sort((a,b)=>a.date<b.date?1:-1)[0];out.push({cat:"msg",t,txt:lm?`״${lastPreview(lm)}״`:"הודעה חדשה",lvl:"r",act:"תשובה",go:"chat:"+t.email,when:lm?.date,n:un})}
+  const ps=payState(t);if(ps?.cls==="mid")out.push({cat:"pay",t,txt:`התשלום מתחדש ${ps.txt}`,lvl:"y",act:"תזכורת",go:"tr:"+t.email})});
+ return out.sort((a,b)=>(a.lvl==="r"?0:1)-(b.lvl==="r"?0:1)||((b.when||"")>(a.when||"")?1:-1))}
+function attn15(dk){const all=items15(),cnt=k=>all.filter(i=>i.cat===k).length,list=ovCat==="all"?all:all.filter(i=>i.cat===ovCat),lim=ovAll?list.length:(dk?7:5);
+ const tabs=`<div class="t15" role="tablist" aria-label="סינון לפי קטגוריה"><button role="tab" aria-selected="${ovCat==="all"}" class="${ovCat==="all"?"on":""}" data-act="ovCat" data-arg="all">הכל<i>${all.length}</i></button>${Object.entries(CAT15).filter(([k])=>cnt(k)).map(([k,[n]])=>`<button role="tab" aria-selected="${ovCat===k}" class="${ovCat===k?"on":""}" data-act="ovCat" data-arg="${k}">${n}<i>${cnt(k)}</i></button>`).join("")}</div>`;
+ const rows=list.slice(0,lim).map(i=>{const[cn,cc]=CAT15[i.cat],when=i.when?convoTime(i.when):"";
+  return`<div class="r15"><button class="r15-m" data-act="go" data-arg="tr:${esc(i.t.email)}">${avatar(i.t.name,i.lvl==="r"&&i.cat!=="msg"?"r":"")}<span class="r15-t"><span class="r15-l1"><b>${esc(i.t.name)}</b><span class="r15-c" style="color:${cc}"><i style="background:${cc}"></i>${cn}</span></span><small>${esc(i.txt)}</small></span></button>${when?`<time>${when}</time>`:""}${i.pay?`<button class="mini dark" data-act="payQuick" data-arg="${esc(i.pay)}">${i.act}</button>`:`<button class="mini" data-act="go" data-arg="${esc(i.go)}">${i.act}</button>`}</div>`}).join("");
+ const more=list.length>lim?`<button class="r15-more" data-act="ovAll">הצג את כל ${list.length} ${ic("left")}</button>`:ovAll&&list.length>(dk?7:5)?`<button class="r15-more" data-act="ovAll">הצג פחות</button>`:"";
+ return`<div class="card c15-a"><div class="row"><h3 style="flex:1">דורש תשומת לב</h3><span class="s12 m40">${all.length} פריטים</span></div>${tabs}<div class="r15-l">${rows||`<p class="s13 m40 p16">הכל במסלול. אין כרגע משהו שדורש טיפול.</p>`}</div>${more}</div>`}
+/* months: last 12 including current, oldest first */
+function months15(){const o=[],n=new Date();for(let i=11;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1);o.push({k:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`,l:d.toLocaleDateString("he-IL",{month:"short"}),end:new Date(d.getFullYear(),d.getMonth()+1,1)})}return o}
+function series15(m){const ms=months15();
+ if(m==="rev")return ms.map(x=>({...x,v:trainees.reduce((s,t)=>s+(t.payments||[]).filter(p=>String(p.date).slice(0,7)===x.k).reduce((a,p)=>a+(+p.amount||0),0),0)}));
+ return ms.map(x=>({...x,v:trainees.filter(t=>t.created&&new Date(t.created)<x.end).length}))}
+function curve15(pts){const n=pts.length;if(n<2)return"";const d=[];for(let i=0;i<n-1;i++)d.push((pts[i+1].y-pts[i].y)/(pts[i+1].x-pts[i].x));
+ const m=[d[0],...d.slice(1).map((v,i)=>d[i]*v<=0?0:(d[i]+v)/2),d[n-2]];
+ for(let i=0;i<n-1;i++){if(d[i]===0){m[i]=m[i+1]=0;continue}const a=m[i]/d[i],b=m[i+1]/d[i],h=Math.hypot(a,b);if(h>3){m[i]=3/h*a*d[i];m[i+1]=3/h*b*d[i]}}
+ let p=`M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;for(let i=0;i<n-1;i++){const dx=(pts[i+1].x-pts[i].x)/3;p+=` C${(pts[i].x+dx).toFixed(1)},${(pts[i].y+m[i]*dx).toFixed(1)} ${(pts[i+1].x-dx).toFixed(1)},${(pts[i+1].y-m[i+1]*dx).toFixed(1)} ${pts[i+1].x.toFixed(1)},${pts[i+1].y.toFixed(1)}`}return p}
+function chart15(){const s=series15(ovMetric),W=480,H=170,mx=Math.max(1,...s.map(x=>x.v))*1.15,cur=s[s.length-1],prev=s[s.length-2],diff=cur.v-prev.v;
+ const X=i=>W-10-i*(W-20)/(s.length-1),Y=v=>H-(v/mx)*(H-24),pts=s.map((x,i)=>({x:X(i),y:Y(x.v)}));const c=curve15(pts),fmt=v=>ovMetric==="rev"?"₪"+Math.round(v).toLocaleString("en-US"):v;
+ const lbl=ovMetric==="rev"?"הכנסות החודש":"מתאמנים החודש",cx=pts[pts.length-1];
+ const pill=`<g><circle cx="${cx.x}" cy="${cx.y}" r="6" fill="#fff" stroke="#E11D2E" stroke-width="3"/><rect x="${cx.x+10}" y="${cx.y-30}" width="${ovMetric==="rev"?96:72}" height="26" rx="13" fill="#0B0B0C"/><text x="${cx.x+10+(ovMetric==="rev"?48:36)}" y="${cx.y-12}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${esc(cur.l)} · ${fmt(cur.v)}</text></g>`;
+ const hits=s.map((x,i)=>`<rect x="${X(i)-18}" y="0" width="36" height="${H}" fill="transparent"><title>${x.l}: ${fmt(x.v)}</title></rect>`).join("");
+ const labels=s.map((x,i)=>`<text x="${X(i)}" y="${H+18}" text-anchor="middle" font-size="11" fill="${i===s.length-1?"#0B0B0C":"#6B6B73"}" font-weight="${i===s.length-1?700:400}">${esc(x.l)}</text>`).join("");
+ const chip=prev.v||diff?`<span class="chip15 ${diff>=0?"up":"dn"}">${diff>=0?"+":"−"}${fmt(Math.abs(diff))} מ${esc(prev.l)}</span>`:"";
+ return`<div class="card c15-c"><h3>לאורך השנה</h3><div class="row" style="align-items:baseline;gap:8px;margin-top:4px;flex-wrap:wrap"><b class="c15-big">${fmt(cur.v)}</b><span class="s12 m40">${lbl}</span>${chip}</div>
+ <div class="t15" role="tablist" aria-label="מה להציג"><button role="tab" aria-selected="${ovMetric==="tr"}" class="${ovMetric==="tr"?"on":""}" data-act="ovMetric" data-arg="tr">מתאמנים</button><button role="tab" aria-selected="${ovMetric==="rev"}" class="${ovMetric==="rev"?"on":""}" data-act="ovMetric" data-arg="rev">הכנסות</button></div>
+ <svg class="c15-svg" viewBox="0 -8 ${W} ${H+32}" role="img" aria-label="${esc(lbl)} ב-12 החודשים האחרונים"><defs><linearGradient id="g15" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E11D2E" stop-opacity=".22"/><stop offset="1" stop-color="#E11D2E" stop-opacity="0"/></linearGradient></defs>
+ <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#ECECEE"/><path d="${c} L${pts[pts.length-1].x},${H} L${pts[0].x},${H} Z" fill="url(#g15)"/><path d="${c}" fill="none" stroke="#E11D2E" stroke-width="3" stroke-linecap="round"/>${pill}${labels}${hits}</svg></div>`}
+V.overview=function(){
+ if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">טוען…</p>`}
+ const dk=isDesk(),act=trainees.filter(t=>t.traineeUid).length,wk=trainees.reduce((a,t)=>a+(trData(t)?weekCount(trData(t).workouts):0),0),pl=trainees.reduce((a,t)=>a+plannedDays(trData(t)?.plan),0);
+ const exp=trainees.reduce((a,t)=>a+(+t.payment?.amount||0),0),inc=incomeMonth(),lm=new Date();lm.setDate(1);lm.setMonth(lm.getMonth()-1);const lk=dayISO(lm).slice(0,7);
+ const incPrev=trainees.reduce((s,t)=>s+(t.payments||[]).filter(p=>String(p.date).slice(0,7)===lk).reduce((a,p)=>a+(+p.amount||0),0),0),pct=incPrev?Math.round(100*(inc-incPrev)/incPrev):null;
+ const open=trainees.filter(t=>payState(t)?.cls==="bad").length,mk=dayISO().slice(0,7),nw=trainees.filter(t=>String(t.created||"").slice(0,7)===mk).length;
+ const na=trainees.map(t=>nutAdh(t)).filter(v=>v!==null),nut=na.length?Math.round(na.reduce((a,v)=>a+v,0)/na.length):null,wp=pl?Math.round(100*wk/pl):null;
+ const k1=`<div class="card k15"><span class="s13 m40">רווח החודש</span><b class="k15-v">${nis(inc)}</b>${pct!==null?`<span class="chip15 ${pct>=0?"up":"dn"}">${pct>=0?"+":"−"}${Math.abs(pct)}% מהחודש שעבר</span>`:""}<span class="s12 m40">מתוך ${nis(exp)} צפוי${open?` · ${open} תשלומים פתוחים`:""}</span></div>`;
+ const k2=`<div class="card k15"><span class="s13 m40">מתאמנים פעילים</span><b class="k15-v"><bdi>${act}<small> / ${trainees.length}</small></bdi></b>${nw?`<span class="chip15 up">+${nw} החודש</span>`:""}<span class="s12 m40">${nw?`${nw} חדשים החודש`:"אין מתאמנים חדשים החודש"}</span></div>`;
+ const rg=(v,c,n)=>`<div class="k15-r"><div class="k15-rc">${ring15((v||0)/100,c)}<b>${v===null?"—":v+"%"}</b></div><span>${n}</span></div>`;
+ const k3=`<div class="card k15"><span class="s13 m40">עמידה ביעדים השבוע</span><div class="k15-rs">${rg(wp,"#E11D2E","אימונים")}${rg(nut,"#0B0B0C","תזונה")}</div></div>`;
+ const add=`<button class="${dk?"btn dk-add":"ib red"}" data-act="go" data-arg="newtr" aria-label="מתאמן חדש">${ic("plus")}${dk?" מתאמן חדש":""}</button>`;
+ const head=c4head(`${greet()}${firstName()?", "+esc(firstName()):""}`,todayStr(),add);
+ return head+`<div class="k15-row">${k1}${k2}${k3}</div><div class="c15-g">${attn15(dk)}${chart15()}</div>`};
+Object.assign(A,{ovCat(k){ovCat=k;ovAll=false;render()},ovAll(){ovAll=!ovAll;render()},ovMetric(k){ovMetric=k;render()}});
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
