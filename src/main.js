@@ -2017,6 +2017,24 @@ const _meSend6=A.meSend;A.meSend=async function(){const id=cv.reqId;await _meSen
 const _r6=render;render=function(){if(role==="coach"){if(view==="ctrainee"){const t=curT();if(t&&tv.email===t.email&&tv.status==="ok")chatStart(t)}else if(chat.who&&chat.who!=="me")chatStop()}_r6();if(document.getElementById("c6th")){chat.painted=false;paint()}};
 
 
+
+/* ================= v7: WhatsApp-style chat list ================= */
+function lastPreview(m){if(!m)return"עוד אין הודעות";if(m.kind==="pay")return"₪ בקשת תשלום";if(m.kind==="win")return`${m.icon||"🏆"} ${m.title}`;if(m.kind==="req")return`בקשה: ${m.req?.title||m.text||""}`;
+ if(m.media?.kind==="img")return`📷 ${m.text||"תמונה"}`;if(m.media?.kind==="audio")return`🎤 הודעה קולית (${durTxt(m.media.dur||0)})`;return m.text||""}
+function convos(){return trainees.filter(t=>t.traineeUid).map(t=>{const d=trData(t),ms=[...(d?.messages||[]).map(m=>({...m,f:"t"})),...(d?.chat?.msgs||[]).map(m=>({...m,f:"c"}))].sort((a,b)=>a.date<b.date?1:-1);return{t,last:ms[0],n:unreadOf(t)}})
+ .sort((a,b)=>(b.n?1:0)-(a.n?1:0)||((b.last?.date||"")>(a.last?.date||"")?1:-1))}
+const convoTime=d=>{if(!d)return"";const x=new Date(d),dd=daysBetween(dayISO(x),dayISO());return dd===0?hm(d):dd===1?"אתמול":dd<7?x.toLocaleDateString("he-IL",{weekday:"long"}):x.toLocaleDateString("he-IL",{day:"numeric",month:"numeric"})};
+function convoRow(r){const m=r.last,mine=m?.f==="c";
+ return`<button class="c7-row${r.n?" new":""}" data-act="go" data-arg="chat:${esc(r.t.email)}">${avatar(r.t.name,r.n?"r":"")}<span class="c7-mid"><span class="c7-l1"><b>${esc(r.t.name)}</b><time>${convoTime(m?.date)}</time></span><span class="c7-l2"><span class="c7-pv">${mine?`<i class="c7-tk">✓✓</i>`:""}${esc(lastPreview(m))}</span>${r.n?`<span class="c7-n">${r.n}</span>`:""}</span></span></button>`}
+function convoList(max){const l=convos();return l.slice(0,max||l.length).map(convoRow).join("")||`<p class="s13 m40 p16">עוד אין מתאמנים מחוברים.</p>`}
+const _ov7=V.overview;V.overview=function(){const h=_ov7();const k=h.indexOf('<h3>הודעות</h3>');if(k<0)return h;
+ const start=h.lastIndexOf('<div class="card c4-p">',k),end=h.indexOf('<div class="card c4-p"><div class="c4-ph"><h3>חובות ותשלומים',k);if(start<0||end<0)return h;
+ const u=unreadTotal(),box=`<div class="card c4-p c7-box"><div class="c4-ph"><h3>הודעות</h3>${u?`<span class="badge r">${u} חדשות</span>`:""}<button class="c4-more" data-act="go" data-arg="messages">הכל ${ic("left")}</button></div>${convoList(isDesk()?5:4)}</div>`;
+ return h.slice(0,start)+box+h.slice(end)};
+V.messages=function(){if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">טוען…</p>`}const u=unreadTotal();
+ return`${isDesk()?"":back("overview")}`+c4head("הודעות",u?`${u} הודעות שלא נקראו`:"הכל נקרא")+`<div class="card c7-box mt16">${convoList()}</div>`};
+
+
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
