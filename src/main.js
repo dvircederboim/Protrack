@@ -398,9 +398,9 @@ function runCalc(f){const g=id=>document.getElementById(id),K=g("rkm"),M=g("rmin
 document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(!t)return;e.preventDefault();A[t.dataset.act]?.(t.dataset.arg,t)});
 document.addEventListener("submit",e=>{const f=e.target.closest("[data-form]");if(!f)return;e.preventDefault();A[f.dataset.form]?.()});
 document.addEventListener("input",e=>{const t=e.target.closest("[data-in]");if(t)IN[t.dataset.in]?.(t.value,t)});
-document.addEventListener("change",e=>{if(e.target.id!=="photoIn")return;const f=e.target.files?.[0];e.target.value="";if(!f)return;const r=new FileReader();
+function saveProgressPhoto27(f){const r=new FileReader();
  r.onload=()=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,1080/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
- const dataUrl=c.toDataURL("image/jpeg",.82);toast("מעלה תמונה…");c.toBlob(async blob=>{try{const rec=await store.addPhoto(blob,dataUrl,uid());S.photos.unshift(rec);store.put("photos",rec);render();toast("התמונה נשמרה")}catch(err){console.error(err);toast("העלאת התמונה נכשלה")}},"image/jpeg",.82)};img.src=r.result};r.readAsDataURL(f)});
+ const dataUrl=c.toDataURL("image/jpeg",.82);toast("מעלה תמונה…");c.toBlob(async blob=>{try{const rec=await store.addPhoto(blob,dataUrl,uid());S.photos.unshift(rec);store.put("photos",rec);render();toast("התמונה נשמרה")}catch(err){console.error(err);toast("העלאת התמונה נכשלה")}},"image/jpeg",.82)};img.onerror=()=>toast("התמונה אינה נתמכת");img.src=r.result};r.onerror=()=>toast("קריאת התמונה נכשלה");r.readAsDataURL(f)}
 
 /* ---------- app (real version) additions ---------- */
 function addRun(r){S.runs.unshift(r);store.put("runs",r)}
@@ -1087,10 +1087,10 @@ V.menu=function(){
  return hdr("התזונה שלי",new Date(id).toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"}))+`<div class="ds">${strip}</div>
  <div class="card strip"><b>${eat.toLocaleString("en-US")}</b><div class="bar" style="margin:0;flex:1"><i style="width:${tg?Math.min(100,eat/tg*100):0}%"></i></div><span class="s12 m40" style="font-weight:700">${tg?tg.toLocaleString("en-US")+" קל׳":"קל׳"}</span></div>
  <div class="sec"><h3>${id===dayISO()?"מה אכלתי היום":"מה אכלתי"}</h3><span class="s12 m40">${log.length} ארוחות</span></div>${meals||`<div class="card empty"><span class="ico">${ic("food")}</span><p class="s13 m40">עוד לא נרשמו ארוחות${id===dayISO()?" היום":""}.</p></div>`}${legacy}
- ${id===dayISO()?`<button class="btn mt12" data-act="newMeal">${ic("plus")} ארוחה חדשה</button>`:""}`};
+ `};
 function mealType(){const h=new Date().getHours();return h<10?"b":h<12?"m":h<16?"l":h<21?"d":"s"}
 function mealModal(){const m=modal,tot=m.rows.reduce((a,r)=>a+(+r.kcal||0),0);
- return`<h3>ארוחה חדשה</h3><p class="s12 m40 mt4">איזו ארוחה אכלת?</p><div class="chips mt12">${MEAL_ORDER.map(k=>`<button class="chip${m.type===k?" on":""}" data-act="mealType" data-arg="${k}">${MEAL_T[k].replace("ארוחת ","")}</button>`).join("")}</div>
+ return`<h3>ארוחה חדשה להיום</h3><p class="s12 m40 mt4">איזו ארוחה אכלת?</p><div class="chips mt12">${MEAL_ORDER.map(k=>`<button class="chip${m.type===k?" on":""}" data-act="mealType" data-arg="${k}">${MEAL_T[k].replace("ארוחת ","")}</button>`).join("")}</div>
  <div class="fr-h"><span>מה אכלת</span><span>כמה גרם</span><span>קל׳</span></div>
  ${m.rows.map((r,i)=>`<div class="fr"><input class="field sm" list="foodList" data-food="n" data-i="${i}" value="${esc(r.name)}" placeholder="למשל: חזה עוף צלוי" aria-label="מוצר ${i+1}"><input class="field sm" type="number" inputmode="numeric" dir="ltr" data-food="g" data-i="${i}" value="${esc(r.g)}" placeholder="גרם" aria-label="גרמים"><input class="field sm" type="number" inputmode="numeric" dir="ltr" data-food="k" data-i="${i}" value="${esc(r.kcal)}" placeholder="—" aria-label="קלוריות"></div>`).join("")}
  <datalist id="foodList">${FOODS.map(f=>`<option value="${esc(f[0])}">${f[1]} קל׳ ל-100 גר׳</option>`).join("")}</datalist>
@@ -2061,7 +2061,7 @@ const MB8={mic:'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentCol
 const EMO8=["👍","💪","🔥","👏","❤️","😊","😅","🙏","✅","🎉","😂","🤔","💧","🥗","🏋️","⭐"];
 const emoHtml=()=>`<div class="c8-emo" id="c8emo">${EMO8.map(e=>`<button data-act="c8Emo" data-arg="${e}" aria-label="${e}">${e}</button>`).join("")}</div>`;
 chatBox=function(opts={}){const coach=role==="coach";
- return`<div class="c6 c8${opts.sheet?" sheet6":""}${opts.full?" full6":""}"><div class="c6-top">${opts.full?`<button class="ib" data-act="c6Back" aria-label="חזרה">${ic("right")}</button>`:""}<div class="c6-hd" id="c6hd">${headHtml()}</div>${coach?`<button class="c8-hb" data-act="payReq" aria-label="בקשת תשלום">₪</button>`:""}</div>
+ return`<div class="c6 c8${opts.sheet?" sheet6":""}${opts.full?" full6":""}"><div class="c6-top">${opts.full?`<button class="ib" data-act="c6Back" aria-label="חזרה">${ic("right")}</button>`:""}<div class="c6-hd" id="c6hd">${headHtml()}</div>${!coach&&opts.full&&/^[1-9]\d{10,14}$/.test(waNum23(S.coachPlan?.coachPhone))?`<a class="wa27" href="https://wa.me/${waNum23(S.coachPlan.coachPhone)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`:""}${coach?`<button class="c8-hb" data-act="payReq" aria-label="בקשת תשלום">₪</button>`:""}</div>
  <div class="c6-th" id="c6th" role="log" aria-live="polite">${threadHtml()}</div>${opts.ws||chat.chips?`<div class="c6-qr" id="c6qr">${chipsHtml(opts.ws)}</div>`:""}${chat.emo?emoHtml():""}<div id="c6pre">${preHtml()}</div>
  <div class="c8-in"><div class="c8-pill"><button data-act="c8EmoT" aria-label="אימוג׳י">${ic("smile8")}</button><input id="c6txt" data-ph="1" placeholder="הודעה" aria-label="הודעה" enterkeyhint="send" autocomplete="off"><button data-act="c6Plus" aria-label="צירוף">${ic("clip8")}</button><button data-act="c6Photo" aria-label="תמונה">${ic("cam8")}</button></div><button class="c8-mb" id="c8mb" data-act="c8Main" aria-label="הקלטה קולית">${MB8.mic}</button></div></div>`};
 function upd8(){const i=document.getElementById("c6txt"),b=document.getElementById("c8mb");if(!b)return;const s=!!(i&&i.value.trim());if(b.dataset.s===String(s))return;b.dataset.s=String(s);b.innerHTML=s?MB8.send:MB8.mic;b.setAttribute("aria-label",s?"שלח":"הקלטה קולית")}
@@ -2171,7 +2171,7 @@ Object.assign(A,{
  sessMenu(){modal={t:"ex9"};renderModal()},
  jump9(ix){const d=sess.sets.filter(s=>s.done),u=sess.sets.filter(s=>!s.done),a=u.filter(s=>String(s.exerciseIndex)===String(ix)),b=u.filter(s=>String(s.exerciseIndex)!==String(ix));sess.sets=[...d,...a,...b];modal=null;render();save9()},
  st9(a){const[k,d]=a.split("|"),c=cur9();if(!c)return;try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
-  if(k==="w"){const v=Math.max(0,Math.round(((parseFloat(c.weight)||0)+(d==="+"?2.5:-2.5))*10)/10);c.weight=v}else{const b=parseInt(c.reps)||parseInt(String(c.repsLabel||"").split("-").pop())||0;c.reps=Math.max(0,b+(d==="+"?1:-1))}sync9()},
+  if(k==="w"){const v=Math.max(0,Math.round(((parseFloat(c.weight)||0)+(d==="+"?0.5:-0.5))*10)/10);c.weight=v}else{const b=parseInt(c.reps)||parseInt(String(c.repsLabel||"").split("-").pop())||0;c.reps=Math.max(0,b+(d==="+"?1:-1))}sync9()},
  rest15(){if(!modal||modal.t!=="rest")return;modal.end-=15000;modal.left=Math.max(1,modal.left-15);restTick()},
  resume9(){const r=modal.r;sess=r.sess;modal=null;renderModal();audio9();go("session");holdWake();tickClock()},
  resumeEnd9(){const r=modal.r;sess=r.sess;modal=null;try{localStorage.removeItem(SK9())}catch(e){}finish()},
@@ -2732,7 +2732,7 @@ A.pp21=function(id){const ps=(S.photos||[]).slice().sort((a,b)=>a.date<b.date?-1
  if(Math.abs(ii-ia)<Math.abs(ii-ib))pp21.a=id;else pp21.b=id;if(ps.findIndex(p=>p.id===pp21.a)>ps.findIndex(p=>p.id===pp21.b))[pp21.a,pp21.b]=[pp21.b,pp21.a];render()};
 const _vh21=V.home;V.home=function(){const h=_vh21();if(role==="coach"||noPlan())return h;const last=(S.photos||[]).map(p=>p.date).sort().pop();
  if(last&&daysBetween(dayISO(new Date(last)),dayISO())<28)return h;
- const card=`<button class="card pp21-r" data-act="go" data-arg="progress"><span class="ck20-i" style="background:#2563EB14;color:#2563EB">${ic("img")}</span><span style="flex:1;text-align:start"><b>הגיע הזמן לתמונת התקדמות</b><small>${last?"עבר חודש מהתמונה הקודמת":"תמונה ראשונה, להשוואה בעוד חודש"} · נשמר רק לך ול${esc(fname(coachName())||"מאמן")}</small></span><span class="m40">${ic("left")}</span></button>`;
+ const card=`<button class="card pp21-r" data-act="photo27"><span class="ck20-i" style="background:#2563EB14;color:#2563EB">${ic("img")}</span><span style="flex:1;text-align:start"><b>הגיע הזמן לתמונת התקדמות</b><small>${last?"עבר חודש מהתמונה הקודמת":"תמונה ראשונה, להשוואה בעוד חודש"} · נשמר רק לך ול${esc(fname(coachName())||"מאמן")}</small></span><span class="m40">${ic("left")}</span></button>`;
  let i=h.indexOf('<!--cards24-->');if(i<0)i=h.indexOf('<div class="h17-wk">');return i<0?h:h.slice(0,i)+card+h.slice(i)};
 /* 8. weekly check-in: the coach chooses the questions; trainees get them */
 const CKQ21=[["mood","איך הרגשת השבוע?","scale",1],["sleep","כמה שעות ישנת בממוצע?","sleep",1],["hunger","איך היה הרעב?","hunger",1],["kg","משקל בוקר","kg",0],["energy","רמת אנרגיה באימונים","scale",0],["note","משהו שכדאי שאדע?","text",1]];
@@ -2865,30 +2865,73 @@ lineChart=function(pts){if(pts.length<2)return`<p class="s13 m40" style="padding
 const _vm22=V.menu;V.menu=function(){const h=_vm22();const id=nutDay||dayISO(),r=dayRec(id),eat=kcalOfRec(r),tg=+S.coachMenu?.kcal||0,ptg=+S.coachMenu?.protein||0;
  const items=(r?.log||[]).flatMap(l=>l.items||[]),hasP=items.some(i=>i.p!=null&&i.p!==""),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0)),left=tg?Math.max(0,tg-eat):0;
  const card=`<div class="card d22-n" role="group" aria-label="קלוריות וחלבון">${tg?dial22(eat/tg,220,eat>tg?"מעל היעד":"נשארו",(eat>tg?eat-tg:left).toLocaleString("en-US"),`קל׳ · מתוך ${tg.toLocaleString("en-US")}`,`נאכלו ${eat} מתוך ${tg} קלוריות`):dial22(0,220,"נאכלו",eat.toLocaleString("en-US"),"קל׳")}
- <div class="d22-p"><div class="row"><b class="s14">חלבון</b><span class="s13 m40"><b class="num" style="color:var(--ink);font-size:16px">${hasP?prot:"—"}</b>${ptg?` / ${ptg} ג׳`:" ג׳"}</span></div><span class="bar22"><i style="width:${ptg&&hasP?Math.min(100,prot/ptg*100):0}%"></i></span></div></div>`;
+ ${dial22(ptg&&hasP?prot/ptg:0,220,"חלבון",hasP?prot:"—",ptg?`גרם · מתוך ${ptg}`:"גרם")}</div>`;
  return h.replace(/<div class="card r13-card"[\s\S]*?<\/span><\/div><\/div>/,card)};
 /* v22: current set — big weight with a ruler, reps as circles */
-function repOpts22(c){const m=String(c.repsLabel||c.reps||"").match(/\d+/g)||[];let lo=+m[0]||8,hi=+(m[1]||m[0])||lo;lo=Math.max(1,lo-2);hi=hi+2;if(hi-lo>7)hi=lo+7;const a=[];for(let i=lo;i<=hi;i++)a.push(i);return a}
-stepBar9=function(){const c=cur9();if(!c)return"";const pv=prevOf9(c),w=+c.weight||0,mx=Math.max(20,Math.ceil((w||20)*1.6/5)*5),reps=+c.reps||0;
- const wpart=c.bodyweight?"":`<div class="w22"><div class="row" style="align-items:baseline;justify-content:center;gap:6px"><b id="st9w" class="num" dir="ltr">${w||"–"}</b><span class="s13 m40">ק״ג</span></div>
- <div class="w22-r"><button class="w22-b" data-act="st9" data-arg="w|-" aria-label="הורדת משקל">−</button><input id="w22" type="range" min="0" max="${mx}" step="0.5" value="${w}" data-in="w" aria-label="משקל בקילו" dir="ltr"><button class="w22-b" data-act="st9" data-arg="w|+" aria-label="הוספת משקל">+</button></div></div>`;
+
+stepBar9=function(){const c=cur9();if(!c)return"";const pv=prevOf9(c),w=+c.weight||0;
+ const wpart=c.bodyweight?"":`<div class="w22"><div class="row value27" style="align-items:baseline;justify-content:center;gap:6px"><b id="st9w" class="num" dir="ltr">${w||"–"}</b><span class="s13 m40">ק״ג</span></div>
+ <div class="w22-r"><button class="w22-b" data-act="st9" data-arg="w|-" aria-label="הורדת משקל">−</button>${wheel27("w","משקל בקילו")}<button class="w22-b" data-act="st9" data-arg="w|+" aria-label="הוספת משקל">+</button></div></div>`;
  return`<div class="card s22"><div class="row"><b class="s14">סט ${c.setNumber} מתוך ${c.setsCount}</b>${pv?`<span class="s12 m40">פעם קודמת ${pv}</span>`:""}</div>${wpart}
- <div class="r22" role="group" aria-label="חזרות">${repOpts22(c).map(n=>`<button class="${n===reps?"on":""}" data-act="rep22" data-arg="${n}" aria-pressed="${n===reps}">${n}</button>`).join("")}</div><p class="s12 m40" style="text-align:center;margin-top:6px">חזרות · יעד ${esc(c.repsLabel||"")}</p></div>`};
-A.rep22=function(n){const c=cur9();if(!c)return;try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}IN.r(String(n));document.querySelectorAll('.r22 button').forEach(b=>{const on=b.dataset.arg===String(n);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)})};
-const _sync22=sync9;sync9=function(){_sync22();const c=cur9(),r=document.getElementById("w22");if(c&&r&&document.activeElement!==r)r.value=+c.weight||0};
+ ${wheel27("r","חזרות")}<p class="s12 m40" style="text-align:center;margin-top:6px">חזרות · יעד ${esc(c.repsLabel||"")}</p></div>`};
+
+function val27(k){const c=cur9();return k==="w"?Number(c.weight)||0:parseInt(c.reps)||0}
+function marks27(k,v){
+ const w=k==="w",n=w?20:2;
+ let html="";
+ for(let d=-n;d<=n;d++){
+  const a=v+d*(w?.5:1);
+  if(a<0)continue;
+  html+=`<span aria-hidden="true" class="${w?(a%2.5===0?"major":""):d===0?"chosen":""}" style="left:calc(50% - ${w?d*12+"px":d*20+"%"})">${w?"":a||"–"}</span>`;
+ }
+ return html
+}
+function wheel27(k,label){
+ const v=val27(k);
+ return `<div class="wheel27" role="slider" tabindex="0" data-wheel27="${k}" aria-label="${label}" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="${Math.max(999,v)}">${marks27(k,v)}</div>`
+}
+const syncBase27=sync9;
+sync9=function(){
+ syncBase27();if(!cur9())return;
+ document.querySelectorAll("[data-wheel27]").forEach(el=>{
+ const k=el.dataset.wheel27,v=val27(k);
+ el.setAttribute("aria-valuenow",v);el.setAttribute("aria-valuemax",Math.max(999,v));el.innerHTML=marks27(k,v)
+ })
+};
+function adjust27(el,delta,base){
+ const k=el.dataset.wheel27;
+ if(!cur9())return;
+ const v=Math.max(0,Math.min(Math.max(999,base),Math.round((base+delta*(k==="w"?.5:1))*100)/100));
+ if(v!==val27(k))IN[k](String(v))
+}
+document.addEventListener("pointerdown",e=>{
+ const el=e.target.closest("[data-wheel27]");if(!el||!e.isPrimary||e.button!==0)return;
+ const k=el.dataset.wheel27,base=val27(k),rect=el.getBoundingClientRect(),dx=k==="w"?12:rect.width/5;
+ el.setPointerCapture(e.pointerId);
+ let moved=false;
+ el.onpointermove=p=>{if(p.pointerId!==e.pointerId)return;const x=p.clientX-e.clientX;if(Math.abs(x)>5)moved=true;if(moved)adjust27(el,Math.round(x/dx),base)};
+ el.onpointerup=p=>{if(!moved&&p.pointerId===e.pointerId)adjust27(el,Math.round((rect.left+rect.width/2-p.clientX)/dx),base)};
+ el.onlostpointercapture=()=>{el.onpointermove=el.onpointerup=null}
+});
+for(const type of ["keydown","wheel"])document.addEventListener(type,e=>{
+ const el=e.target.closest("[data-wheel27]");if(!el||document.activeElement!==el||e.ctrlKey||e.metaKey)return;
+ const d=type==="wheel"?-Math.sign(e.deltaY):({ArrowUp:1,ArrowLeft:1,ArrowDown:-1,ArrowRight:-1})[e.key];
+ if(d){e.preventDefault();adjust27(el,d,val27(el.dataset.wheel27))}
+},{passive:false});
+
 /* ================= v22: nutrition — product search, barcode, recipes, "close the day" tip ================= */
 /* --- meal rows know protein too --- */
 const per22=r=>r.per!=null&&r.g?Math.round(r.per*(+r.g)/100):null;
 const _mm22=mealModal;mealModal=function(){let h=_mm22();const m=modal;
  const res=m.res22||[],q=m.q22||"",st=m.st22||"";
  const list=res.length?`<div class="fs22-l">${res.map((x,i)=>`<button class="fs22-i" data-act="fs22Add" data-arg="${i}"><span class="fs22-t">${x.img?`<img alt="" src="${esc(x.img)}" loading="lazy">`:ic("food")}</span><span style="flex:1;min-width:0"><b>${esc(x.name)}</b><small>${x.brand?esc(x.brand)+" · ":""}ל-100 ג׳ · ${x.kcal} קל׳${x.p!=null?` · ${x.p} ג׳ חלבון`:""}</small></span><span class="fs22-p">${ic("plus")}</span></button>`).join("")}</div>`:st?`<p class="s12 m40 mt8">${st}</p>`:"";
- const top=`<div class="fs22"><div class="fs22-s">${ic("search")}<input id="fs22q" value="${esc(q)}" placeholder="חיפוש מוצר או מאכל" autocomplete="off" aria-label="חיפוש מוצר"></div><button class="fs22-b" data-act="bc22" aria-label="סריקת ברקוד">${ic("scan22")}<span>ברקוד</span></button></div><div class="fs25-a"><button class="btn2" data-act="fs25Go">${ic("search")} חיפוש בכל המאגרים</button><button class="btn2" data-act="np25Open">${ic("plus")} מוצר חדש</button></div>${list}`;
+ const top=`<div class="fs22"><div class="fs22-s"><button data-act="fs25Go" aria-label="חיפוש">${ic("search")}</button><input id="fs22q" value="${esc(q)}" placeholder="חיפוש מוצר או מאכל" autocomplete="off" aria-label="חיפוש מוצר"></div><button class="fs22-b" data-act="bc22" aria-label="סריקת ברקוד">${ic("scan22")}<span>ברקוד</span></button></div>${list}`;
  return h.replace('<div class="fr-h">',top+'<div class="fr-h">')};
 IC.scan22='<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 9v6M10 9v6M13 9v6M17 9v6"/>';
 const FOOD25="https://protrack-push.dvirphoto3.workers.dev/food";
 document.addEventListener("input",e=>{if(e.target.id!=="fs22q"||modal?.t!=="meal")return;const q=e.target.value.trim();modal.q22=q;
  if(q.length<2){modal.res22=[];modal.st22="";paint22();return}
- const loc=FOODS.filter(f=>f[0].includes(q)).slice(0,6).map(f=>({name:f[0],kcal:f[1],p:f[2]??null,src:"local"}));modal.res22=loc;modal.st22=loc.length?"":"לחיצה על חיפוש תחפש בכל המאגרים";paint22()});
+ const loc=FOODS.filter(f=>f[0].includes(q)).slice(0,6).map(f=>({name:f[0],kcal:f[1],p:f[2]??null,src:"local"}));modal.res22=loc;modal.st22=loc.length?"":"לחצו על זכוכית המגדלת או Enter לחיפוש";paint22()});
 document.addEventListener("keydown",e=>{if(e.target.id==="fs22q"&&e.key==="Enter"&&!e.isComposing){e.preventDefault();A.fs25Go()}});
 A.fs25Go=async function(){const q=(document.getElementById("fs22q")?.value||modal?.q22||"").trim();if(modal?.t!=="meal"||q.length<2)return;modal.q22=q;
  const loc=FOODS.filter(f=>f[0].includes(q)).slice(0,6).map(f=>({name:f[0],kcal:f[1],p:f[2]??null,src:"local"}));modal.res22=loc;modal.st22="מחפש בכל המאגרים…";paint22();
@@ -3033,6 +3076,34 @@ Object.assign(A,{
   if(!name){err.textContent="צריך שם למוצר.";return}if(!(kcal>=0&&kcal<=950)){err.textContent="צריך קלוריות ל-100 גרם (בין 0 ל-950).";return}if(p!=null&&!(p>=0&&p<=100)){err.textContent="החלבון ל-100 גרם צריך להיות בין 0 ל-100.";return}
   fetch(`${FOOD25}/add`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,kcal,p,code:m.code||""})}).catch(()=>{});
   const back=m.back;modal=back;const row={name,g:"100",kcal:String(Math.round(kcal)),per:kcal,pp:p,manual:false};const e=modal.rows.findIndex(r=>!r.name.trim());if(e>=0)modal.rows[e]=row;else modal.rows.push(row);renderModal();toast("המוצר נשמר ונוסף לארוחה")}});
+const menuBase27=V.menu;
+V.menu=function(){return menuBase27()+'<div style="height:76px"></div><button class="meal27" data-act="newMeal" aria-label="הוספת ארוחה או נשנוש להיום">'+ic("plus")+'</button>'};
+const progressBase27=V.progress;
+V.progress=function(){return progressBase27().replace(/<label[^>]*>\+ [^<]*<input[^>]*id="photoIn"[^>]*><\/label>/g,'<button class="pp21-add" data-act="photo27">+ הוספת תמונה</button>')};
+A.photo27=()=>{modal={t:"photo27"};renderModal()};
+A.confirm27=()=>{if(modal?.t!=="photo27"||!modal.preview)return;const f=modal.file;modal=null;renderModal();saveProgressPhoto27(f)};
+const modalBase27=renderModal;
+renderModal=function(){
+ if(modal?.t!=="photo27")return modalBase27();
+ const m=modal;
+ mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="תמונת התקדמות"><h3>תמונת התקדמות</h3>
+ <p class="s14 mt12">לאחר השמירה התמונה תהיה זמינה לך ולמאמן שלך.</p>
+ ${m.preview?`<img class="preview27" alt="תצוגה מקדימה" src="${esc(m.preview)}"><button class="btn" data-act="confirm27">שמירה</button><button class="btn2 mt12" data-act="photo27">החלפת תמונה</button>`:
+ '<button class="btn mt16" id="cam27">צילום עכשיו</button><input hidden type="file" accept="image/*" capture="user"><button class="btn2 mt12" id="gallery27">בחירה מהגלריה</button><input hidden type="file" accept="image/*">'}
+ <button class="ghost" data-act="close">ביטול</button></div></div>`;
+ mroot.querySelectorAll("#cam27,#gallery27").forEach(b=>{
+ const input=b.nextElementSibling;
+ b.onclick=()=>input.click();
+ input.onchange=()=>{
+ const f=input.files?.[0];if(!f)return;
+ const r=new FileReader();
+ r.onerror=()=>toast("לא ניתן לקרוא את התמונה");
+ r.onload=()=>{if(modal!==m)return;const img=new Image();img.onerror=()=>toast("התמונה אינה נתמכת");img.onload=()=>{if(modal!==m)return;m.preview=r.result;m.file=f;renderModal()};img.src=r.result};
+ r.readAsDataURL(f)
+ }
+ })
+};
+
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
