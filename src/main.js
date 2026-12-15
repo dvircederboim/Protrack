@@ -2722,7 +2722,7 @@ const _vh21b=V.home;V.home=function(){let h=_vh21b();if(role==="coach")return h;
  const card=`<button class="card ck20-c" data-act="ck20Open"><span class="ck20-i">${ic("msg")}</span><span style="flex:1;text-align:start"><b>צ׳ק־אין שבועי · 2 דקות</b><small>${ckQs21().length} שאלות קצרות ל${esc(fname(coachName())||"מאמן")}</small></span><span class="m40">${ic("left")}</span></button>`;
  let i=h.indexOf('<div class="card h17-n">');if(i<0)i=h.indexOf('<div class="h17-wk">');return i<0?h:h.slice(0,i)+card+h.slice(i)};
 /* 9. Google Calendar: one button. The app carries one Client ID for everyone (set below once). */
-const GCID21="";
+const GCID21="275357962244-rce56l4boatucdmb51sd6p2l8h4l3cpi.apps.googleusercontent.com";
 const _vc21=V.calendar;V.calendar=function(){if(GCID21&&!S.settings.gcal19?.clientId){S.settings.gcal19={clientId:GCID21}}let h=_vc21();
  if(GCID21)h=h.replace(/<details class="card c19-gb">[^]*?<\/details>/,"");
  if(!gTok19&&S.settings.gcal19?.clientId)h=h.replace('<button class="btn2 c19-g" data-act="cal19Conn">חיבור ל-Google</button>',`<button class="btn2 c19-g g21" data-act="cal19Conn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>חיבור ליומן Google</button>`);
