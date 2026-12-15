@@ -2305,7 +2305,7 @@ V.overview=function(){
  const open=trainees.filter(t=>payState(t)?.cls==="bad").length,mk=dayISO().slice(0,7),nw=trainees.filter(t=>String(t.created||"").slice(0,7)===mk).length;
  const na=trainees.map(t=>nutAdh(t)).filter(v=>v!==null),nut=na.length?Math.round(na.reduce((a,v)=>a+v,0)/na.length):null,wp=pl?Math.round(100*wk/pl):null;
  const k1=`<div class="card k15"><span class="s13 m40">רווח החודש</span><b class="k15-v">${nis(inc)}</b>${pct!==null?`<span class="chip15 ${pct>=0?"up":"dn"}">${pct>=0?"+":"−"}${Math.abs(pct)}% מהחודש שעבר</span>`:""}<span class="s12 m40">מתוך ${nis(exp)} צפוי${open?` · ${open} תשלומים פתוחים`:""}</span></div>`;
- const k2=`<div class="card k15"><span class="s13 m40">מתאמנים פעילים</span><b class="k15-v"><bdi>${act}<small> / ${trainees.length}</small></bdi></b>${nw?`<span class="chip15 up">+${nw} החודש</span>`:""}<span class="s12 m40">${nw?`${nw} חדשים החודש`:"אין מתאמנים חדשים החודש"}</span></div>`;
+ const k2=`<div class="card k15"><span class="s13 m40">מתאמנים פעילים</span><b class="k15-v"><bdi>${act}<small> / ${trainees.length}</small></bdi></b>${nw?`<span class="chip15 up">+${nw} החודש</span>`:""}${nw?"":`<span class="s12 m40">אין מתאמנים חדשים החודש</span>`}</div>`;
  const rg=(v,c,n)=>`<div class="k15-r"><div class="k15-rc">${ring15((v||0)/100,c)}<b>${v===null?"—":v+"%"}</b></div><span>${n}</span></div>`;
  const k3=`<div class="card k15"><span class="s13 m40">עמידה ביעדים השבוע</span><div class="k15-rs">${rg(wp,"#E11D2E","אימונים")}${rg(nut,"#F4EDEE","תזונה")}</div></div>`;
  const add=`<button class="${dk?"btn dk-add":"ib red"}" data-act="go" data-arg="newtr" aria-label="מתאמן חדש">${ic("plus")}${dk?" מתאמן חדש":""}</button>`;
@@ -2483,7 +2483,7 @@ function evOn19(day){const k=dI19(day);return[...M19().filter(m=>dI19(m.start)==
 function mCard19(m,now){const end=new Date(new Date(m.start).getTime()+(m.dur||45)*6e4),past=end<now,cur=!past&&new Date(m.start)<=now,t=m.email&&trainees.find(x=>x.email===m.email);
  if(m.src==="g")return`<div class="m19 g${past?" past":""}"><time>${tStr19(m.start)}</time><div class="m19-c"><b>${esc(m.title||"אירוע")}</b><small>מ-Google</small></div></div>`;
  return`<div class="m19${past?" past":""}${cur?" now":""}"><time>${tStr19(m.start)}<small>${m.dur||45} דק׳</small></time><div class="m19-c card"><div class="m19-h">${t?`<span class="crm-av">${esc((t.name||"?").trim()[0])}</span>`:""}<div style="flex:1;min-width:0"><b>${esc(t?.name||m.title||"פגישה")}</b><small>${TY19[m.type]||"פגישה"}${m.where?" · "+esc(m.where):""}</small></div>
- ${t?`<button class="mini" data-act="go" data-arg="chat:${esc(t.email)}">${ic("msg")} צ׳אט</button><button class="mini dk19" data-act="go" data-arg="tr:${esc(t.email)}">הכרטיס</button>`:""}<button class="ib sm19" data-act="cal19Del" data-arg="${esc(m.id)}" aria-label="מחיקת הפגישה">${ic("xx")}</button></div></div></div>`}
+ ${t?`<button class="mini wa23" data-act="wa23" data-arg="${esc(m.id)}" aria-label="שליחת פרטי הפגישה בווצאפ">${IC.wa23?ic("wa23"):""} ווצאפ</button><button class="mini" data-act="go" data-arg="chat:${esc(t.email)}">${ic("msg")} צ׳אט</button><button class="mini dk19" data-act="go" data-arg="tr:${esc(t.email)}">הכרטיס</button>`:""}<button class="ib sm19" data-act="cal19Del" data-arg="${esc(m.id)}" aria-label="מחיקת הפגישה">${ic("xx")}</button></div></div></div>`}
 V.calendar=function(){if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">טוען…</p>`}
  const now=new Date(),seg=`<div class="seg18" role="tablist" aria-label="תצוגה">${[["d","יום"],["w","שבוע"],["m","חודש"]].map(([k,l])=>`<button role="tab" aria-selected="${cal19V===k}" class="${cal19V===k?"on":""}" data-act="cal19V" data-arg="${k}">${l}</button>`).join("")}</div>`;
  const g=S.settings.gcal19||{},gChip=gTok19?`<span class="chip15 up">${ic("check")} Google מחובר</span>`:g.clientId?`<button class="btn2 c19-g" data-act="cal19Conn">חיבור ל-Google</button>`:"";
@@ -2503,7 +2503,7 @@ function newMeet19Html(){const m=modal,opt=(k,v,l)=>`<button class="chip sm${m[k
  <p class="lb2 mt12">משך</p><div class="chips">${[30,45,60,90].map(x=>opt("dur",x,x+" דק׳")).join("")}</div>
  <p class="lb2 mt12">סוג</p><div class="chips">${Object.entries(TY19).map(([k,l])=>opt("type",k,l)).join("")}</div>
  <label class="c4-f mt12"><span>מקום או קישור · לא חובה</span><input id="m19w" class="field sm" value="${esc(m.where||"")}" placeholder="חדר כושר / קישור לשיחה"></label>
- <label class="c4-tg2 mt12"><input type="checkbox" id="m19s"${m.send?" checked":""}><span>לשלוח למתאמן בצ׳אט, עם קישור להוספה ליומן שלו</span></label>
+ <label class="c4-tg2 mt12"><input type="checkbox" id="m19s"${m.send?" checked":""}><span>לשלוח למתאמן בצ׳אט, עם קישור להוספה ליומן שלו</span></label><label class="c4-tg2 mt8"><input type="checkbox" id="m19wa"${m.wa?" checked":""}><span>לפתוח הודעת ווצאפ מוכנה עם פרטי השיחה</span></label>
  <button class="btn mt16" data-act="cal19Save">שמירת הפגישה</button><button class="ghost" data-act="close">ביטול</button>`}
 function sync19(){const g=id=>document.getElementById(id);if(!modal||modal.t!=="m19")return;modal.email=g("m19t")?.value??modal.email;modal.date=g("m19d")?.value||modal.date;modal.time=g("m19h")?.value||modal.time;modal.where=g("m19w")?.value??modal.where;modal.send=!!g("m19s")?.checked}
 const _rm19=renderModal;renderModal=function(){if(modal?.t!=="m19")return _rm19();mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="פגישה חדשה">${newMeet19Html()}</div></div>`};
@@ -2518,9 +2518,10 @@ Object.assign(A,{
  cal19New(d){const n=new Date();n.setMinutes(n.getMinutes()<30?30:60,0,0);if(n.getMinutes()===0&&n.getHours()===new Date().getHours())n.setHours(n.getHours()+1);modal={t:"m19",email:"",date:typeof d==="string"&&d?d:dI19(new Date()),time:`${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}`,dur:45,type:"pt",where:"",send:true};renderModal()},
  cal19Day(d){A.cal19New(d)},
  cal19Set(v){sync19();const[k,x]=v.split(":");modal[k]=k==="dur"?+x:x;renderModal()},
- async cal19Save(){sync19();const m=modal;if(!m.date||!m.time){toast("צריך תאריך ושעה");return}const start=new Date(`${m.date}T${m.time}`);if(isNaN(start)){toast("התאריך לא תקין");return}
+ async cal19Save(){sync19();const m=modal;m.wa=!!document.getElementById("m19wa")?.checked;if(!m.date||!m.time){toast("צריך תאריך ושעה");return}const start=new Date(`${m.date}T${m.time}`);if(isNaN(start)){toast("התאריך לא תקין");return}
   const rec={id:uid(),email:m.email||"",start:start.toISOString(),dur:m.dur,type:m.type,where:(m.where||"").trim()},t=trainees.find(x=>x.email===rec.email);
   M19().push(rec);M19().sort((a,b)=>a.start<b.start?-1:1);const cut=Date.now()-60*864e5;S.settings.meet19=M19().filter(x=>new Date(x.start).getTime()>cut);store.meta();modal=null;renderModal();render();toast("הפגישה נשמרה");
+  if(t&&m.wa)wa23(t,waTxt23(rec,t));
   gInsert19(rec,t);
   if(t&&m.send){const txt=`נקבעה לנו ${TY19[rec.type]} ב${start.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"numeric"})} בשעה ${tStr19(start)}${rec.where?" · "+rec.where:""} 📅\nלהוספה ליומן שלך: ${gcalLink19(rec,t)}`;
    try{chatPrefill18(t.email,txt)}catch(e){}}},
@@ -2937,6 +2938,12 @@ const _vm22c=V.menu;V.menu=function(){let h=_vm22c();const L=recipes22();
  if(nTab22==="rc"){const i=h.indexOf('<div class="ds">');const head=i<0?"":h.slice(0,i);return head+seg+(L.length?`<div class="rc22-g mt12">${L.map(rcCard22).join("")}</div>`:`<div class="card empty mt12"><span class="ico">${ic("food")}</span><p class="s13 m40">${esc(fname(coachName())||"המאמן")} עוד לא הוסיף מתכונים.</p></div>`)}
  h=h.replace('<div class="ds">',seg+'<div class="ds">');const k=h.indexOf('<div class="sec"><h3>');return k<0?h:h.slice(0,k)+tip22()+h.slice(k)};
 A.nTab22=function(t){nTab22=t;render()};
+/* v23: WhatsApp with the meeting details */
+IC.wa23='<path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 2.6 6.5 6 6.5l1.2-1.5-2-1-1 .9c-1-.4-2.2-1.6-2.6-2.6l.9-1-1-2z"/>';
+const waNum23=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("0"))d="972"+d.slice(1);return d.length>=11?d:""};
+function waTxt23(rec,t){const st=new Date(rec.start);return`היי ${fname(t.name)} 👋\nנקבעה לנו ${TY19[rec.type]||"פגישה"}\n📅 ${st.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"numeric"})} בשעה ${tStr19(st)}\n⏱️ ${rec.dur||45} דקות${rec.where?`\n📍 ${rec.where}`:""}\n\nלהוספה ליומן: ${gcalLink19(rec,t)}`}
+function wa23(t,txt){const n=waNum23(t.phone);if(!n){toast("אין למתאמן מספר טלפון. אפשר להוסיף אותו בכרטיס שלו.");return}window.open(`https://wa.me/${n}?text=${encodeURIComponent(txt)}`,"_blank","noopener")}
+A.wa23=function(id){const m=M19().find(x=>x.id===id),t=m&&trainees.find(x=>x.email===m.email);if(!t)return;wa23(t,waTxt23(m,t))};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
