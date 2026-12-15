@@ -2888,7 +2888,7 @@ async function startBc22(){try{const s=await navigator.mediaDevices.getUserMedia
 function stopScan22(){try{bc22.stop&&bc22.stop()}catch(e){}bc22.stop=null}
 function stopBc22(){stopScan22();try{bc22.stream&&bc22.stream.getTracks().forEach(t=>t.stop())}catch(e){}bc22.stream=null}
 async function lookup22(code){try{const r=await fetch(`${FOOD25}/code/${encodeURIComponent(code)}`);const j=await r.json();
- if(modal?.t!=="bc22")return;const p=j.item&&j.item.name&&j.item.kcal!=null?j.item:null;if(p){modal.prod=p}else{modal.st="המוצר לא נמצא במאגרים. אפשר לצלם את טבלת הערכים ולהוסיף אותו, והוא יישמר לכולם.";modal.miss=j.item||{code}}renderModal()}catch(e){if(modal?.t==="bc22"){modal.st="אין חיבור למאגר כרגע.";modal.miss={code};renderModal()}}}
+ if(modal?.t!=="bc22")return;const p=j.item&&j.item.name&&j.item.kcal!=null?j.item:null;if(p){modal.prod=p}else if(j.item&&j.item.name){modal.st=`נמצא: ${j.item.name}${j.item.brand?" · "+j.item.brand:""}. במאגר חסרים לו הערכים התזונתיים. צלם את טבלת הערכים, והמוצר יישמר לכולם עם הערכים.`;modal.miss=j.item}else{modal.st="המוצר לא נמצא במאגרים. אפשר לצלם את טבלת הערכים ולהוסיף אותו, והוא יישמר לכולם.";modal.miss=j.item||{code}}renderModal()}catch(e){if(modal?.t==="bc22"){modal.st="אין חיבור למאגר כרגע.";modal.miss={code};renderModal()}}}
 Object.assign(A,{
  bc22Close(){stopBc22();const b=modal.back;modal=b;renderModal()},
  bc22Use(){const p=modal.prod,b=modal.back;stopBc22();modal=b;const row={name:p.name,g:"100",kcal:String(p.kcal),per:p.kcal,pp:p.p,manual:false};const e=modal.rows.findIndex(r=>!r.name.trim());if(e>=0)modal.rows[e]=row;else modal.rows.push(row);renderModal()},
