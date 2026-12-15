@@ -10,3 +10,11 @@ class_name = "Timer"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Timer"]
+
+[[durable_objects.bindings]]
+name = "FOODS"
+class_name = "Foods"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Foods"]

@@ -2,6 +2,8 @@
 // One Durable Object per device (named by the app's device id) holds the pending message and an alarm.
 // A single Durable Object named "vapid" creates and keeps the VAPID key pair on first use.
 import { buildPushPayload } from "@block65/webcrypto-web-push";
+import { food, Foods } from "./food.js";
+export { Foods };
 
 const ORIGINS = ["https://dvircederboim.github.io", "http://localhost:5173", "http://localhost:4173"];
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -18,12 +20,14 @@ function cors(req, res) {
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json" } });
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (req.method === "OPTIONS") return cors(req, new Response(null, { status: 204 }));
     const url = new URL(req.url);
     let res;
     try {
-      if (url.pathname === "/key" && req.method === "GET") {
+      if (url.pathname.startsWith("/food/")) {
+        res = await food(req, env, ctx, url);
+      } else if (url.pathname === "/key" && req.method === "GET") {
         res = await env.TIMER.get(env.TIMER.idFromName("vapid")).fetch("https://do/key");
       } else if ((url.pathname === "/at" || url.pathname === "/cancel") && req.method === "POST") {
         const body = await req.json();
