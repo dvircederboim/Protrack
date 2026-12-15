@@ -285,8 +285,8 @@ export async function loadFromCoach() {
   if (!cloud) return { plan: null, menu: null, chat: null };
   const { f, db } = F;
   const doc = async (name) => { const d = await f.getDoc(f.doc(db, "users", uid, "coach", name)).catch(() => null); return d?.exists() ? d.data() : null; };
-  const [plan, menu, chat, checkin] = await Promise.all([doc("plan"), doc("menu"), doc("chat"), doc("checkin")]);
-  return { plan, menu, chat, checkin };
+  const [plan, menu, chat, checkin, recipes] = await Promise.all([doc("plan"), doc("menu"), doc("chat"), doc("checkin"), doc("recipes")]);
+  return { plan, menu, chat, checkin, recipes };
 }
 
 // Trainee side: if a coach invited this email, link the account to that coach.
