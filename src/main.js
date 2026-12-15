@@ -398,9 +398,39 @@ function runCalc(f){const g=id=>document.getElementById(id),K=g("rkm"),M=g("rmin
 document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(!t)return;e.preventDefault();A[t.dataset.act]?.(t.dataset.arg,t)});
 document.addEventListener("submit",e=>{const f=e.target.closest("[data-form]");if(!f)return;e.preventDefault();A[f.dataset.form]?.()});
 document.addEventListener("input",e=>{const t=e.target.closest("[data-in]");if(t)IN[t.dataset.in]?.(t.value,t)});
-function saveProgressPhoto27(f){const r=new FileReader();
- r.onload=()=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,1080/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
- const dataUrl=c.toDataURL("image/jpeg",.82);toast("מעלה תמונה…");c.toBlob(async blob=>{try{const rec=await store.addPhoto(blob,dataUrl,uid());S.photos.unshift(rec);store.put("photos",rec);render();toast("התמונה נשמרה")}catch(err){console.error(err);toast("העלאת התמונה נכשלה")}},"image/jpeg",.82)};img.onerror=()=>toast("התמונה אינה נתמכת");img.src=r.result};r.onerror=()=>toast("קריאת התמונה נכשלה");r.readAsDataURL(f)}
+async function saveProgressPhoto27(m){
+ if(m.saving)return;
+ if(navigator.onLine===false&&store.cloud)return toast("אין חיבור לאינטרנט. נסו שוב לאחר החיבור");
+ const owner=S;
+ m.saving=true;
+ try{
+  const img=mroot.querySelector(".preview27");
+  if(!img?.naturalWidth)throw new Error("image");
+  const canvas=document.createElement("canvas");
+  let src;
+  for(const size of [1080,900,720,540]){
+   const sc=Math.min(1,size/Math.max(img.naturalWidth,img.naturalHeight));
+   canvas.width=Math.max(1,Math.round(img.naturalWidth*sc));
+   canvas.height=Math.max(1,Math.round(img.naturalHeight*sc));
+   canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+   src=canvas.toDataURL("image/jpeg",.82);
+   if(src.length<=750000)break;
+  }
+  const btn=mroot.querySelector('[data-act="confirm27"]');
+  btn.disabled=true;btn.textContent="שומר…";
+  const rec=await store.addPhoto(src,m.photoId??=uid());
+  if(S!==owner)return;
+  S.photos=[rec,...(S.photos||[]).filter(p=>p.id!==rec.id)];
+  if(modal===m){modal=null;renderModal()}
+  render();toast("התמונה נשמרה");
+ }catch(err){
+  m.saving=false;
+  if(modal===m)renderModal();
+  toast(err.code==="permission-denied"||err.message==="signed-out"?"אין הרשאה לשמירה. יש להתחבר מחדש":"שמירת התמונה נכשלה. נסו שוב");
+ }
+}
+
+
 
 /* ---------- app (real version) additions ---------- */
 function addRun(r){S.runs.unshift(r);store.put("runs",r)}
@@ -1026,11 +1056,18 @@ const KILO=v=>`<bdi>${v}</bdi> קילו`;
 const MEAL_T={b:"ארוחת בוקר",m:"ביניים",l:"צהריים",d:"ערב",s:"נשנוש"};
 const MEAL_ORDER=["b","m","l","d","s"];
 // Approximate kcal per 100 g, until the coach's own food list arrives.
-const FOODS=[["חזה עוף צלוי",165],["טונה במים",116],["סלמון",208],["ביצה",143],["חלבון ביצה",52],["קוטג׳",98],["יוגורט טבעי",61],["חלב 3%",60],
- ["אורז לבן מבושל",130],["אורז מלא מבושל",123],["פסטה מבושלת",158],["תפוח אדמה אפוי",93],["בטטה אפויה",90],["שיבולת שועל",389],["גרנולה",471],["לחם מלא",247],["פיתה",275],
- ["חומוס מבושל",164],["עדשים מבושלות",116],["בננה",89],["תפוח",52],["תמרים",282],["שקדים",579],["אגוזי מלך",654],["חמאת בוטנים",588],["טחינה גולמית",595],["שמן זית",884],
- ["אבוקדו",160],["עגבנייה",18],["מלפפון",15],["גזר",41]];
+const FOODS=[["חזה עוף צלוי",165,31],["טונה במים",116,25.5],["סלמון",208,20.4],["ביצה",143,12.6],["חלבון ביצה",52,10.9],["קוטג׳",98,11.1],["יוגורט טבעי",61,3.5],["חלב 3%",60,3.2],
+ ["אורז לבן מבושל",130,2.7],["אורז מלא מבושל",123,2.7],["פסטה מבושלת",158,5.8],["תפוח אדמה אפוי",93,2.5],["בטטה אפויה",90,2],["שיבולת שועל",389,16.9],["גרנולה",471,10],["לחם מלא",247,13],["פיתה",275,9.1],
+ ["חומוס מבושל",164,8.9],["עדשים מבושלות",116,9],["בננה",89,1.1],["תפוח",52,0.3],["תמרים",282,2.5],["שקדים",579,21.2],["אגוזי מלך",654,15.2],["חמאת בוטנים",588,25],["טחינה גולמית",595,17],["שמן זית",884,0],
+ ["אבוקדו",160,2],["עגבנייה",18,0.9],["מלפפון",15,0.7],["גזר",41,0.9]];
 const foodOf=n=>{const x=FOODS.find(f=>f[0]===(n||"").trim());return x?x[1]:null};
+// Approximate grams per 100 g for generic foods. Prefer explicit product values.
+function protein28(r){
+ if(r.p!=null&&r.p!=="")return +r.p;
+ const pp=r.pp??r.proteinPer100??FOODS.find(f=>f[0]===r.name?.trim())?.[2];
+ return pp!=null&&pp!==""&&+r.g>0?Math.round(+pp*r.g/10)/10:null
+}
+const items28=r=>(r?.log||[]).flatMap(l=>l.items||[]).map(i=>({...i,p:protein28(i)}));
 function dayRec(id){return S.meals.find(x=>x.id===id)||null}
 function kcalOfRec(r){if(!r)return 0;return(r.log||[]).reduce((a,l)=>a+l.items.reduce((b,i)=>b+(+i.kcal||0),0),0)}
 eatenToday=function(){return kcalOfRec(dayRec(dayISO()))};
@@ -1066,7 +1103,7 @@ V.workouts=function(){
  const lbl=wkOff===0?"השבוע":wkOff===-1?"שבוע שעבר":wkOff===1?"שבוע הבא":"";
  const rows=ds.map((d,i)=>{const w=doneOn(d),r=runsOn(d),k=sc[i],t=isToday(d),past=dayKey(d)<dayKey(new Date());
   const day=`<div class="wkr-d"><small>${DOW[i]}׳</small><b>${d.getDate()}</b></div>`;
-  if(w.length||r.length){const x=w[0];return`<div class="wkr done">${day}<div class="wkr-b"><b>${x?esc(x.program_name):"ריצה"}</b><small>בוצע · ${x?`${x.duration_minutes||0} דק׳`:`${r[0].km||""} ק״מ`}${w.length+r.length>1?` · ועוד ${w.length+r.length-1}`:""}</small></div><span class="okc">${ic("check2")}</span></div>`}
+  if(w.length||r.length){const x=w[0];return`<div class="wkr done">${day}<div class="wkr-b"><b>${x?esc(x.program_name):"ריצה"}</b><small>בוצע · ${x?`${x.duration_minutes||0} דק׳`:`${r[0].km||""} ק״מ`}${w.length+r.length>1?` · ועוד ${w.length+r.length-1}`:""}</small></div></div>`}
   if(k===undefined)return`<div class="wkr rest">${day}<div class="wkr-b"><b>מנוחה</b></div></div>`;
   const p=prog(k);
   if(t)return`<div class="wkr today">${day}<div class="wkr-b"><b>אימון ${p.letter} · ${esc(p.name)}</b><small>${p.exercises.length} תרגילים · כ-${estMin(p)} דק׳</small></div><button class="tl-go" data-act="start" data-arg="${k}">${ic("tri")} התחל</button></div>`;
@@ -1092,13 +1129,18 @@ function mealType(){const h=new Date().getHours();return h<10?"b":h<12?"m":h<16?
 function mealModal(){const m=modal,tot=m.rows.reduce((a,r)=>a+(+r.kcal||0),0);
  return`<h3>ארוחה חדשה להיום</h3><p class="s12 m40 mt4">איזו ארוחה אכלת?</p><div class="chips mt12">${MEAL_ORDER.map(k=>`<button class="chip${m.type===k?" on":""}" data-act="mealType" data-arg="${k}">${MEAL_T[k].replace("ארוחת ","")}</button>`).join("")}</div>
  <div class="fr-h"><span>מה אכלת</span><span>כמה גרם</span><span>קל׳</span></div>
- ${m.rows.map((r,i)=>`<div class="fr"><input class="field sm" list="foodList" data-food="n" data-i="${i}" value="${esc(r.name)}" placeholder="למשל: חזה עוף צלוי" aria-label="מוצר ${i+1}"><input class="field sm" type="number" inputmode="numeric" dir="ltr" data-food="g" data-i="${i}" value="${esc(r.g)}" placeholder="גרם" aria-label="גרמים"><input class="field sm" type="number" inputmode="numeric" dir="ltr" data-food="k" data-i="${i}" value="${esc(r.kcal)}" placeholder="—" aria-label="קלוריות"></div>`).join("")}
+ ${m.rows.map((r,i)=>`<div class="fr"><input class="field sm" list="foodList" data-food="n" data-i="${i}" value="${esc(r.name)}" placeholder="למשל: חזה עוף צלוי" aria-label="מוצר ${i+1}"><input class="field sm" type="number" inputmode="numeric" dir="ltr" data-food="g" data-i="${i}" value="${esc(r.g)}" placeholder="גרם" aria-label="גרמים"><input class="field sm" type="number" inputmode="numeric" dir="ltr" data-food="k" data-i="${i}" value="${esc(r.kcal)}" placeholder="—" aria-label="קלוריות"></div><label class="row s12 mt8">חלבון במנה (גרם)<input class="field sm" style="width:100px" type="number" min="0" step="any" inputmode="decimal" dir="ltr" data-food="p" data-i="${i}" value="${protein28(r)??""}" placeholder="—"></label>`).join("")}
  <datalist id="foodList">${FOODS.map(f=>`<option value="${esc(f[0])}">${f[1]} קל׳ ל-100 גר׳</option>`).join("")}</datalist>
  <button class="addman mt8" data-act="mealRow">${ic("plus")} עוד מוצר</button>
  <div class="row mt12" style="border-top:1px solid var(--line);padding-top:12px"><span class="s13 m40">סה״כ בארוחה</span><b class="s15" id="mealTot">${tot} קל׳</b></div><p id="mealErr" class="s12 red mt4" aria-live="polite"></p>
  <button class="btn mt8" data-act="saveMeal">שמור ${esc(MEAL_T[m.type])}</button><button class="ghost" data-act="close">ביטול</button>`}
-function syncMeal(){document.querySelectorAll("[data-food]").forEach(e=>{const r=modal.rows[+e.dataset.i];if(!r)return;const k=e.dataset.food;if(k==="n")r.name=e.value;if(k==="g")r.g=e.value;if(k==="k"){r.kcal=e.value;r.manual=true}})}
+function syncMeal(){document.querySelectorAll("[data-food]").forEach(e=>{const r=modal.rows[+e.dataset.i];if(!r)return;const k=e.dataset.food;if(k==="n"&&r.name!==e.value){r.name=e.value;delete r.pp;delete r.per;delete r.p;}if(k==="g")r.g=e.value;if(k==="k"){r.kcal=e.value;r.manual=true}})}
 document.addEventListener("input",e=>{const t=e.target;if(!t.dataset||!t.dataset.food||modal?.t!=="meal")return;syncMeal();const i=+t.dataset.i,r=modal.rows[i];
+ if(t.dataset.food==="p"){r.p=t.value===""?null:Math.max(0,+t.value);return}
+ if(["n","g"].includes(t.dataset.food)){
+ const input=document.querySelector(`[data-food="p"][data-i="${i}"]`);
+ if(input)input.value=protein28(r)??"";
+ }
  if(t.dataset.food!=="k"){const per=foodOf(r.name);if(per!==null&&r.g){r.kcal=String(Math.round(per*(+r.g)/100));r.manual=false;const kEl=document.querySelector(`[data-food="k"][data-i="${i}"]`);if(kEl)kEl.value=r.kcal}}
  const tot=modal.rows.reduce((a,x)=>a+(+x.kcal||0),0),te=document.getElementById("mealTot");if(te)te.textContent=tot+" קל׳"});
 
@@ -2262,7 +2304,7 @@ function ring13(p,c,v,t,u,name,emptyTxt){const R=86,C=2*Math.PI*R,f=Math.max(0,M
  return`<div class="r13"><div class="r13-c"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="${R}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="14"/><circle class="r13-a" cx="100" cy="100" r="${R}" fill="none" stroke="${c}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 100 100)"${f?"":' style="display:none"'}/></svg>
  <div class="r13-t">${v==null?`<b class="r13-na">—</b><small>${emptyTxt}</small>`:`<b dir="ltr">${v.toLocaleString("en-US")}</b><small>${t?`מתוך ${t.toLocaleString("en-US")}${u}`:"אין יעד"}</small>`}</div></div><span class="r13-n">${name}</span></div>`}
 const _vm13=V.menu;V.menu=function(){const h=_vm13();const id=nutDay||dayISO(),r=dayRec(id),eat=kcalOfRec(r),tg=+S.coachMenu?.kcal||0,ptg=+S.coachMenu?.protein||0;
- const items=(r?.log||[]).flatMap(l=>l.items||[]),hasP=items.some(i=>i.p!=null&&i.p!==""),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0));
+ const items=items28(r),hasP=items.some(i=>i.p!=null&&i.p!==""),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0)*10)/10;
  const card=`<div class="card r13-card" role="group" aria-label="קלוריות וחלבון">${ring13(tg?eat/tg:0,"#E11D2E",eat,tg," קל׳","קלוריות")}${ring13(ptg&&hasP?prot/ptg:0,"#F4EDEE",hasP?prot:null,ptg," ג׳","חלבון","אין עדיין נתוני חלבון")}</div>`;
  return h.replace(/<div class="card strip">[\s\S]*?<\/span><\/div>/,card)};
 /* v14: demo-mode banner for the coach */
@@ -2863,7 +2905,7 @@ lineChart=function(pts){if(pts.length<2)return`<p class="s13 m40" style="padding
  <g font-size="10" fill="#9E8B8F" font-family="Heebo">${ticks.map((t,i)=>`<text x="${X(t).toFixed(1)}" y="${H+13}" text-anchor="${i===0?"end":i===N-1?"start":"middle"}"${i===N-1?' fill="#fff" font-weight="700"':""}>${f(t)}</text>`).join("")}</g></svg>`};
 /* trainee nutrition: one big dial instead of two rings */
 const _vm22=V.menu;V.menu=function(){const h=_vm22();const id=nutDay||dayISO(),r=dayRec(id),eat=kcalOfRec(r),tg=+S.coachMenu?.kcal||0,ptg=+S.coachMenu?.protein||0;
- const items=(r?.log||[]).flatMap(l=>l.items||[]),hasP=items.some(i=>i.p!=null&&i.p!==""),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0)),left=tg?Math.max(0,tg-eat):0;
+ const items=items28(r),hasP=items.some(i=>i.p!=null&&i.p!==""),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0)*10)/10,left=tg?Math.max(0,tg-eat):0;
  const card=`<div class="card d22-n" role="group" aria-label="קלוריות וחלבון">${tg?dial22(eat/tg,220,eat>tg?"מעל היעד":"נשארו",(eat>tg?eat-tg:left).toLocaleString("en-US"),`קל׳ · מתוך ${tg.toLocaleString("en-US")}`,`נאכלו ${eat} מתוך ${tg} קלוריות`):dial22(0,220,"נאכלו",eat.toLocaleString("en-US"),"קל׳")}
  ${dial22(ptg&&hasP?prot/ptg:0,220,"חלבון",hasP?prot:"—",ptg?`גרם · מתוך ${ptg}`:"גרם")}</div>`;
  return h.replace(/<div class="card r13-card"[\s\S]*?<\/span><\/div><\/div>/,card)};
@@ -2936,7 +2978,7 @@ document.addEventListener("keydown",e=>{if(e.target.id==="fs22q"&&e.key==="Enter
 A.fs25Go=async function(){const q=(document.getElementById("fs22q")?.value||modal?.q22||"").trim();if(modal?.t!=="meal"||q.length<2)return;modal.q22=q;
  const loc=FOODS.filter(f=>f[0].includes(q)).slice(0,6).map(f=>({name:f[0],kcal:f[1],p:f[2]??null,src:"local"}));modal.res22=loc;modal.st22="מחפש בכל המאגרים…";paint22();
  try{const r=await fetch(`${FOOD25}/search?q=${encodeURIComponent(q)}`);const j=await r.json();if(modal?.t!=="meal"||modal.q22!==q)return;
-  modal.res22=[...loc,...(j.items||[]).filter(x=>x.name&&x.kcal!=null)];modal.st22=modal.res22.length?"":"לא נמצא. אפשר להוסיף את המוצר בעצמך.";paint22()}
+  modal.res22=[...loc,...(j.items||[]).map(x=>({...x,p:x.p??x.protein??x.proteins_100g})).filter(x=>x.name&&x.kcal!=null)];modal.st22=modal.res22.length?"":"לא נמצא. אפשר להוסיף את המוצר בעצמך.";paint22()}
  catch(err){if(modal?.t==="meal"){modal.st22=loc.length?"":"אין חיבור למאגר כרגע. אפשר להוסיף ידנית.";paint22()}}};
 function offItem22(p){const n=p.nutriments||{},kcal=n["energy-kcal_100g"]??(n.energy_100g?n.energy_100g/4.184:null);const name=(p.product_name_he||p.product_name||"").trim();if(!name||kcal==null)return null;
  return{name:name.slice(0,60),brand:(p.brands||"").split(",")[0].trim(),kcal:Math.round(kcal),p:n.proteins_100g!=null?Math.round(n.proteins_100g*10)/10:null,img:p.image_front_small_url||"",code:p.code,src:"off"}}
@@ -2945,7 +2987,7 @@ A.fs22Add=function(i){syncMeal();const x=(modal.res22||[])[+i];if(!x)return;cons
  const e=modal.rows.findIndex(r=>!r.name.trim());if(e>=0)modal.rows[e]=row;else modal.rows.push(row);modal.res22=[];modal.q22="";modal.st22="";renderModal();
  const gs=document.querySelectorAll('[data-food="g"]');const g=gs[e>=0?e:gs.length-1];if(g){g.focus();g.select()}};
 document.addEventListener("input",e=>{const t=e.target;if(modal?.t!=="meal"||t.dataset?.food!=="g")return;const r=modal.rows[+t.dataset.i];if(!r||r.per==null)return;r.g=t.value;r.kcal=String(per22(r)??"");const k=document.querySelector(`[data-food="k"][data-i="${t.dataset.i}"]`);if(k)k.value=r.kcal;const tot=modal.rows.reduce((a,x)=>a+(+x.kcal||0),0),te=document.getElementById("mealTot");if(te)te.textContent=tot+" קל׳"});
-A.saveMeal=function(){syncMeal();const items=modal.rows.filter(r=>r.name.trim()).map(r=>{const it={name:r.name.trim().slice(0,60),g:+r.g||0,kcal:Math.round(+r.kcal||0)};if(r.pp!=null&&r.g)it.p=Math.round(r.pp*(+r.g)/100);else if(r.p!=null)it.p=+r.p;return it});
+A.saveMeal=function(){syncMeal();const items=modal.rows.filter(r=>r.name.trim()).map(r=>{const it={name:r.name.trim().slice(0,60),g:+r.g||0,kcal:Math.round(+r.kcal||0)};const protein=protein28(r);if(protein!=null)it.p=protein;return it});
  if(!items.length){document.getElementById("mealErr").textContent="כתוב לפחות מוצר אחד.";return}
  const id=dayISO();let r=S.meals.find(x=>x.id===id);if(!r){r={id,date:new Date().toISOString(),checked:[]};S.meals.unshift(r)}
  const l={id:uid(),type:modal.type,time:new Date().toISOString(),items};r.log=[...(r.log||[]),l];store.put("meals",r);nutOpen=l.id;modal=null;renderModal();render();toast(MEAL_T[l.type]+" נשמרה")};
@@ -2966,7 +3008,7 @@ async function startBc22(){try{const s=await navigator.mediaDevices.getUserMedia
 function stopScan22(){try{bc22.stop&&bc22.stop()}catch(e){}bc22.stop=null}
 function stopBc22(){stopScan22();try{bc22.stream&&bc22.stream.getTracks().forEach(t=>t.stop())}catch(e){}bc22.stream=null}
 async function lookup22(code){try{const r=await fetch(`${FOOD25}/code/${encodeURIComponent(code)}`);const j=await r.json();
- if(modal?.t!=="bc22")return;const p=j.item&&j.item.name&&j.item.kcal!=null?j.item:null;if(p){modal.prod=p}else if(j.item&&j.item.name){modal.st=`נמצא: ${j.item.name}${j.item.brand?" · "+j.item.brand:""}. במאגר חסרים לו הערכים התזונתיים. צלם את טבלת הערכים, והמוצר יישמר לכולם עם הערכים.`;modal.miss=j.item}else{modal.st="המוצר לא נמצא במאגרים. אפשר לצלם את טבלת הערכים ולהוסיף אותו, והוא יישמר לכולם.";modal.miss=j.item||{code}}renderModal()}catch(e){if(modal?.t==="bc22"){modal.st="אין חיבור למאגר כרגע.";modal.miss={code};renderModal()}}}
+ if(modal?.t!=="bc22")return;const p=j.item&&j.item.name&&j.item.kcal!=null?j.item:null;if(p){modal.prod={...p,p:p.p??p.protein??p.proteins_100g}}else if(j.item&&j.item.name){modal.st=`נמצא: ${j.item.name}${j.item.brand?" · "+j.item.brand:""}. במאגר חסרים לו הערכים התזונתיים. צלם את טבלת הערכים, והמוצר יישמר לכולם עם הערכים.`;modal.miss=j.item}else{modal.st="המוצר לא נמצא במאגרים. אפשר לצלם את טבלת הערכים ולהוסיף אותו, והוא יישמר לכולם.";modal.miss=j.item||{code}}renderModal()}catch(e){if(modal?.t==="bc22"){modal.st="אין חיבור למאגר כרגע.";modal.miss={code};renderModal()}}}
 Object.assign(A,{
  bc22Close(){stopBc22();const b=modal.back;modal=b;renderModal()},
  bc22Use(){const p=modal.prod,b=modal.back;stopBc22();modal=b;const row={name:p.name,g:"100",kcal:String(p.kcal),per:p.kcal,pp:p.p,manual:false};const e=modal.rows.findIndex(r=>!r.name.trim());if(e>=0)modal.rows[e]=row;else modal.rows.push(row);renderModal()},
@@ -3000,13 +3042,13 @@ Object.assign(A,{
  async rc22Del(){S.settings.recipes22=RC22().filter(x=>x.id!==modal.r.id);store.meta();modal=null;renderModal();render();toast("המתכון נמחק");pushRecipes22()},
  rc22Log(id){const r=recipes22().find(x=>x.id===id);if(!r)return;logQuick22(r.name,r.kcal,r.p);modal=null;renderModal();render()}});
 function logQuick22(name,kcal,p){const id=dayISO();let r=S.meals.find(x=>x.id===id);if(!r){r={id,date:new Date().toISOString(),checked:[]};S.meals.unshift(r)}
- const l={id:uid(),type:mealType(),time:new Date().toISOString(),items:[{name:String(name).slice(0,60),g:0,kcal:Math.round(+kcal||0),...(p?{p:Math.round(+p)}:{})}]};r.log=[...(r.log||[]),l];store.put("meals",r);nutOpen=l.id;toast(`${MEAL_T[l.type]} נשמרה`)}
+ const l={id:uid(),type:mealType(),time:new Date().toISOString(),items:[{name:String(name).slice(0,60),g:0,kcal:Math.round(+kcal||0),...(p!=null&&p!==""?{p:+p}:{})}]};r.log=[...(r.log||[]),l];store.put("meals",r);nutOpen=l.id;toast(`${MEAL_T[l.type]} נשמרה`)}
 /* coach: recipes section on the menus page */
 const _vms22=V.menus;if(_vms22)V.menus=function(){const h=_vms22();const L=RC22();
  return h+`<div class="card c4-p mt16 rc22-sec"><div class="row"><div><h3>מתכונים</h3><p class="s12 m40 mt4">המתאמנים רואים אותם בדף התפריט, ויכולים להוסיף מתכון ליומן בלחיצה</p></div><button class="btn rc22-new" data-act="rc22New">${ic("plus")} מתכון</button></div>
  ${L.length?`<div class="rc22-g mt12">${L.map(rcCard22).join("")}</div>`:`<p class="s13 m40 mt12">עוד אין מתכונים.</p>`}</div>`};
 /* trainee: tip to close the day + recipes on the nutrition page */
-function tip22(){const id=nutDay||dayISO();if(id!==dayISO())return"";const m=S.coachMenu,tg=+m?.kcal||0,ptg=+m?.protein||0;if(!tg)return"";const r=dayRec(id),eat=kcalOfRec(r),items=(r?.log||[]).flatMap(l=>l.items||[]),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0));
+function tip22(){const id=nutDay||dayISO();if(id!==dayISO())return"";const m=S.coachMenu,tg=+m?.kcal||0,ptg=+m?.protein||0;if(!tg)return"";const r=dayRec(id),eat=kcalOfRec(r),items=items28(r),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0)*10)/10;
  const left=tg-eat,pl=ptg?ptg-prot:0,h=new Date().getHours();if(h<11||left<150)return"";
  const types=new Set((r?.log||[]).map(l=>l.type)),cands=[];
  (m.meals||[]).forEach((x,i)=>{if(+x.kcal&&+x.kcal<=left*1.1)cands.push({name:x.name,sub:"מהתפריט של "+(fname(coachName())||"המאמן"),kcal:+x.kcal,p:+x.protein||null})});
@@ -3018,7 +3060,7 @@ function tip22(){const id=nutDay||dayISO();if(id!==dayISO())return"";const m=S.c
 let tipC22=[];IC.bulb22='<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>';
 A.tip22Add=function(i){const h=tip22(),m=S.coachMenu;const left=(+m?.kcal||0)-kcalOfRec(dayRec(dayISO()));
  const cands=[];(m.meals||[]).forEach(x=>{if(+x.kcal&&+x.kcal<=left*1.1)cands.push({name:x.name,kcal:+x.kcal,p:+x.protein||null})});recipes22().forEach(x=>{if(+x.kcal&&+x.kcal<=left*1.1)cands.push({name:x.name,kcal:+x.kcal,p:+x.p||null})});
- const pl=(+m?.protein||0)-Math.round((dayRec(dayISO())?.log||[]).flatMap(l=>l.items||[]).reduce((a,x)=>a+(+x.p||0),0));
+ const pl=(+m?.protein||0)-Math.round(items28(dayRec(dayISO())).reduce((a,x)=>a+(+x.p||0),0));
  const score=c=>{const k=c.kcal/left,pp=pl>0&&c.p?Math.min(1,c.p/pl):0;return -(Math.abs(1-k)*.6)+pp*.4};const c=cands.sort((a,b)=>score(b)-score(a))[+i];if(!c)return;logQuick22(c.name,c.kcal,c.p);render()};
 let nTab22="log";
 const _vm22c=V.menu;V.menu=function(){let h=_vm22c();const L=recipes22();
@@ -3081,7 +3123,7 @@ V.menu=function(){return menuBase27()+'<div style="height:76px"></div><button cl
 const progressBase27=V.progress;
 V.progress=function(){return progressBase27().replace(/<label[^>]*>\+ [^<]*<input[^>]*id="photoIn"[^>]*><\/label>/g,'<button class="pp21-add" data-act="photo27">+ הוספת תמונה</button>')};
 A.photo27=()=>{modal={t:"photo27"};renderModal()};
-A.confirm27=()=>{if(modal?.t!=="photo27"||!modal.preview)return;const f=modal.file;modal=null;renderModal();saveProgressPhoto27(f)};
+A.confirm27=()=>{if(modal?.t==="photo27"&&modal.preview)saveProgressPhoto27(modal)};
 const modalBase27=renderModal;
 renderModal=function(){
  if(modal?.t!=="photo27")return modalBase27();

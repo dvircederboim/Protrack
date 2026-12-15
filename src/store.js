@@ -124,15 +124,18 @@ export function meta() {
   }), { merge: true }));
 }
 
-export async function addPhoto(blob, dataUrl, id) {
+export async function addPhoto(dataUrl, id) {
+  if (!dataUrl.startsWith("data:image/jpeg;base64,") || dataUrl.length > 750000) throw new Error("invalid-photo");
   const rec = { id, date: new Date().toISOString(), src: dataUrl };
-  if (!cloud) return rec;
-  const { s, storage } = F;
-  const path = `users/${uid}/photos/${id}.jpg`;
-  const r = s.ref(storage, path);
-  await s.uploadBytes(r, blob, { contentType: "image/jpeg" });
-  rec.src = await s.getDownloadURL(r);
-  rec.path = path;
+  if (!cloud) {
+    const state = getS();
+    localStorage.setItem(LKEY, JSON.stringify({...state, photos:[rec,...(state.photos||[])]}));
+    return rec;
+  }
+  const { f, db, auth } = F;
+  if (!uid || auth.currentUser?.uid !== uid) throw new Error("signed-out");
+  // Same private document and permissions as existing photo metadata.
+  await f.setDoc(f.doc(db, "users", uid, "photos", id), rec);
   return rec;
 }
 
