@@ -2978,10 +2978,15 @@ function parseLabel25(t){const L=t.replace(/,/g,".").split(/\n/).map(x=>x.trim()
   if(out.p==null&&/(חלבו|protein)/i.test(l)){const n=nums(l).find(x=>x<=100);if(n!=null)out.p=n}}
  if(out.kcal==null){const kj=t.match(/(\d+(?:\.\d+)?)\s*kj/i);if(kj)out.kcal=Math.round(+kj[1]/4.184)}return out}
 let tess25=null;
-async function ocr25(file){modal.ocr="קורא את הטבלה… בפעם הראשונה זה לוקח כמה שניות";renderModal();
- try{const {createWorker}=await import("tesseract.js");if(!tess25)tess25=await createWorker(["heb","eng"]);const {data}=await tess25.recognize(file);if(modal?.t!=="np25")return;
-  const r=parseLabel25(data.text||"");np25Sync();if(r.kcal!=null)modal.kcal=r.kcal;if(r.p!=null)modal.p=r.p;
-  modal.ocr=r.kcal!=null||r.p!=null?`זוהו: ${r.kcal!=null?r.kcal+" קלוריות":""}${r.kcal!=null&&r.p!=null?" · ":""}${r.p!=null?r.p+" ג׳ חלבון":""}. כדאי לבדוק מול האריזה.`:"לא הצלחתי לקרוא את המספרים. אפשר לצלם שוב מקרוב, או להקליד.";renderModal()}
+async function shrink25(file,max=1280){const url=URL.createObjectURL(file);try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+ const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.85)}finally{URL.revokeObjectURL(url)}}
+function ocrDone25(r){np25Sync();if(r.kcal!=null)modal.kcal=r.kcal;if(r.p!=null)modal.p=r.p;if(r.name&&!(modal.name||"").trim())modal.name=r.name;
+ modal.ocr=r.kcal!=null||r.p!=null?`זוהו: ${r.kcal!=null?r.kcal+" קלוריות":""}${r.kcal!=null&&r.p!=null?" · ":""}${r.p!=null?r.p+" ג׳ חלבון":""} ל-100 גרם. כדאי לבדוק מול האריזה.`:"לא הצלחתי לקרוא את המספרים. אפשר לצלם שוב מקרוב וישר, או להקליד.";renderModal()}
+async function ocr25(file){modal.ocr="קורא את הטבלה…";renderModal();
+ try{const image=await shrink25(file);const r=await fetch(`${FOOD25}/label`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image})});const j=await r.json();
+  if(modal?.t!=="np25")return;if(j.ok&&(j.kcal!=null||j.p!=null)){ocrDone25(j);return}}catch(e){}
+ /* backup: read it on the phone */
+ try{if(modal?.t!=="np25")return;modal.ocr="קורא את הטבלה בטלפון…";renderModal();const {createWorker}=await import("tesseract.js");if(!tess25)tess25=await createWorker(["heb","eng"]);const {data}=await tess25.recognize(file);if(modal?.t!=="np25")return;ocrDone25(parseLabel25(data.text||""))}
  catch(e){if(modal?.t==="np25"){modal.ocr="לא הצלחתי לקרוא את התמונה. אפשר להקליד את הערכים.";renderModal()}}}
 document.addEventListener("change",e=>{if(e.target.id!=="np25f")return;const f=e.target.files?.[0];e.target.value="";if(f&&modal?.t==="np25"){np25Sync();ocr25(f)}});
 Object.assign(A,{

@@ -18,3 +18,6 @@ class_name = "Foods"
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Foods"]
+
+[ai]
+binding = "AI"

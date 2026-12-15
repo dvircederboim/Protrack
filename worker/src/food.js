@@ -75,6 +75,23 @@ export async function food(req, env, ctx, url) {
     if (!name || kcal == null || kcal < 0 || kcal > 950 || (prot != null && (prot < 0 || prot > 100))) return json({ error: "bad item" }, 400);
     return db.fetch("https://do/add", { method: "POST", body: JSON.stringify({ code, name, brand: String(b?.brand || "").slice(0, 40), kcal, p: prot }) });
   }
+  // read a photo of a nutrition table with a free Cloudflare Workers AI vision model
+  if (p === "/food/label" && req.method === "POST") {
+    const b = await req.json().catch(() => null);
+    const img = String(b?.image || "");
+    if (!/^data:image\/(jpeg|png|webp);base64,/.test(img) || img.length > 2_500_000) return json({ error: "bad image" }, 400);
+    const prompt = "This is a photo of a food nutrition facts table, probably in Hebrew. Read the values PER 100 g (or 100 ml) — not per serving. Reply with JSON only, no other text: {\"kcal\": number or null, \"protein\": number or null, \"name\": product name if visible or null}. kcal is energy in kilocalories (קלוריות / קק\"ל), not kJ. protein is חלבונים in grams.";
+    const msgs = [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: img } }] }];
+    let text = "";
+    for (const model of ["@cf/google/gemma-3-12b-it", "@cf/meta/llama-4-scout-17b-16e-instruct"]) {
+      try { const r = await env.AI.run(model, { messages: msgs, max_tokens: 120, temperature: 0 }); text = String(r?.response ?? r?.choices?.[0]?.message?.content ?? ""); if (text) break; } catch (e) { text = ""; }
+    }
+    const m = text.match(/\{[\s\S]*\}/);
+    let out = {};
+    try { out = m ? JSON.parse(m[0]) : {}; } catch (e) {}
+    const kcal = num(out.kcal), prot = num(out.protein);
+    return json({ kcal: kcal != null && kcal >= 0 && kcal <= 950 ? kcal : null, p: prot != null && prot >= 0 && prot <= 100 ? prot : null, name: out.name ? String(out.name).slice(0, 80) : null, ok: !!text });
+  }
   return json({ error: "not found" }, 404);
 }
 
