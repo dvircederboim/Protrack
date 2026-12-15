@@ -2321,47 +2321,6 @@ function winsCard16(){const w=wins16();
  return`<div class="card c15-w"><div class="row"><h3 style="flex:1">ניצחונות השבוע</h3>${w.length?`<span class="chip15 up">${w.length}</span>`:""}</div>${w.slice(0,4).map(x=>`<div class="w16"><span class="w16-i">${ic("star")}</span><button class="w16-m" data-act="go" data-arg="tr:${esc(x.t.email)}"><b>${esc(x.t.name)}</b><small>${esc(x.txt)}</small></button><button class="mini" data-act="cheer16" data-arg="${esc(x.t.email)}" aria-label="פרגון ל${esc(x.t.name)}">פרגון</button></div>`).join("")||`<p class="s13 m40 mt8">עוד אין ניצחונות השבוע. כשמתאמן ישבור שיא, ישלים שבוע או ירד במשקל, זה יופיע כאן.</p>`}</div>`}
 const _ov16=V.overview;V.overview=function(){const h=_ov16();const k=h.lastIndexOf('</svg></div></div>');if(k<0)return h;const at=k+'</svg></div>'.length;return h.slice(0,at).replace(/<div class="card c15-c">/,'<div class="c15-col"><div class="card c15-c">')+winsCard16()+'</div>'+h.slice(at)};
 A.cheer16=function(em){const t=trainees.find(x=>x.email===em);go("chat:"+em);setTimeout(()=>{const i=document.getElementById("c6txt");if(i&&!i.value){i.value=`כל הכבוד ${fname(t?.name||"")}! 💪`;i.focus();try{upd8()}catch(e){}}},350)};
-/* ================= v17: trainee "Today" screen (sketch 8): nutrition card, workout card that changes through the day, habit tiles ================= */
-const H17=()=>{const h=S.settings.hab17||(S.settings.hab17={});return h[dayISO()]||(h[dayISO()]={w:0,s:0})};
-function hab17Save(){const h=S.settings.hab17||{},keep=new Set(weekDates(-1).concat(weekDates()).map(dayISO));Object.keys(h).forEach(k=>{if(!keep.has(k))delete h[k]});store.meta()}
-const W17=()=>+S.coachMenu?.water||2000,ST17=()=>+S.coachMenu?.steps||8000;
-function ringS17(p,c,label){const R=26,C=2*Math.PI*R,f=Math.max(0,Math.min(1,p||0));return`<div class="h17-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${R}" fill="none" stroke="#F1F1F3" stroke-width="7"/><circle cx="32" cy="32" r="${R}" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"${f?"":' style="display:none"'}/></svg><b dir="ltr">${label}</b></div>`}
-function nut17(){const r=dayRec(dayISO()),eat=kcalOfRec(r),tg=+S.coachMenu?.kcal||0,ptg=+S.coachMenu?.protein||0,items=(r?.log||[]).flatMap(l=>l.items||[]),hasP=items.some(i=>i.p!=null&&i.p!==""),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0));
- const fmt=v=>v.toLocaleString("en-US"),left=tg-eat;
- return`<div class="card h17-n"><button class="h17-nb" data-act="go" data-arg="menu" aria-label="פתיחת התזונה">${ringS17(tg?eat/tg:0,"#E11D2E",fmt(eat))}<div class="h17-nt"><b>${tg?`אכלת ${fmt(eat)} מתוך ${fmt(tg)}`:`אכלת ${fmt(eat)} קל׳ היום`}</b><small>${ptg?(hasP?`חלבון ${prot} מתוך ${ptg} ג׳`:"חלבון: עוד אין נתונים"):tg?(left>0?`נשארו ${fmt(left)} קל׳`:"הגעת ליעד היומי"):"המאמן עוד לא קבע יעד"}</small>${ptg&&hasP?`<span class="bar h17-pb"><i style="width:${Math.min(100,prot/ptg*100)}%"></i></span>`:""}</div></button><button class="h17-add" data-act="newMeal" aria-label="רישום ארוחה">${ic("plus")}</button></div>`}
-function vol17(w){let t=0;(w.exercises||[]).forEach(e=>(e.sets||[]).forEach(s=>{if(!s.bodyweight)t+=(+s.weight||0)*(+s.reps||0)}));return t}
-function work17(){const now=new Date(),dn=doneOn(now)[0];
- if(noPlan())return`<div class="card h17-w rest"><b>עוד אין תוכנית אימונים</b><small>ברגע שהמאמן ישלח, האימון של היום יופיע כאן.</small><button class="btn2 mt12" data-act="msgCoach">${ic("msg")} הודעה למאמן</button></div>`;
- if(sess&&!sess.savedId){const p=prog(sess.key),dnS=sess.sets.filter(s=>s.done).length,tot=sess.sets.length,min=Math.max(1,Math.round((Date.now()-sess.started)/6e4));
-  return`<div class="card h17-w mid"><div class="row"><span class="h17-tag red">באמצע</span><span class="s12 m40">${min} דק׳</span></div><b class="h17-wt">אימון ${esc(p.letter)} · ${esc(p.name)}</b><small>${dnS} מתוך ${tot} סטים</small><span class="bar mt8"><i style="width:${tot?dnS/tot*100:0}%"></i></span><button class="btn mt12" data-act="go" data-arg="session">חזרה לאימון</button></div>`}
- if(dn){const v=vol17(dn),sets=(dn.exercises||[]).reduce((a,e)=>a+(e.sets||[]).length,0);
-  return`<div class="card h17-w done"><div class="row"><span class="h17-tag ok">${ic("check")} הושלם</span><span class="s12 m40">${hhmm(dn.date)}</span></div><b class="h17-wt">${esc(dn.program_name||"אימון")}</b><div class="h17-st"><div><b>${dn.duration_minutes||0}</b><small>דקות</small></div><div><b>${sets}</b><small>סטים</small></div><div><b dir="ltr">${v>=1000?(v/1000).toFixed(1):v}</b><small>${v>=1000?"טון":"ק״ג"} הורמו</small></div></div></div>`}
- const sc=schedule(),k=sc[now.getDay()];
- if(k!==undefined){const p=prog(k),ex=p.exercises.slice(0,3).map(e=>esc(e.name)).join(" · ");
-  return`<div class="card h17-w go"><div class="h17-wh"><span class="h17-tag">האימון של היום</span><b class="h17-wt">אימון ${esc(p.letter)} · ${esc(p.name)}</b><small>${p.exercises.length} תרגילים · כ-${estMin(p)} דק׳</small><p class="h17-ex">${ex}${p.exercises.length>3?" ועוד":""}</p></div><button class="btn" data-act="start" data-arg="${k}">${ic("tri")} התחלה</button></div>`}
- let nx=null;for(let i=1;i<=7&&!nx;i++){const d=(now.getDay()+i)%7;if(sc[d]!==undefined)nx={k:sc[d],i}}
- const any=CY()[S.settings.cycle_index%CY().length];
- return`<div class="card h17-w rest"><b>יום מנוחה</b><small>${nx?`${nx.i===1?"מחר":"ביום "+DOW[(now.getDay()+nx.i)%7]+"׳"}: אימון ${esc(prog(nx.k).letter)} · ${esc(prog(nx.k).name)}`:"לפי התוכנית מהמאמן"}</small><p class="h17-ex">המנוחה היא חלק מהתוכנית. השרירים נבנים דווקא היום.</p><button class="btn2 mt12" data-act="start" data-arg="${any}">להתאמן בכל זאת</button></div>`}
-function habits17(){const h=H17(),wt=W17(),stt=ST17(),kg=S.weights.find(w=>isToday(w.date));
- const T=(act,name,val,p,lbl)=>`<button class="card h17-t${p>=1?" full":""}" data-act="${act}" aria-label="${lbl}"><i style="height:${Math.round(Math.min(1,p)*100)}%"></i><b dir="ltr">${val}</b><small>${name}</small></button>`;
- return`<div class="sec"><h3>הרגלים</h3><span class="s12 m40">לחיצה לעדכון</span></div><div class="h17-hs">${T("hab17w","מים",`${(h.w/1000).toFixed(h.w%1000?1:0)}/${wt/1000}`,h.w/wt,`מים: ${h.w} מתוך ${wt} מ״ל`)}${T("hab17s","צעדים",h.s?h.s.toLocaleString("en-US"):"—",h.s/stt,`צעדים: ${h.s} מתוך ${stt}`)}${T("kgSheet","שקילה",kg?kg.kg:"—",kg?1:0,kg?`נשקלת היום: ${kg.kg}`:"רישום משקל")}</div>`}
-function perfect17(){const h=H17(),now=new Date(),sc=schedule(),wOk=doneOn(now).length||sc[now.getDay()]===undefined,tg=+S.coachMenu?.kcal||0,eat=kcalOfRec(dayRec(dayISO()));
- return!noPlan()&&wOk&&h.w>=W17()&&S.weights.some(w=>isToday(w.date))&&(tg?eat>=tg*.9&&eat<=tg*1.1:eat>0)}
-V.home=function(){
- const n=typeof tUnread==="function"?tUnread():0,msgBtn=`<button class="ib" data-act="msgCoach" aria-label="הודעה למאמן">${n?`<span class="c6-bd">${n}</span>`:""}${ic("msg")}</button>`,st=streak();
- const top=`<header class="hd h17-hd">${msgBtn}<div class="hd-t"><p class="hd-s">${todayStr()}</p><h1>${greet()}${firstName()?", "+esc(firstName()):""}</h1></div>${st>1?`<span class="h17-streak" aria-label="רצף של ${st} ימים">🔥 ${st} ימים</span>`:""}</header>`;
- const ok=perfect17();
- return top+nut17()+work17()+habits17()+(ok?`<div class="card h17-ok"><b>יום מושלם!</b><small>${esc(coachName().split(" ")[0]||"המאמן")} רואה את זה בסקירה</small></div>`:"")+coachBubble()+weekCircles()};
-Object.assign(A,{
- hab17w(){modal={t:"hab17",k:"w"};renderModal()},
- hab17s(){modal={t:"hab17",k:"s"};renderModal()},
- hab17add(v){const h=H17(),k=modal?.k;if(!k)return;h[k]=Math.max(0,(+h[k]||0)+(+v));hab17Save();renderModal();render()},
- hab17set(){const v=parseInt(document.getElementById("h17In")?.value||"",10);if(isNaN(v)||v<0)return;H17().s=Math.min(100000,v);hab17Save();modal=null;renderModal();render();toast("הצעדים נשמרו")}});
-const _rm17=renderModal;renderModal=function(){if(modal?.t!=="hab17")return _rm17();const h=H17(),w=modal.k==="w";
- const body=w?`<h3 style="text-align:center">מים</h3><p class="h17-big" dir="ltr">${(h.w/1000).toFixed(2).replace(/\.?0+$/,"")} <small>/ ${W17()/1000} ליטר</small></p><span class="bar h17-wb"><i style="width:${Math.min(100,h.w/W17()*100)}%"></i></span>
-  <div class="h17-qs mt16">${[[250,"כוס"],[500,"בקבוק קטן"],[750,"בקבוק"]].map(([v,l])=>`<button class="btn2" data-act="hab17add" data-arg="${v}">+${l}<small>${v} מ״ל</small></button>`).join("")}</div><button class="ghost mt8" data-act="hab17add" data-arg="-250"${h.w?"":" disabled"}>הורדת כוס</button>`
- :`<h3>צעדים היום</h3><p class="s12 m40 mt4">היעד: ${ST17().toLocaleString("en-US")} צעדים. את המספר רואים באפליקציית הבריאות בטלפון.</p><input id="h17In" class="field mt12" type="number" inputmode="numeric" dir="ltr" value="${h.s||""}" placeholder="למשל 6500" aria-label="מספר צעדים"><button class="btn mt12" data-act="hab17set">שמירה</button>`;
- mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="${w?"מים":"צעדים"}">${body}<button class="ghost" data-act="close">סגירה</button></div></div>`};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
