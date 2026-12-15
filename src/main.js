@@ -2362,6 +2362,117 @@ const _rm17=renderModal;renderModal=function(){if(modal?.t!=="hab17")return _rm1
   <div class="h17-qs mt16">${[[250,"כוס"],[500,"בקבוק קטן"],[750,"בקבוק"]].map(([v,l])=>`<button class="btn2" data-act="hab17add" data-arg="${v}">+${l}<small>${v} מ״ל</small></button>`).join("")}</div><button class="ghost mt8" data-act="hab17add" data-arg="-250"${h.w?"":" disabled"}>הורדת כוס</button>`
  :`<h3>צעדים היום</h3><p class="s12 m40 mt4">היעד: ${ST17().toLocaleString("en-US")} צעדים. את המספר רואים באפליקציית הבריאות בטלפון.</p><input id="h17In" class="field mt12" type="number" inputmode="numeric" dir="ltr" value="${h.s||""}" placeholder="למשל 6500" aria-label="מספר צעדים"><button class="btn mt12" data-act="hab17set">שמירה</button>`;
  mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="${w?"מים":"צעדים"}">${body}<button class="ghost" data-act="close">סגירה</button></div></div>`};
+/* ================= v18a: coach → trainee overview: period switch on the cards, "what to watch" instead of recent activity ================= */
+let ovPer18="w";
+function per18Start(t){const p=tv.data.plan;if(ovPer18==="w")return weekStart();if(ovPer18==="m"){const d=new Date();d.setHours(0,0,0,0);d.setDate(1);return d}
+ const c=p?.created||p?.updated||t.created;const ws=tv.data.workouts||[];const f=c?new Date(c):ws.length?new Date(ws[ws.length-1].date):new Date();f.setHours(0,0,0,0);return f}
+function prs18(ws,from){const best={},out=[];ws.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(w=>(w.exercises||[]).forEach(e=>{let m=0;(e.sets||[]).forEach(s=>{if(!s.bodyweight&&+s.weight>m)m=+s.weight});if(!m)return;if(best[e.name]!=null&&m>best[e.name]&&new Date(w.date)>=from)out.push({n:e.name,v:m,date:w.date});best[e.name]=Math.max(best[e.name]||0,m)}));return out}
+tOv=function(t){const{workouts=[],weights=[],meals=[]}=tv.data,p=tv.data.plan,pl=plannedDays(p),from=per18Start(t),fk=from.getTime(),now=new Date();
+ const days=Math.max(1,Math.round((dayKey(now)-dayKey(from))/864e5)+1),weeks=Math.max(1,Math.ceil(days/7));
+ const wIn=workouts.filter(w=>dayKey(w.date)>=fk).length,plan=pl?pl*(ovPer18==="w"?1:weeks):0;
+ const mDays=(meals||[]).filter(m=>m.id&&new Date(m.id).getTime()>=fk&&(m.log||[]).some(l=>(l.items||[]).length)).length;
+ const w1=weights[0],wb=weights.find(w=>dayKey(w.date)<fk)||weights[weights.length-1],dKg=w1&&wb&&w1!==wb?Math.round((w1.kg-wb.kg)*10)/10:null,prs=prs18(workouts,from);
+ const lab={w:"השבוע",m:"החודש",p:"מתחילת התוכנית"}[ovPer18],rng=`${hebDate(from)} – היום`;
+ const K=(l,v,sub)=>`<div class="card kpi k18"><p>${l}</p><div class="v">${v}</div>${sub?`<small>${sub}</small>`:""}</div>`;
+ const seg=`<div class="seg18" role="tablist" aria-label="תקופה">${[["w","שבוע"],["m","חודש"],["p","מתחילת התוכנית"]].map(([k,l])=>`<button role="tab" aria-selected="${ovPer18===k}" class="${ovPer18===k?"on":""}" data-act="ovPer18" data-arg="${k}">${l}</button>`).join("")}</div>`;
+ const cards=`<div class="card c4-p p18"><div class="row18"><div><b>${lab}</b> <span class="s12 m40">· ${rng}</span></div>${seg}</div><div class="kpis c4-k">${K("משקל",w1?KILO(w1.kg):"—",dKg===null?"":`<bdi>${dKg>0?"+":""}${dKg}</bdi> ק״ג ${lab}`)}${K("אימונים",`<bdi>${wIn}${plan?"/"+plan:""}</bdi>`,plan?`${Math.round(Math.min(1,wIn/plan)*100)}% מהמתוכנן`:"")}${K("תזונה",`<bdi>${mDays}/${days}</bdi>`,"ימים עם תיעוד")}${K("שיאים",prs.length,prs[0]?esc(prs[prs.length-1].n)+" "+prs[prs.length-1].v:"")}</div></div>`;
+ /* what to watch: up to 4 things that need the coach */
+ const watch=[],al=sortAl(alertsFor(t));al.slice(0,2).forEach(a=>watch.push({c:a.lvl==="r"?"#E11D2E":"#B45309",i:"zap",h:a.txt,s:"",b:null}));
+ if(p?.validUntil){const left=Math.round((new Date(p.validUntil)-now)/864e5);if(left<=14)watch.push({c:"#E11D2E",i:"dumb",h:left<0?"התוכנית הסתיימה":`התוכנית נגמרת בעוד ${left} ימים`,s:"כדאי להכין את השלב הבא",b:["עדכון","ttab","plan"]})}
+ const lm=(tv.data.messages||[]).slice().sort((a,b)=>a.date<b.date?1:-1)[0];if(lm)watch.push({c:"#7C3AED",i:"msg",h:"ההודעה האחרונה ממנו",s:`״${esc((lm.text||"").slice(0,70))}״ · ${ago(lm.date)}`,b:["תשובה","ttab","chat"]});
+ if(prs.length&&watch.length<4){const x=prs[prs.length-1];watch.push({c:"#16A34A",i:"trophy",h:`שיא ב${esc(x.n)}: ${x.v} ק״ג`,s:ago(x.date),b:null})}
+ const wc=`<div class="card c4-p"><h3>על מה לשים לב</h3>${watch.slice(0,4).map(x=>`<div class="w18"><span class="w18-i" style="color:${x.c};background:${x.c}14">${ic(x.i)}</span><div><b>${x.h}</b>${x.s?`<small>${x.s}</small>`:""}</div>${x.b?`<button class="mini" data-act="${x.b[1]}" data-arg="${x.b[2]}">${x.b[0]}</button>`:""}</div>`).join("")||`<p class="s13 m40">הכל במסלול. אין כרגע משהו שדורש טיפול.</p>`}</div>`;
+ return`${cards}<div class="c4-ovg mt12"><div class="stack">${wc}</div>
+ <div class="stack"><div class="card c4-p"><h3>משקל</h3>${weights.slice(0,6).map(w=>`<div class="crm-kv"><span>${hebDate(w.date)}</span><b>${KILO(w.kg)}</b></div>`).join("")||`<p class="s13 m40">אין שקילות.</p>`}</div>
+ ${(tv.data.measures||[]).length?`<div class="card c4-p"><h3>מדדי גוף</h3>${(()=>{const l=tv.data.measures[0];return MEAS.filter(([k])=>l[k]!=null).map(([k,lb,u])=>`<div class="crm-kv"><span>${lb}</span><b><bdi>${l[k]}</bdi> ${u}</b></div>`).join("")})()}<p class="s12 m40 mt8">נמדד ${hebDate(tv.data.measures[0].date)}</p></div>`:""}
+ ${t.notes?`<div class="card c4-p"><h3>הערות שלי</h3><p class="s13" style="line-height:1.6;white-space:pre-line">${esc(t.notes)}</p></div>`:""}</div></div>`};
+A.ovPer18=k=>{ovPer18=k;render()};
+/* ================= v18b: exercise picture in the plan editor (library picture or your own link) ================= */
+Object.assign(IC,{zap:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'});
+const exImg18=e=>safeUrl(e.img||"")||extInfo(e.name)?.img||"";
+const _exRow18=exRow;exRow=function(e,i,full){const h=_exRow18(e,i,full),im=exImg18(e);
+ return h.replace('<span class="c4-exn">',`<span class="c4-exn x18-w"><button class="x18-th" data-act="x18img" data-arg="${i}" aria-label="תמונה של ${esc(e.name)}${e.img?" (שלך)":""} · לחיצה להחלפה">${im?`<img alt="" src="${esc(im)}" loading="lazy">`:ic("dumb")}</button><span class="x18-tx">`).replace(/(<span class="c4-exn x18-w">[^]*?<\/small>)<\/span>/,"$1</span></span>")};
+A.x18img=function(i){pedSync();modal={t:"x18img",i:+i};renderModal();setTimeout(()=>document.getElementById("x18In")?.focus(),60)};
+A.x18save=function(clear){const w=ped?.plan?.workouts[ped.plan.cycle[ped.wi]],e=w?.exercises[modal.i];if(!e)return;const v=clear?"":document.getElementById("x18In").value.trim();
+ if(v&&!safeUrl(v)){toast("הקישור צריך להתחיל ב-https://");return}if(v)e.img=v;else delete e.img;modal=null;renderModal();render();toast(v?"התמונה עודכנה":"חזרנו לתמונה מהספרייה")};
+const _rm18=renderModal;renderModal=function(){if(modal?.t!=="x18img")return _rm18();const w=ped?.plan?.workouts[ped.plan.cycle[ped.wi]],e=w?.exercises[modal.i];if(!e){modal=null;return _rm18()}const im=exImg18(e);
+ mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="תמונה של התרגיל"><h3>תמונה · ${esc(e.name)}</h3><div class="x18-pv">${im?`<img alt="" src="${esc(im)}">`:ic("dumb")}</div><p class="s12 m40 mt8">${e.img?"זו תמונה שהוספת.":im?"זו התמונה מספריית התרגילים. אפשר להחליף בקישור משלך.":"אין תמונה לתרגיל הזה. אפשר להוסיף קישור."}</p>
+ <input id="x18In" class="field sm mt12" dir="ltr" placeholder="https://…/image.jpg" value="${esc(e.img||"")}" aria-label="קישור לתמונה"><button class="btn mt12" data-act="x18save">שמירה</button>${e.img?`<button class="btn2 mt8" data-act="x18save" data-arg="1">חזרה לתמונה מהספרייה</button>`:""}<button class="ghost" data-act="close">ביטול</button></div></div>`};
+function planImg18(n){const p=S.coachPlan;if(!p?.workouts)return"";for(const k in p.workouts){const x=(p.workouts[k].exercises||[]).find(e=>e.name===n&&e.img);if(x)return safeUrl(x.img)||""}return""}
+const _info18=infoHtml;infoHtml=function(n){const h=_info18(n),mine=planImg18(n);if(!mine)return h;
+ return h.replace(/<img alt="" src="[^"]*"/,`<img alt="" src="${esc(mine)}"`).replace(/<span class="ico" style="width:92px;height:92px;border-radius:14px">[^]*?<\/span>/,`<img alt="" src="${esc(mine)}" style="width:92px;height:92px;flex:none;object-fit:cover;border-radius:14px;background:#fff">`)};
+/* ================= v18c: payments — yearly chart, "needs handling" list (debt first), trainee detail, export for the accountant ================= */
+let pay18Sel=null,pay18Paid=false;
+function chatPrefill18(em,txt){go("chat:"+em);setTimeout(()=>{const i=document.getElementById("c6txt");if(i&&!i.value){i.value=txt;i.focus();try{upd8()}catch(e){}}},350)}
+const MON18=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+V.payments=function(){
+ if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">טוען…</p>`}
+ const st=t=>payState(t),todo=trainees.filter(t=>["bad","mid"].includes(st(t)?.cls)).sort((a,b)=>(st(a).cls==="bad"?0:1)-(st(b).cls==="bad"?0:1)||(st(b).days||0)-(st(a).days||0)),paid=trainees.filter(t=>st(t)?.cls==="ok"),none=trainees.filter(t=>!st(t));
+ const owe=t=>{const s=st(t),a=+t.payment?.amount||0;return s?.cls==="bad"?a*Math.max(1,Math.ceil(s.days/30)):a},sum=todo.reduce((a,t)=>a+owe(t),0),debt=todo.filter(t=>st(t).cls==="bad").reduce((a,t)=>a+owe(t),0);
+ if(!pay18Sel||!trainees.some(t=>t.email===pay18Sel))pay18Sel=(todo[0]||trainees[0])?.email||null;
+ const k=ovMetric;ovMetric="rev";let ch="";try{ch=chart15()}catch(e){}ovMetric=k;ch=ch.replace(/<div class="t15" role="tablist" aria-label="מה להציג">[^]*?<\/div>/,"");
+ const row=t=>{const s=st(t),on=t.email===pay18Sel;return`<button class="p18-r${on?" on":""}" data-act="pay18Sel" data-arg="${esc(t.email)}" aria-pressed="${on}"><span class="crm-av">${esc((t.name||"?").trim()[0])}</span><span class="p18-n"><b>${esc(t.name)}</b><small>${s?.cls==="bad"?`באיחור ${s.days} ימים`:s?.cls==="mid"?`מועד ${s.txt}`:t.payment?.amount?"שולם":"לא הוגדר מחיר"}</small></span><span class="p18-a"><b>${nis(s?.cls==="ok"?+t.payment?.amount||0:owe(t))}</b>${s?`<small class="p18-${s.cls}">${s.cls==="bad"?"● חוב":s.cls==="mid"?"◐ ממתין":"✓ שולם"}</small>`:""}</span></button>`};
+ const list=`<div class="card p18-l"><div class="row"><b style="flex:1">צריך לטפל</b>${sum?`<b class="red">${nis(sum)}</b>`:""}</div>${todo.map(row).join("")||`<p class="s13 m40 mt8">כולם שילמו 🎉</p>`}
+  <button class="p18-tg" data-act="pay18Paid" aria-expanded="${pay18Paid}"><span style="color:#16A34A">${ic("check")}</span><b>שילמו · ${paid.length}</b><span class="m40">${ic(pay18Paid?"chev":"left")}</span></button>${pay18Paid?paid.map(row).join(""):""}${none.length?`<p class="s12 m40 mt8">${none.length} בלי מחיר חודשי</p>`:""}</div>`;
+ const t=trainees.find(x=>x.email===pay18Sel);let det="";
+ if(t){const s=st(t),p=t.payment||{},hist=(t.payments||[]).slice().sort((a,b)=>a.date<b.date?1:-1),tot=hist.reduce((a,x)=>a+(+x.amount||0),0);
+  det=`<div class="card p18-d"><div class="row" style="gap:12px"><span class="crm-av">${esc((t.name||"?").trim()[0])}</span><div style="flex:1;min-width:0"><h3>${esc(t.name)}</h3><p class="s12 m40">${p.amount?nis(p.amount)+" לחודש":"לא הוגדר מחיר"}${p.paidUntil?` · שולם עד ${hebDate(p.paidUntil)}`:""}</p></div>${s?`<span class="crm-tag ${s.cls}">${s.cls==="bad"?"● חוב":s.cls==="mid"?"◐ ממתין":"✓ שולם"}</span>`:""}</div>
+  <div class="kpis c4-k mt12"><div class="card kpi"><p>שולם עד היום</p><div class="v">${nis(tot)}</div></div><div class="card kpi"><p>פתוח</p><div class="v">${s&&s.cls!=="ok"?nis(owe(t)):nis(0)}</div></div><div class="card kpi"><p>תשלום אחרון</p><div class="v s15">${hist[0]?hebDate(hist[0].date):"—"}</div></div></div>
+  <div class="p18-act">${s&&s.cls!=="ok"?`<button class="btn2" data-act="pay18Rem" data-arg="${esc(t.email)}">${ic("msg")} תזכורת בצ׳אט</button>`:""}<button class="btn" data-act="payQuick" data-arg="${esc(t.email)}">התקבל תשלום</button><button class="mini" data-act="go" data-arg="tr:${esc(t.email)}">פתיחת הכרטיס</button></div>
+  <h3 class="mt16">היסטוריה</h3>${hist.slice(0,8).map(x=>`<div class="crm-kv"><span>${hebDate(x.date)}</span><b>${nis(x.amount)}</b></div>`).join("")||`<p class="s13 m40">עוד לא נרשמו תשלומים.</p>`}</div>`}
+ return`${isDesk()?"":back("overview")}`+c4head("תשלומים",todayStr(),`<button class="btn2 p18-x" data-act="pay18Exp">${ic("down")} ייצוא לרואה חשבון</button>`)+
+  `<div class="p18-top"><div class="card c15-ch">${ch}</div><div class="card kpi p18-k"><p>חובות פתוחים</p><div class="v">${nis(debt)}</div><span class="badge ${debt?"r":"l"}">${todo.filter(t=>st(t).cls==="bad").length} מתאמנים</span></div></div>
+  <div class="p18-g">${list}${det}</div>`};
+Object.assign(A,{
+ pay18Sel(em){pay18Sel=em;render()},
+ pay18Paid(){pay18Paid=!pay18Paid;render()},
+ pay18Rem(em){const t=trainees.find(x=>x.email===em);chatPrefill18(em,`היי ${fname(t?.name||"")}, רק תזכורת קטנה על התשלום של ${MON18[new Date().getMonth()]} 🙏 תודה!`)},
+ pay18Exp(){const rows=[["תאריך","מתאמן","סכום (₪)","אמצעי"]];trainees.forEach(t=>(t.payments||[]).forEach(x=>rows.push([dayISO(new Date(x.date)),t.name||t.email,+x.amount||0,{bit:"ביט",bank:"העברה",cash:"מזומן"}[t.payment?.method]||""])));
+  rows.splice(1,rows.length,...rows.slice(1).sort((a,b)=>a[0]<b[0]?1:-1));
+  const csv="﻿"+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\r\n"),a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download=`ProTrack-תשלומים-${dayISO()}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast(`יוצאו ${rows.length-1} תשלומים`)}});
+/* ================= v18d: messages — newest conversation on top, like WhatsApp ================= */
+const _convos18=convos;convos=function(){return _convos18().sort((a,b)=>((b.last?.date||"")>(a.last?.date||"")?1:(b.last?.date||"")<(a.last?.date||"")?-1:0))};
+/* ================= v18e: wins page — weight lifted together, PR streaks, wins by kind ================= */
+let win18P="w";
+function vol18(ws,from){let v=0;ws.forEach(w=>{if(dayKey(w.date)<from)return;(w.exercises||[]).forEach(e=>(e.sets||[]).forEach(s=>{if(!s.bodyweight)v+=(+s.weight||0)*(+s.reps||0)}))});return v}
+function prStreak18(ws){const pr=prs18(ws,new Date(0)),wk=new Set(pr.map(p=>{const d=new Date(p.date);d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay());return d.getTime()}));
+ let s=0,c=weekStart().getTime();if(!wk.has(c))c-=7*864e5;while(wk.has(c)){s++;c-=7*864e5}return s}
+const ton18=v=>v>=1000?`${(v/1000).toFixed(1)} טון`:`${Math.round(v)} ק״ג`;
+V.wins=function(){if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">טוען…</p>`}
+ const from=(win18P==="w"?weekStart():(()=>{const d=new Date();d.setHours(0,0,0,0);if(win18P==="m")d.setDate(1);else{d.setMonth(0,1)}return d})()).getTime();
+ const W=wins16(),per=trainees.map(t=>{const ws=trData(t)?.workouts||[];return{t,v:vol18(ws,from),st:prStreak18(ws)}}),tot=per.reduce((a,x)=>a+x.v,0);
+ const weeks=[...Array(6)].map((_,i)=>{const s=weekStart().getTime()-(5-i)*7*864e5,e=s+7*864e5;return trainees.reduce((a,t)=>a+(trData(t)?.workouts||[]).filter(w=>{const k=dayKey(w.date);return k>=s&&k<e}).reduce((b,w)=>b+vol18([w],0),0),0)});
+ const mx=Math.max(1,...weeks),bars=`<div class="v18-b" aria-hidden="true">${weeks.map((v,i)=>`<i style="height:${Math.max(4,Math.round(v/mx*100))}%"${i===5?' class="on"':""}></i>`).join("")}</div><div class="v18-bl"><span>לפני 5 שבועות</span><span>השבוע</span></div>`;
+ const seg=`<div class="seg18" role="tablist" aria-label="תקופה">${[["w","השבוע"],["m","החודש"],["y","השנה"]].map(([k,l])=>`<button role="tab" aria-selected="${win18P===k}" class="${win18P===k?"on":""}" data-act="win18P" data-arg="${k}">${l}</button>`).join("")}</div>`;
+ const lb=(title,sub,rows,fmt)=>`<div class="card c4-p"><h3>${title}</h3><p class="s12 m40">${sub}</p>${rows.length?rows.slice(0,5).map((x,i)=>`<button class="lb18" data-act="go" data-arg="tr:${esc(x.t.email)}"><b class="lb18-n${i?"":" top"}">${i+1}</b><span class="crm-av">${esc((x.t.name||"?").trim()[0])}</span><span class="lb18-t">${esc(x.t.name)}</span><b>${fmt(x)}</b></button>`).join(""):`<p class="s13 m40 mt8">עוד אין נתונים.</p>`}</div>`;
+ const cat=x=>/ירד|ק״ג מ|משקל/.test(x.txt)||x.ic==="⬇"?"kg":/שיא/.test(x.txt)?"pr":"con",cols=[["pr","שיאים","#E11D2E"],["kg","משקל","#16A34A"],["con","עקביות","#0B0B0C"]];
+ const col=([k,n,c])=>{const L=W.filter(x=>cat(x)===k);return`<div class="card c4-p"><div class="row"><i class="dot18" style="background:${c}"></i><h3 style="flex:1">${n}</h3><span class="chip15">${L.length}</span></div>${L.map(x=>`<div class="w16"><button class="w16-m" data-act="go" data-arg="tr:${esc(x.t.email)}"><b>${esc(x.t.name)}</b><small>${esc(x.txt)}</small></button><button class="mini" data-act="cheer16" data-arg="${esc(x.t.email)}" aria-label="פרגון ל${esc(x.t.name)}">פרגון</button></div>`).join("")||`<p class="s13 m40 mt8">אין עדיין.</p>`}</div>`};
+ return`${isDesk()?"":back("overview")}`+c4head("ניצחונות",{w:"השבוע",m:"החודש",y:"השנה"}[win18P],seg)+
+  `<div class="w18g mt16"><div class="card c4-p"><p class="s12 m40">כמה משקל הורם יחד</p><div class="v18-v">${ton18(tot)}</div><p class="s12 m40">סטים × חזרות × משקל, של כל המתאמנים</p>${bars}</div>
+  ${lb("רצף שיאים","שבועות ברצף עם לפחות שיא אחד",per.filter(x=>x.st).sort((a,b)=>b.st-a.st),x=>`<bdi>${x.st}</bdi> שבועות`)}
+  ${lb("הכי הרבה משקל הורם",{w:"השבוע",m:"החודש",y:"השנה"}[win18P],per.filter(x=>x.v).sort((a,b)=>b.v-a.v),x=>ton18(x.v))}</div>
+  <div class="w18c mt12">${cols.map(col).join("")}</div>`};
+A.win18P=k=>{win18P=k;render()};
+WIDE.push("wins");
+const _nav18=nav;nav=function(){let h=_nav18();if(role==="coach"&&isDesk())h=h.replace(/(<button class="[^"]*" data-act="go" data-arg="payments")/,`<button class="${view==="wins"?"on":""}" data-act="go" data-arg="wins"${view==="wins"?' aria-current="page"':""}>${ic("trophy")}<span>ניצחונות</span></button>$1`);return h};
+const _wc18=winsCard16;winsCard16=function(){return _wc18().replace('<h3 style="flex:1">ניצחונות השבוע</h3>','<h3 style="flex:1">ניצחונות השבוע</h3><button class="c4-more" data-act="go" data-arg="wins">הכל '+ic("left")+'</button>')};
+/* ================= v18f: new-trainee wizard — 3 questions, recommended plan with a match score, other plans as a ranked list ================= */
+function wzRank18(d){const G={loss:"fat",tone:"fat",mass:"muscle",fit:"muscle",rehab:"muscle"}[d.goal]||"muscle",n=+d.q18d||3,pl=d.q18p||"gym";
+ const sc=(len,goal,place)=>Math.max(5,Math.min(98,(len===n?55:Math.abs(len-n)===1?30:10)+(goal?(goal===G?28:8):18)+(place?(place===pl?15:0):10)));
+ const o=(S.tplPlans||[]).map(x=>({id:x.id,name:x.name,sub:`${x.plan.cycle.length} אימונים · ${tplUsers(x.id).length} מתאמנים`,s:sc(x.plan.cycle.length,x.plan.goal,x.plan.place),ex:Object.values(x.plan.workouts||{}).flatMap(w=>(w.exercises||[]).map(e=>e.name))}));
+ [2,3,4,5].forEach(k=>o.push({id:"gen"+k,name:`תבנית מוכנה · ${k} ימים`,sub:"נבנית לפי המטרה · אפשר לשנות אחר כך",s:sc(k,G,pl)-2,ex:[]}));
+ return o.sort((a,b)=>b.s-a.s)}
+const _wz18=wzStep;wzStep=function(i){const h=_wz18(i);if(i!==2)return h;const d=wz.d;
+ const a=h.indexOf('<div><p class="lb2">תוכנית אימונים</p><div class="c4-opts">'),b=h.indexOf('</div>',h.indexOf('<b>אבנה אחר כך</b>',a));if(a<0||b<0)return h;
+ const R=wzRank18(d),top=R[0],chip=(k,v,l)=>`<button class="chip sm${String(d[k]||({q18d:"3",q18p:"gym",q18l:"mid"})[k])===String(v)?" on":""}" data-act="wz18q" data-arg="${k}:${v}">${l}</button>`;
+ const knee=/ברך|ברכיים|knee/.test(d.limits||"")&&top.ex.some(n=>/לאנג|קפיצ|בולגרי/.test(n));
+ const card=x=>`<button class="z18-top${d.plan===x.id?" on":""}" data-act="wzSet" data-arg="plan:${esc(x.id)}" aria-pressed="${d.plan===x.id}"><span class="z18-rd" aria-hidden="true"></span><span class="z18-b"><span class="chip15 up">הכי מתאים · ${x.s}%</span><b>${esc(x.name)}</b><small>${esc(x.sub)}</small>${knee?`<small class="z18-w">⚠ יש בה תרגילים שעלולים להכביד על הברך, וכתבת מגבלה בברך. כדאי להחליף אחרי הבחירה.</small>`:""}</span></button>`;
+ const rows=R.slice(1,4).map(x=>`<button class="z18-r${d.plan===x.id?" on":""}" data-act="wzSet" data-arg="plan:${esc(x.id)}" aria-pressed="${d.plan===x.id}"><span class="z18-rd" aria-hidden="true"></span><span class="z18-n"><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></span><span class="bar z18-bar"><i style="width:${x.s}%"></i></span><b class="z18-p">${x.s}%</b></button>`).join("");
+ const ui=`<div><p class="lb2">תוכנית אימונים</p><div class="z18-q"><div><span>ימים בשבוע</span><div class="chips">${[2,3,4,5].map(n=>chip("q18d",n,n)).join("")}</div></div><div><span>איפה</span><div class="chips">${chip("q18p","gym","חדר כושר")}${chip("q18p","home","בית")}</div></div><div><span>ניסיון</span><div class="chips">${chip("q18l","new","מתחיל/ה")}${chip("q18l","mid","בינוני")}${chip("q18l","pro","מתקדם/ת")}</div></div></div>
+ ${card(top)}<p class="s12 m40 mt12" style="font-weight:700">עוד תבניות שמתאימות</p><div class="z18-list">${rows}</div><div class="z18-or"><span class="s12 m40">או</span><button class="btn2 sm${!d.plan?" on":""}" data-act="wzSet" data-arg="plan:">${ic("clock")} לבנות אחרי פגישת ההיכרות</button></div>`;
+ return h.slice(0,a)+ui+h.slice(b+6)};
+A.wz18q=function(v){wzSync();const[k,x]=v.split(":");wz.d[k]=x;render()};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
