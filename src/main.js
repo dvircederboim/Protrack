@@ -2531,6 +2531,101 @@ Object.assign(A,{
 WIDE.push("calendar");
 const _nav19=nav;nav=function(){let h=_nav19();if(role==="coach"&&isDesk())h=h.replace(/(<button class="[^"]*" data-act="go" data-arg="wins")/,`<button class="${view==="calendar"?"on":""}" data-act="go" data-arg="calendar"${view==="calendar"?' aria-current="page"':""}>${ic("cal")}<span>יומן</span></button>$1`);return h};
 const _me19=V.me;V.me=function(){const h=_me19();if(role!=="coach"||isDesk())return h;const i=h.indexOf("</header>");const link=`<div class="c19-ml"><button class="card c19-mlb" data-act="go" data-arg="calendar">${ic("cal")}<b>יומן</b><span class="m40">${ic("left")}</span></button><button class="card c19-mlb" data-act="go" data-arg="wins">${ic("trophy")}<b>ניצחונות</b><span class="m40">${ic("left")}</span></button><button class="card c19-mlb" data-act="go" data-arg="payments">${ic("card")}<b>תשלומים</b><span class="m40">${ic("left")}</span></button></div>`;return i<0?link+h:h.slice(0,i+9)+link+h.slice(i+9)};
+/* ================= v20a: automations — rules by category, who they apply to, drafts ready to send, recommendations ================= */
+const AR20=[
+ {id:"nut2",cat:"nut",h:"לא תיעד ארוחות יומיים",a:"תזכורת לתעד",rec:1,txt:t=>`היי ${fname(t.name)}, שמתי לב שלא תיעדת ארוחות כבר יומיים. מזכיר לתעד כדי שנוכל לעקוב אחרי ההתקדמות 🙏`},
+ {id:"idle5",cat:"work",h:"לא התאמן 5 ימים",a:"הודעה חמה",rec:1,txt:t=>`היי ${fname(t.name)}, מה שלומך? לא ראיתי אימון כבר כמה ימים. הכל בסדר? אם משהו מסתבך בלו״ז, נמצא פתרון ביחד 💪`},
+ {id:"pr",cat:"work",h:"שבר שיא",a:"פרגון",rec:1,txt:(t,x)=>`כל הכבוד ${fname(t.name)}! שיא חדש ב${x||"אימון"} 🔥`},
+ {id:"payDue",cat:"pay",h:"יום לפני מועד תשלום",a:"תזכורת עדינה",rec:0,txt:t=>`היי ${fname(t.name)}, רק תזכורת שמחר מועד התשלום החודשי 🙏`},
+ {id:"payLate",cat:"pay",h:"3 ימים באיחור",a:"תזכורת",rec:1,txt:t=>`היי ${fname(t.name)}, רק תזכורת קטנה על התשלום של ${MON18[new Date().getMonth()]} 🙏 תודה!`},
+ {id:"planEnd",cat:"work",h:"3 ימים לפני סוף התוכנית",a:"הודעה על השלב הבא",rec:0,txt:t=>`היי ${fname(t.name)}, התוכנית הנוכחית נגמרת בעוד כמה ימים. אני מכין לך את השלב הבא. יש משהו שתרצה לשנות?`},
+ {id:"meet",cat:"meet",h:"יום לפני פגישה",a:"תזכורת עם השעה",rec:1,txt:(t,x)=>`היי ${fname(t.name)}, מזכיר שמחר יש לנו פגישה ב-${x} 📅`}];
+const CAT20={nut:["תזונה","food","#E11D2E"],work:["אימונים","dumb","#0B0B0C"],pay:["תשלומים","card","#B45309"],meet:["פגישות","cal","#2563EB"]};
+const AU20=()=>{const a=S.settings.auto20||(S.settings.auto20={rules:{},done:{}});a.rules=a.rules||{};a.done=a.done||{};return a};
+const on20=id=>!!AU20().rules[id]?.on;
+function aud20(r){const x=AU20().rules[r.id]?.aud||{m:"all"};return t=>x.m==="all"||(x.m==="goal"&&(t.goal||trData(t)?.plan?.goal||"")===x.g)||(x.m==="sel"&&(x.e||[]).includes(t.email))}
+function lastMeal20(d){const ds=(d?.meals||[]).filter(m=>(m.log||[]).some(l=>(l.items||[]).length)).map(m=>m.id).sort();return ds[ds.length-1]||null}
+function drafts20(){const out=[],today=dayISO(),dn=AU20().done,now=new Date();
+ AR20.filter(r=>on20(r.id)).forEach(r=>{const inA=aud20(r);trainees.filter(t=>t.traineeUid&&inA(t)).forEach(t=>{const d=trData(t);let hit=null;
+  if(r.id==="nut2"){const lm=lastMeal20(d);if(d?.menu&&(!lm||daysBetween(lm,today)>=2))hit=lm||"none"}
+  if(r.id==="idle5"){const w=d?.workouts?.[0];if(d?.plan&&(!w||daysBetween(dayISO(new Date(w.date)),today)>=5))hit=w?.date||"none"}
+  if(r.id==="pr"){const p=prs18(d?.workouts||[],new Date(Date.now()-2*864e5));if(p.length){const x=p[p.length-1];hit=x.date+"|"+x.n;r._x=x.n}}
+  if(r.id==="payDue"){const s=payState(t);if(s?.cls==="mid"&&s.days===1)hit=t.payment.paidUntil}
+  if(r.id==="payLate"){const s=payState(t);if(s?.cls==="bad"&&s.days>=3)hit=t.payment.paidUntil}
+  if(r.id==="planEnd"){const v=d?.plan?.validUntil;if(v){const l=daysBetween(today,v);if(l>=0&&l<=3)hit=v}}
+  if(r.id==="meet"){const tm=new Date(now);tm.setDate(tm.getDate()+1);const m=M19().find(x=>x.email===t.email&&dI19(x.start)===dI19(tm));if(m){hit=m.id;r._x=tStr19(m.start)}}
+  if(hit===null)return;const key=`${r.id}|${t.email}|${hit}`;if(dn[key])return;out.push({key,r,t,txt:r.txt(t,r._x)})})});return out}
+let au20Open=null;
+V.auto=function(){if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">טוען…</p>`}
+ const D=drafts20(),A0=AU20(),audTxt=r=>{const x=A0.rules[r.id]?.aud||{m:"all"};return x.m==="all"?"כל המתאמנים":x.m==="goal"?`מטרה: ${({loss:"ירידה במשקל",tone:"חיטוב",mass:"מסה",fit:"כושר"})[x.g]||x.g}`:`${(x.e||[]).length} מתאמנים`};
+ const tg=(on,id)=>`<button class="tg20${on?" on":""}" role="switch" aria-checked="${on}" data-act="au20Tog" data-arg="${id}" aria-label="הפעלה"><i></i></button>`;
+ const cats=Object.entries(CAT20).map(([k,[n,ico,c]])=>{const L=AR20.filter(r=>r.cat===k);return`<div class="card c4-p a20-c"><div class="row" style="gap:10px"><span class="w18-i" style="color:${c};background:${c}14">${ic(ico)}</span><h3 style="flex:1">${n}</h3><span class="chip15">${L.filter(r=>on20(r.id)).length}/${L.length} פעילים</span></div>${L.map(r=>`<div class="a20-r"><div style="flex:1;min-width:0"><b>${r.h}</b><small>← ${r.a}</small></div><button class="pill20" data-act="au20Aud" data-arg="${r.id}">${audTxt(r)}</button>${tg(on20(r.id),r.id)}</div>`).join("")}</div>`}).join("");
+ const recs=AR20.filter(r=>r.rec&&!on20(r.id));
+ const recBox=recs.length?`<div class="card c4-p a20-rec"><div class="row"><span style="color:var(--red)">${ic("star")}</span><h3 style="flex:1;margin-inline-start:6px">מומלץ להפעיל</h3></div>${recs.map(r=>`<div class="a20-ri"><b>${r.h}</b><small>${r.a} · החוק יכין טיוטה, ואתה רק לוחץ שליחה</small><button class="btn2" data-act="au20Tog" data-arg="${r.id}">הפעלה</button></div>`).join("")}</div>`:"";
+ const dr=D.length?`<div class="card c4-p a20-d"><div class="row"><h3 style="flex:1">מוכנות לשליחה</h3><span class="badge r">${D.length}</span></div>${D.map(x=>`<div class="a20-dr"><span class="crm-av">${esc((x.t.name||"?").trim()[0])}</span><div style="flex:1;min-width:0"><b>${esc(x.t.name)} <span class="m40" style="font-weight:600">· ${x.r.h}</span></b><p>${esc(x.txt)}</p></div><div class="a20-db"><button class="btn" data-act="au20Send" data-arg="${esc(x.key)}">שליחה</button><button class="mini" data-act="au20Skip" data-arg="${esc(x.key)}">דילוג</button></div></div>`).join("")}</div>`:`<div class="card c4-p"><p class="s13 m40">אין כרגע טיוטות. כשחוק פעיל יתאים למתאמן, ההודעה תחכה לך כאן.</p></div>`;
+ return`${isDesk()?"":back("overview")}`+c4head("אוטומציות",`${AR20.filter(r=>on20(r.id)).length} חוקים פעילים`)+`<div class="mt16">${dr}</div><div class="a20-g mt12"><div class="a20-cats">${cats}</div>${recBox}</div><p class="note mt12">החוקים נבדקים בכל פעם שאתה פותח את האפליקציה. שום הודעה לא נשלחת בלי לחיצה שלך.</p>`};
+function au20Modal(){const r=AR20.find(x=>x.id===modal.id),x=AU20().rules[r.id]?.aud||{m:"all"},m=modal.m||x.m,sel=new Set(modal.e||x.e||[]);
+ return`<h3>למי · ${r.h}</h3><div class="seg18 mt12">${[["all","כל המתאמנים"],["goal","לפי מטרה"],["sel","מתאמנים נבחרים"]].map(([k,l])=>`<button class="${m===k?"on":""}" data-act="au20M" data-arg="${k}">${l}</button>`).join("")}</div>
+ ${m==="goal"?`<div class="chips mt12">${[["loss","ירידה במשקל"],["tone","חיטוב"],["mass","מסה"],["fit","כושר"]].map(([k,l])=>`<button class="chip sm${(modal.g||x.g||"loss")===k?" on":""}" data-act="au20G" data-arg="${k}">${l}</button>`).join("")}</div>`:""}
+ ${m==="sel"?`<div class="a20-pick mt12">${trainees.map(t=>`<label class="c4-tg2"><input type="checkbox" data-au20e="${esc(t.email)}"${sel.has(t.email)?" checked":""}><span>${esc(t.name)}</span></label>`).join("")}</div>`:""}
+ <button class="btn mt16" data-act="au20AudSave">שמירה</button><button class="ghost" data-act="close">ביטול</button>`}
+const _rm20=renderModal;renderModal=function(){if(modal?.t==="au20")return void(mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true">${au20Modal()}</div></div>`);if(modal?.t==="ck20")return void(mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="צ׳ק־אין שבועי">${ck20Html()}</div></div>`);if(modal?.t==="pal20")return pal20Render();return _rm20()};
+const selE20=()=>[...document.querySelectorAll("[data-au20e]")].filter(i=>i.checked).map(i=>i.dataset.au20e);
+Object.assign(A,{
+ au20Tog(id){const r=AU20().rules;r[id]={...(r[id]||{}),on:!r[id]?.on};store.meta();render();toast(r[id].on?"החוק הופעל":"החוק כובה")},
+ au20Aud(id){modal={t:"au20",id};renderModal()},
+ au20M(m){if(modal.m==="sel"||(!modal.m&&(AU20().rules[modal.id]?.aud?.m==="sel")))modal.e=selE20();modal.m=m;renderModal()},
+ au20G(g){modal.g=g;renderModal()},
+ au20AudSave(){const r=AU20().rules,x=r[modal.id]?.aud||{m:"all"},m=modal.m||x.m;r[modal.id]={...(r[modal.id]||{}),aud:{m,g:modal.g||x.g||"loss",e:m==="sel"?selE20():(x.e||[])}};store.meta();modal=null;renderModal();render();toast("נשמר")},
+ au20Send(k){const x=drafts20().find(d=>d.key===k);if(!x)return;AU20().done[k]=dayISO();store.meta();chatPrefill18(x.t.email,x.txt)},
+ au20Skip(k){AU20().done[k]=dayISO();const dn=AU20().done,cut=dayISO(new Date(Date.now()-45*864e5));Object.keys(dn).forEach(q=>{if(dn[q]<cut)delete dn[q]});store.meta();render()}});
+WIDE.push("auto");
+/* ================= v20b: weekly check-in — the trainee answers on Fri/Sat, the coach sees it on the trainee page ================= */
+const CK20=[["mood","איך הרגשת השבוע?",[[1,"לא משהו"],[2,""],[3,"בסדר"],[4,""],[5,"מעולה"]]],["sleep","כמה שעות ישנת בממוצע?",[[5,"5"],[6,"6"],[7,"7"],[8,"8+"]]],["hunger","איך היה הרעב?",[["low","נמוך"],["mid","בינוני"],["high","גבוה"]]]];
+function ckThisWeek20(){const f=weekStart().getTime();return(S.messages||[]).find(m=>m.kind==="checkin"&&dayKey(m.date)>=f)}
+function ck20Html(){const m=modal,st=m.step||0;
+ if(st<CK20.length){const[k,q,opts]=CK20[st];return`<p class="s12 m40">צ׳ק־אין שבועי · שאלה ${st+1} מתוך 4</p><span class="bar mt8" style="display:block"><i style="width:${(st+1)*25}%"></i></span><h3 class="ck20-q">${q}</h3><div class="ck20-o">${opts.map(([v,l])=>`<button class="${m.a[k]==v?"on":""}" data-act="ck20A" data-arg="${k}:${v}"><b>${k==="mood"?v:l}</b>${k==="mood"&&l?`<small>${l}</small>`:""}</button>`).join("")}</div><button class="ghost" data-act="close">אחר כך</button>`}
+ return`<p class="s12 m40">צ׳ק־אין שבועי · שאלה 4 מתוך 4</p><span class="bar mt8" style="display:block"><i style="width:100%"></i></span><h3 class="ck20-q">משהו שכדאי ש${esc(fname(coachName())||"המאמן")} ידע?</h3><textarea id="ck20t" class="field" rows="3" placeholder="לא חובה">${esc(m.a.note||"")}</textarea><button class="btn mt12" data-act="ck20Save">שליחה ל${esc(fname(coachName())||"מאמן")}</button><button class="ghost" data-act="close">אחר כך</button>`}
+Object.assign(A,{
+ ck20Open(){modal={t:"ck20",step:0,a:{}};renderModal()},
+ ck20A(v){const[k,x]=v.split(":");modal.a[k]=isNaN(+x)?x:+x;modal.step++;renderModal()},
+ ck20Save(){const a=modal.a;a.note=(document.getElementById("ck20t")?.value||"").trim();const hu={low:"נמוך",mid:"בינוני",high:"גבוה"}[a.hunger]||"—";
+  const rec={id:uid(),date:new Date().toISOString(),kind:"checkin",ck:a,text:`צ׳ק־אין שבועי · הרגשה ${a.mood||"—"}/5 · שינה ${a.sleep||"—"} שעות · רעב ${hu}${a.note?" · ״"+a.note+"״":""}`};
+  S.messages=S.messages||[];S.messages.unshift(rec);store.put("messages",rec);modal=null;renderModal();render();toast("תודה! הצ׳ק־אין נשלח")}});
+const _vh20=V.home;V.home=function(){const h=_vh20(),d=new Date().getDay();if(role==="coach"||noPlan()||![5,6].includes(d)||ckThisWeek20())return h;
+ const card=`<button class="card ck20-c" data-act="ck20Open"><span class="ck20-i">${ic("msg")}</span><span style="flex:1;text-align:start"><b>צ׳ק־אין שבועי · 2 דקות</b><small>4 שאלות קצרות ל${esc(fname(coachName())||"מאמן")}</small></span><span class="m40">${ic("left")}</span></button>`;
+ const i=h.indexOf('<div class="h17-wk">');return i<0?h:h.slice(0,i)+card+h.slice(i)};
+/* coach: check-in + photos on the trainee overview */
+let ph20=null;
+const _tOv20=tOv;tOv=function(t){let h=_tOv20(t);const ms=(tv.data.messages||[]).filter(m=>m.kind==="checkin").sort((a,b)=>a.date<b.date?1:-1);
+ if(ms[0]){const c=ms[0].ck||{},hu={low:"נמוך",mid:"בינוני",high:"גבוה"}[c.hunger]||"—";const item=`<div class="w18"><span class="w18-i" style="color:#7C3AED;background:#7C3AED14">${ic("msg")}</span><div><b>צ׳ק־אין שבועי · ${ago(ms[0].date)}</b><small>הרגשה ${c.mood||"—"}/5 · שינה ${c.sleep||"—"} · רעב ${hu}${c.note?` · ״${esc(c.note)}״`:""}</small></div><button class="mini" data-act="ttab" data-arg="chat">תשובה</button></div>`;
+  h=h.replace(/(<h3>על מה לשים לב<\/h3>)(<p class="s13 m40">הכל במסלול[^<]*<\/p>)?/,`$1${item}`)}
+ const ps=(tv.data.photos||[]).filter(p=>p.src).sort((a,b)=>a.date<b.date?-1:1);
+ if(ps.length){if(!ph20||ph20.em!==t.email)ph20={em:t.email,a:ps[0].id,b:ps[ps.length-1].id};const A1=ps.find(p=>p.id===ph20.a)||ps[0],B1=ps.find(p=>p.id===ph20.b)||ps[ps.length-1];
+  const ws=tv.data.weights||[],kgAt=d=>{const w=ws.slice().sort((a,b)=>a.date<b.date?-1:1).filter(x=>x.date<=d).pop();return w?w.kg:null};
+  const fig=(p,k)=>`<figure class="ph20-f"><img alt="תמונה מ-${hebDate(p.date)}" src="${esc(p.src)}" loading="lazy"><figcaption><b>${hebDate(p.date)}</b>${kgAt(p.date)!=null?`<span>${kgAt(p.date)} ק״ג</span>`:""}</figcaption></figure>`;
+  const card=`<div class="card c4-p ph20"><div class="row"><h3 style="flex:1">תמונות התקדמות</h3><span class="s12 m40">${ps.length} תמונות</span></div><div class="ph20-g">${fig(A1)}${fig(B1)}</div><p class="s12 m40 mt8">בחירת תאריכים להשוואה:</p><div class="ph20-th">${ps.map(p=>`<button class="${p.id===ph20.a||p.id===ph20.b?"on":""}" data-act="ph20" data-arg="${esc(p.id)}" aria-label="${hebDate(p.date)}"><img alt="" src="${esc(p.src)}" loading="lazy"></button>`).join("")}</div></div>`;
+  h=h.replace('<div class="c4-ovg mt12"><div class="stack">','<div class="c4-ovg mt12"><div class="stack">'+card)}
+ return h};
+A.ph20=function(id){if(!ph20)return;if(id===ph20.a||id===ph20.b)return;const ps=(tv.data.photos||[]).slice().sort((a,b)=>a.date<b.date?-1:1),ia=ps.findIndex(p=>p.id===ph20.a),ib=ps.findIndex(p=>p.id===ph20.b),ii=ps.findIndex(p=>p.id===id);
+ if(Math.abs(ii-ia)<Math.abs(ii-ib))ph20.a=id;else ph20.b=id;if(ps.findIndex(p=>p.id===ph20.a)>ps.findIndex(p=>p.id===ph20.b))[ph20.a,ph20.b]=[ph20.b,ph20.a];render()};
+/* ================= v20c: quick search (Ctrl+K) for the coach ================= */
+let pal20={q:"",i:0};
+function pal20Items(){const q=pal20.q.trim(),tr=trainees.filter(t=>!q||(t.name||"").includes(q)).slice(0,q?8:4).map(t=>({ic:"user",h:t.name,s:"פתיחת הכרטיס",go:()=>go("tr:"+t.email)}));
+ const acts=[["plus","מתאמן חדש",()=>go("newtr")],["cal","פגישה חדשה",()=>{go("calendar");setTimeout(()=>A.cal19New(),60)}],["send","שליחה לכולם",()=>{go("messages");setTimeout(()=>A.bcOpen(),60)}],["card","תשלומים",()=>go("payments")],["zap","אוטומציות",()=>go("auto")],["trophy","ניצחונות",()=>go("wins")]].filter(a=>!q||a[1].includes(q)).map(([i,h,f])=>({ic:i,h,s:"פעולה",go:f}));
+ if(q)tr.forEach(t=>{const em=trainees.find(x=>x.name===t.h)?.email;if(em)acts.push({ic:"msg",h:`הודעה ל${t.h}`,s:"צ׳אט",go:()=>go("chat:"+em)})});
+ return[...tr,...acts]}
+function pal20Render(){const L=pal20Items();pal20.i=Math.min(pal20.i,Math.max(0,L.length-1));
+ mroot.innerHTML=`<div class="pal20-bg" data-act="close"></div><div class="pal20" role="dialog" aria-modal="true" aria-label="חיפוש מהיר"><div class="pal20-in">${ic("search")}<input id="pal20q" value="${esc(pal20.q)}" placeholder="חיפוש מתאמן או פעולה…" aria-label="חיפוש" autocomplete="off"><kbd>Esc</kbd></div><div class="pal20-l" role="listbox">${L.map((x,i)=>`<button role="option" aria-selected="${i===pal20.i}" class="${i===pal20.i?"on":""}" data-act="pal20Go" data-arg="${i}">${ic(x.ic)}<b>${esc(x.h)}</b><small>${x.s}</small></button>`).join("")||`<p class="s13 m40" style="padding:14px 18px">לא נמצא</p>`}</div></div>`;
+ const inp=document.getElementById("pal20q");inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);
+ inp.oninput=()=>{pal20.q=inp.value;pal20.i=0;pal20Render()};
+ inp.onkeydown=e=>{if(e.isComposing)return;const n=pal20Items().length;if(e.key==="ArrowDown"){e.preventDefault();pal20.i=(pal20.i+1)%Math.max(1,n);pal20Render()}else if(e.key==="ArrowUp"){e.preventDefault();pal20.i=(pal20.i-1+n)%Math.max(1,n);pal20Render()}else if(e.key==="Enter"){e.preventDefault();A.pal20Go(pal20.i)}else if(e.key==="Escape"){modal=null;renderModal()}}}
+A.pal20Open=()=>{if(role!=="coach")return;pal20={q:"",i:0};modal={t:"pal20"};renderModal()};
+A.pal20Go=i=>{const x=pal20Items()[+i];modal=null;renderModal();if(x)x.go()};
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&(e.key==="k"||e.key==="K"||e.key==="ל")&&role==="coach"){e.preventDefault();modal?.t==="pal20"?(modal=null,renderModal()):A.pal20Open()}});
+const _nav20=nav;nav=function(){let h=_nav20();if(role==="coach"&&isDesk()){h=h.replace(/(<div class="dk-brand"><i><\/i>ProTrack<\/div>)/,`$1<button class="pal20-b" data-act="pal20Open" aria-label="חיפוש מהיר">${ic("search")}<span>חיפוש</span><kbd>Ctrl K</kbd></button>`);
+ h=h.replace(/(<button class="[^"]*" data-act="go" data-arg="messages"[^]*?<\/button>)/,`$1<button class="${view==="auto"?"on":""}" data-act="go" data-arg="auto"${view==="auto"?' aria-current="page"':""}>${ic("zap")}<span>אוטומציות</span></button>`)}return h};
+const _me20=V.me;V.me=function(){const h=_me20();if(role!=="coach"||isDesk())return h;return h.replace('<div class="c19-ml">',`<div class="c19-ml"><button class="card c19-mlb" data-act="go" data-arg="auto">${ic("zap")}<b>אוטומציות</b><span class="m40">${ic("left")}</span></button>`)};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
