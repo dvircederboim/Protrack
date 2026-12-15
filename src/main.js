@@ -1512,7 +1512,7 @@ function wzSummary(i){const d=wz.d,tp=(S.tplPlans||[]).find(x=>x.id===d.plan),tm
  return[[wzName(d),d.phone,d.sex==="m"?"גבר":"אישה",d.birth?age(d.birth):""].filter(Boolean).join(" · "),
   [goalLbl(d.goal),d.kg&&d.goalKg?`${d.kg} ← ${d.goalKg} קילו`:"",d.until?"עד "+dmy(d.until):"",d.height?d.height+" ס״מ":""].filter(Boolean).join(" · "),
   [d.plan?(tp?tp.name:d.plan.startsWith("gen")?`תבנית מוכנה · ${d.plan.slice(3)} ימים`:""):"תוכנית אחר כך",d.days.length?d.days.map(x=>DOW[x]+"׳").join(" "):"",d.menu?(tm?tm.name:""):"בלי תפריט"].filter(Boolean).join(" · "),
-  [d.amount?`₪${d.amount}`:"",d.day?d.day+" בחודש":"",{bit:"ביט",bank:"העברה",cash:"מזומן"}[d.method],d.remind?"תזכורת 3 ימים לפני":""].filter(Boolean).join(" · ")][i]}
+  [d.amount?`₪${d.amount}`:"",d.day?d.day+" בחודש":"",d.remind?"תזכורת 3 ימים לפני":""].filter(Boolean).join(" · ")][i]}
 function wzMsg(){const d=wz.d,url=location.origin+location.pathname+"?t="+encodeURIComponent(d.user||"");return d.msg||`היי ${d.first||""}! 👋 ברוך/ה הבא/ה ל-ProTrack\nהכניסה לאפליקציה:\n${url}\nשם משתמש: ${d.user}\nסיסמה: ${d.pw}\n${d.plan||d.menu?"התוכנית כבר מחכה לך 💪":"נדבר בקרוב 💪"}`}
 const wf=(id,l,v,o="")=>`<label class="c4-f"><span>${l}</span><input id="wz_${id}" class="field sm" value="${esc(v)}" ${o}></label>`;
 const wch=(id,opts,v)=>`<div class="chips">${opts.map(([k,l])=>`<button class="chip${v===k?" on":""}" data-act="wzSet" data-arg="${id}:${k}">${l}</button>`).join("")}</div><input type="hidden" id="wz_${id}" value="${esc(v)}">`;
@@ -1843,7 +1843,7 @@ function mediaHtml(m){const x=m.media;if(!x)return"";const side=m.from;
  return`<div class="c6-au"><button class="c6-pl" data-act="c6Play" data-arg="${esc(x.id)}|${side}|${x.chunks}" aria-label="נגן הודעה קולית">${ic(chat.audio?.id===x.id&&!chat.audio.el.paused?"pause":"play")}</button><span class="c6-wv">${[...Array(26)].map((_,i)=>`<i style="height:${6+((i*7919+x.id.charCodeAt(i%x.id.length))%18)}px"></i>`).join("")}</span><span class="s12">${durTxt(x.dur||0)}</span></div>`}
 function bubble6(m){const me=meSide(),mine=m.from===me,rx=reactsOf(m),cn=role==="coach"?fname(curT()?.name):coachName().split(" ")[0];
  const rxs=rx.length?`<span class="c6-rx">${rx.join(" ")}</span>`:"";
- if(m.kind==="win")return`<div class="c6-win" data-mid="${esc(m.id)}"><span class="t">${esc(m.icon||"🏆")}</span><b>${esc(m.title)}</b>${m.sub?`<small>${esc(m.sub)}</small>`:""}<div class="c6-wr">${["👏","🔥","💪"].map(e=>`<button class="${(me==="c"?chat.st?.cst?.reacts?.[m.id]:chat.st?.tst?.reacts?.[m.id])===e?"on":""}" data-act="c6React" data-arg="${esc(m.id)}|${e}" aria-label="פרגון ${e}">${e}</button>`).join("")}${rx.length?`<span class="s12">${rx.join(" ")}</span>`:""}</div></div>`;
+ if(m.kind==="win")return"";/* v21: no win cards in the chat */
  if(m.kind==="pay"){const paid=m.paid||(chat.st?.tm||[]).some(x=>x.payId===m.id);
   return`<div class="c4-pc${paid?" ok":""}${mine?"":" them"}" data-mid="${esc(m.id)}"><small>בקשת תשלום${m.label?" · "+esc(m.label):""}</small><b>${nis(m.amount)}</b><span>${m.due?"עד "+new Date(m.due).toLocaleDateString("he-IL"):""}</span>${me==="t"&&!paid?`<button class="btn mt8" data-act="iPaid" data-arg="${esc(m.id)}">שילמתי</button>`:`<em>${paid?"שולם ✓":`${esc(cn)} רואה כפתור "שילמתי"`}</em>`}</div>`}
  if(m.kind==="req"){const r=(chat.st?.cst?.reqs||{})[m.id],L={ex:["swap2","בקשת שינוי תרגיל"],menu:["food","בקשת שינוי בתפריט"],days:["cal","שינוי ימי אימון"]}[m.req?.type]||["msg","בקשה"];
@@ -1938,7 +1938,7 @@ function availCard(){const a=S.settings.avail||{on:false,days:[0,1,2,3,4],from:"
  <label class="c4-f mt12"><span>ההודעה שהמתאמן יראה מחוץ לשעות</span><input id="avMsg" class="field sm" value="${esc(a.msg||"")}" placeholder="${esc(availLine({...a,msg:""}))}"></label><button class="btn2 mt12" data-act="avSave">שמור</button>`:""}</div>`}
 const _me6=V.me;V.me=function(){const h=_me6();return role==="coach"?h+availCard():h};
 /* ---------- wins (trainee app sends them to the chat) ---------- */
-function sendWin(key,w){S.settings.wins=S.settings.wins||{};if(S.settings.wins[key])return;S.settings.wins[key]=1;store.meta();
+function sendWin(key,w){return;/* v21: wins no longer post to the chat */S.settings.wins=S.settings.wins||{};if(S.settings.wins[key])return;S.settings.wins[key]=1;store.meta();
  const rec={id:uid(),date:new Date().toISOString(),kind:"win",from:"trainee",...w};S.messages.unshift(rec);store.chatSendT(rec).catch(e=>console.error(e))}
 const _finish6=finish;finish=function(){if(!sess||!isTraineeAcct())return _finish6();const prev={};records().forEach(r=>prev[r.n]=r.v);const done=sess.sets.filter(s=>s.done);_finish6();
  const best={};done.forEach(s=>{if(s.bodyweight||!+s.weight)return;const v=+s.weight;if(!best[s.exerciseName]||v>best[s.exerciseName].v)best[s.exerciseName]={v,r:s.reps}});
@@ -2594,7 +2594,7 @@ Object.assign(A,{
   S.messages=S.messages||[];S.messages.unshift(rec);store.put("messages",rec);modal=null;renderModal();render();toast("תודה! הצ׳ק־אין נשלח")}});
 const _vh20=V.home;V.home=function(){const h=_vh20(),d=new Date().getDay();if(role==="coach"||noPlan()||![5,6].includes(d)||ckThisWeek20())return h;
  const card=`<button class="card ck20-c" data-act="ck20Open"><span class="ck20-i">${ic("msg")}</span><span style="flex:1;text-align:start"><b>צ׳ק־אין שבועי · 2 דקות</b><small>4 שאלות קצרות ל${esc(fname(coachName())||"מאמן")}</small></span><span class="m40">${ic("left")}</span></button>`;
- const i=h.indexOf('<div class="h17-wk">');return i<0?h:h.slice(0,i)+card+h.slice(i)};
+ let i=h.indexOf('<div class="card h17-n">');if(i<0)i=h.indexOf('<div class="h17-wk">');return i<0?h:h.slice(0,i)+card+h.slice(i)};
 /* coach: check-in + photos on the trainee overview */
 let ph20=null;
 const _tOv20=tOv;tOv=function(t){let h=_tOv20(t);const ms=(tv.data.messages||[]).filter(m=>m.kind==="checkin").sort((a,b)=>a.date<b.date?1:-1);
@@ -2626,6 +2626,184 @@ document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&(e.key==="k"|
 const _nav20=nav;nav=function(){let h=_nav20();if(role==="coach"&&isDesk()){h=h.replace(/(<div class="dk-brand"><i><\/i>ProTrack<\/div>)/,`$1<button class="pal20-b" data-act="pal20Open" aria-label="חיפוש מהיר">${ic("search")}<span>חיפוש</span><kbd>Ctrl K</kbd></button>`);
  h=h.replace(/(<button class="[^"]*" data-act="go" data-arg="messages"[^]*?<\/button>)/,`$1<button class="${view==="auto"?"on":""}" data-act="go" data-arg="auto"${view==="auto"?' aria-current="page"':""}>${ic("zap")}<span>אוטומציות</span></button>`)}return h};
 const _me20=V.me;V.me=function(){const h=_me20();if(role!=="coach"||isDesk())return h;return h.replace('<div class="c19-ml">',`<div class="c19-ml"><button class="card c19-mlb" data-act="go" data-arg="auto">${ic("zap")}<b>אוטומציות</b><span class="m40">${ic("left")}</span></button>`)};
+/* ================= v21: round-3 fixes ================= */
+/* 1. no more flashing: a sheet / search that redraws while open does not replay its opening animation */
+let lastT21=null;const _rm21=renderModal;renderModal=function(){const t=modal?.t||null,same=!!t&&t===lastT21;mroot.classList.toggle("still21",same);const r=_rm21.apply(this,arguments);
+ const s=mroot.querySelector(".sheet");if(s){s.classList.remove("op11","nm11");s.classList.add(same?"nm11":"op11")}lastT21=t;return r};
+/* search: typing updates only the list, the window stays put */
+pal20Render=function(){const L=pal20Items();pal20.i=Math.min(pal20.i,Math.max(0,L.length-1));
+ const list=L.map((x,i)=>`<button role="option" aria-selected="${i===pal20.i}" class="${i===pal20.i?"on":""}" data-act="pal20Go" data-arg="${i}">${ic(x.ic)}<b>${esc(x.h)}</b><small>${x.s}</small></button>`).join("")||`<p class="s13 m40" style="padding:14px 18px">לא נמצא</p>`;
+ const ex=mroot.querySelector(".pal20-l");if(ex&&document.getElementById("pal20q")){ex.innerHTML=list;return}
+ mroot.innerHTML=`<div class="pal20-bg" data-act="close"></div><div class="pal20" role="dialog" aria-modal="true" aria-label="חיפוש מהיר"><div class="pal20-in">${ic("search")}<input id="pal20q" value="${esc(pal20.q)}" placeholder="חיפוש מתאמן או פעולה…" aria-label="חיפוש" autocomplete="off"><kbd>Esc</kbd></div><div class="pal20-l" role="listbox">${list}</div></div>`;
+ const inp=document.getElementById("pal20q");inp.focus();
+ inp.oninput=()=>{pal20.q=inp.value;pal20.i=0;pal20Render()};
+ inp.onkeydown=e=>{if(e.isComposing)return;const n=pal20Items().length;if(e.key==="ArrowDown"){e.preventDefault();pal20.i=(pal20.i+1)%Math.max(1,n);pal20Render()}else if(e.key==="ArrowUp"){e.preventDefault();pal20.i=(pal20.i-1+n)%Math.max(1,n);pal20Render()}else if(e.key==="Enter"){e.preventDefault();A.pal20Go(pal20.i)}else if(e.key==="Escape"){modal=null;renderModal()}}};
+/* new meeting: chips update in place, no redraw */
+A.cal19Set=function(v){sync19();const[k,x]=v.split(":");modal[k]=k==="dur"?+x:x;document.querySelectorAll(`[data-act="cal19Set"][data-arg^="${k}:"]`).forEach(b=>b.classList.toggle("on",b.dataset.arg===v))};
+/* 2. gallery filter in the coach chat tab: refresh only the gallery, the chat stays where it is */
+A.c6Gf=function(k){chat.gf=k;const card=[...document.querySelectorAll(".c4-p")].find(c=>c.querySelector('[data-act="c6Gf"]'));if(!card){render();return}
+ const tmp=document.createElement("div");tmp.innerHTML=galleryHtml();card.replaceWith(tmp.firstElementChild);loadMedia()};
+/* 3. win cards in the chat: light, like the rest of the conversation */
+/* (CSS only) */
+/* 4. new trainee: several goals, commitment in months, no payment method */
+const _wz21=wzStep;wzStep=function(i){let h=_wz21(i);const d=wz.d;
+ if(i===1){const gs=d.goals||(d.goal?[d.goal]:[]),orig=wch("goal",GOALS,d.goal);h=h.replace(orig,`<div class="chips">${GOALS.map(([k,l])=>`<button class="chip${gs.includes(k)?" on":""}" data-act="wz21Goal" data-arg="${k}" aria-pressed="${gs.includes(k)}">${l}</button>`).join("")}</div><input type="hidden" id="wz_goal" value="${esc(gs[0]||"")}"><p class="s12 m40 mt4">אפשר לבחור כמה. הראשונה שבחרת קובעת את החישוב.</p>`)}
+ if(i===3){h=h.replace(/<div class="c4-f"><span>אמצעי<\/span>[^]*?<input type="hidden" id="wz_method" value="[^"]*"><\/div>/,"");
+  const cm=d.cmN||"",opts=[["","בלי התחייבות"],["4","4 חודשים"],["6","6 חודשים"],["8","8 חודשים"],["x","אחר"]],cur=["","4","6","8"].includes(cm)?cm:"x";
+  h=h.replace(/<label class="c4-f"><span>התחייבות<\/span><input id="wz_commit"[^>]*><\/label>/,`<div class="c4-f"><span>התחייבות</span><div class="chips">${opts.map(([k,l])=>`<button class="chip sm${cur===k&&(k!=="x"||cm)?" on":""}" data-act="wz21Cm" data-arg="${k}">${l}</button>`).join("")}</div>${cur==="x"&&cm!==""?`<label class="z21-n"><input id="wz21cm" class="field sm" inputmode="numeric" value="${esc(cm==="x"?"":cm)}" placeholder="מספר"><span>חודשים</span></label>`:""}<input type="hidden" id="wz_commit" value="${esc(d.commit||"")}"></div>`)}
+ return h};
+Object.assign(A,{
+ wz21Goal(k){wzSync();const d=wz.d,gs=(d.goals||(d.goal?[d.goal]:[])).slice(),i=gs.indexOf(k);i<0?gs.push(k):gs.splice(i,1);d.goals=gs;d.goal=gs[0]||"";render()},
+ wz21Cm(k){wzSync();const d=wz.d;d.cmN=k;d.commit=k&&k!=="x"?`${k} חודשים`:"";render();if(k==="x")setTimeout(()=>document.getElementById("wz21cm")?.focus(),50)}});
+IN.wz21cm=null;document.addEventListener("input",e=>{if(e.target.id==="wz21cm"&&wz){const n=parseInt(e.target.value)||"";wz.d.cmN=n?String(n):"x";wz.d.commit=n?`${n} חודשים`:"";const h=document.getElementById("wz_commit");if(h)h.value=wz.d.commit}});
+const _wzSum21=wzSummary;wzSummary=function(i){const s=_wzSum21(i),d=wz.d;if(i===1&&(d.goals||[]).length>1){const nm=d.goals.map(k=>(GOALS.find(g=>g[0]===k)||[])[1]).filter(Boolean).join(" + ");return s.replace((GOALS.find(g=>g[0]===d.goal)||[])[1]||"@@",nm)}return s};
+/* 5. messages: list + chat side by side, like WhatsApp Web (desktop) */
+let msg21=null;
+const _vm21=V.messages;V.messages=function(){if(!isDesk())return _vm21();if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">טוען…</p>`}
+ const L=convos();if(!msg21||!L.some(r=>r.t.email===msg21))msg21=L[0]?.t.email||null;arg=msg21;const u=unreadTotal();
+ const rows=L.map(r=>convoRow(r).replace(`data-act="go" data-arg="chat:${esc(r.t.email)}"`,`data-act="msg21" data-arg="${esc(r.t.email)}" aria-pressed="${r.t.email===msg21}"`).replace('class="c7-row',`class="c7-row${r.t.email===msg21?" sel21":""}`)).join("");
+ const t=trainees.find(x=>x.email===msg21);if(t)chatStart(t);
+ return c4head("הודעות",u?`${u} הודעות שלא נקראו`:"הכל נקרא",`<button class="btn c8-bc" data-act="bcOpen">${ic("send")} שליחה לכולם</button>`)+`<div class="m21 mt16"><div class="card m21-l">${rows||`<p class="s13 m40 p16">עוד אין מתאמנים מחוברים.</p>`}</div><div class="card m21-c c6-card">${t?chatBox({search:false}):`<p class="s13 m40 p16">בחר שיחה</p>`}</div></div>`};
+A.msg21=function(em){if(msg21===em)return;msg21=em;chat.painted=false;render()};
+/* 6. spring at the edges of every scrolling panel too (chat, sheets, lists), so everything moves the same way */
+(function(){if(!matchMedia("(pointer:coarse)").matches)return;const RM=()=>matchMedia("(prefers-reduced-motion: reduce)").matches,MAX=14;
+ let el=null,y0=0,x=0,raf=0;const set=n=>{x=n;if(el)el.style.transform=Math.abs(n)<.05?"":`translate3d(0,${n.toFixed(2)}px,0)`};
+ const scroller=n=>{while(n&&n!==document.body){if(n===app)return null;const s=getComputedStyle(n);if(/(auto|scroll)/.test(s.overflowY)&&n.scrollHeight>n.clientHeight+2)return n;n=n.parentElement}return null};
+ const rub=d=>Math.sign(d)*MAX*(1-1/(Math.abs(d)/110+1));
+ function back(){cancelAnimationFrame(raf);let v=0,last=performance.now();const t0=el;const st=t=>{const dt=Math.min(.032,(t-last)/1000);last=t;v+=(-170*x-19*v)*dt;set(x+v*dt);if(Math.abs(x)<.05&&Math.abs(v)<.5){set(0);if(t0)t0.style.transform="";return}raf=requestAnimationFrame(st)};raf=requestAnimationFrame(st)}
+ addEventListener("touchstart",e=>{if(RM())return;const s=scroller(e.target);if(!s){el=null;return}cancelAnimationFrame(raf);el=s;y0=e.touches[0].clientY},{passive:true});
+ addEventListener("touchmove",e=>{if(!el)return;const d=e.touches[0].clientY-y0,top=el.scrollTop<=0,bot=el.scrollTop>=el.scrollHeight-el.clientHeight-1;
+  if((d>0&&top)||(d<0&&bot))set(rub(d));else if(x)set(0)},{passive:true});
+ addEventListener("touchend",()=>{if(el&&x)back()},{passive:true});})();
+/* 7. progress photos: before / after on the trainee's progress page + a monthly reminder on Today */
+let pp21=null;
+const _vp21=V.progress;V.progress=function(){const h=_vp21(),ps=(S.photos||[]).slice().sort((a,b)=>a.date<b.date?-1:1),addB=`<label class="pp21-add">+ הוספת תמונה<input type="file" accept="image/*" id="photoIn" hidden></label>`;
+ if(ps.length<2){const h0=h.replace(/<label[^>]*>\+ הוסף תמונה<input type="file" accept="image\/\*" id="photoIn" hidden><\/label>/,"");return h0+`<div class="card p16 mt16 pp21"><div class="row"><h3 style="flex:1">לפני ואחרי</h3>${addB}</div><div class="pp21-e">${ps[0]?`<img alt="" src="${esc(ps[0].src)}">`:`<span>${ic("img")}</span>`}<div><b>${ps.length?"עוד תמונה אחת ויש השוואה":"תמונה ראשונה"}</b><small>${ps.length?"צלמו שוב בעוד חודש, באותה תאורה ובאותה עמידה.":"מצלמים פעם בחודש, ורואים את השינוי שהמשקל לא מראה."} התמונות נשמרות רק לך ול${esc(fname(coachName())||"מאמן")}.</small></div></div></div>`}
+ if(!pp21||!ps.some(p=>p.id===pp21.a)||!ps.some(p=>p.id===pp21.b))pp21={a:ps[0].id,b:ps[ps.length-1].id};const A1=ps.find(p=>p.id===pp21.a),B1=ps.find(p=>p.id===pp21.b);
+ const kg=d=>{const w=S.weights.slice().sort((a,b)=>a.date<b.date?-1:1).filter(x=>x.date<=d).pop();return w?w.kg:null},dk=kg(B1.date)!=null&&kg(A1.date)!=null?Math.round((kg(B1.date)-kg(A1.date))*10)/10:null;
+ const card=`<div class="card p16 mt16 pp21"><div class="row" style="gap:8px"><h3 style="flex:1">לפני ואחרי</h3>${addB}${dk!=null?`<span class="badge ${dk<=0?"":"r"}"><bdi>${dk>0?"+":""}${dk}</bdi> ק״ג</span>`:""}</div>
+ <div class="pp21-c" id="pp21c" style="--p:50%"><img alt="לפני · ${hebDate(A1.date)}" src="${esc(A1.src)}"><img class="pp21-b" alt="אחרי · ${hebDate(B1.date)}" src="${esc(B1.src)}"><i class="pp21-h" aria-hidden="true"></i><input type="range" min="0" max="100" value="50" aria-label="גרירה להשוואה" data-pp21></div>
+ <div class="row s12 m40 mt8"><span>אחרי · ${hebDate(B1.date)}</span><span>לפני · ${hebDate(A1.date)}</span></div>
+ <div class="ph20-th mt8">${ps.map(p=>`<button class="${p.id===pp21.a||p.id===pp21.b?"on":""}" data-act="pp21" data-arg="${esc(p.id)}" aria-label="${hebDate(p.date)}"><img alt="" src="${esc(p.src)}"></button>`).join("")}</div></div>`;
+ const k=h.indexOf('<div class="photos">');const s=k<0?-1:h.lastIndexOf('<div class="card',k);return s<0?h+card:h.slice(0,s)+card+h.slice(s)};
+document.addEventListener("input",e=>{if(e.target.dataset?.pp21!==undefined){const c=document.getElementById("pp21c");if(c)c.style.setProperty("--p",e.target.value+"%")}});
+A.pp21=function(id){const ps=(S.photos||[]).slice().sort((a,b)=>a.date<b.date?-1:1);if(id===pp21.a||id===pp21.b)return;const ii=ps.findIndex(p=>p.id===id),ia=ps.findIndex(p=>p.id===pp21.a),ib=ps.findIndex(p=>p.id===pp21.b);
+ if(Math.abs(ii-ia)<Math.abs(ii-ib))pp21.a=id;else pp21.b=id;if(ps.findIndex(p=>p.id===pp21.a)>ps.findIndex(p=>p.id===pp21.b))[pp21.a,pp21.b]=[pp21.b,pp21.a];render()};
+const _vh21=V.home;V.home=function(){const h=_vh21();if(role==="coach"||noPlan())return h;const last=(S.photos||[]).map(p=>p.date).sort().pop();
+ if(last&&daysBetween(dayISO(new Date(last)),dayISO())<28)return h;
+ const card=`<button class="card pp21-r" data-act="go" data-arg="progress"><span class="ck20-i" style="background:#2563EB14;color:#2563EB">${ic("img")}</span><span style="flex:1;text-align:start"><b>הגיע הזמן לתמונת התקדמות</b><small>${last?"עבר חודש מהתמונה הקודמת":"תמונה ראשונה, להשוואה בעוד חודש"} · נשמר רק לך ול${esc(fname(coachName())||"מאמן")}</small></span><span class="m40">${ic("left")}</span></button>`;
+ let i=h.indexOf('<div class="card h17-n">');if(i<0)i=h.indexOf('<div class="h17-wk">');return i<0?h:h.slice(0,i)+card+h.slice(i)};
+/* 8. weekly check-in: the coach chooses the questions; trainees get them */
+const CKQ21=[["mood","איך הרגשת השבוע?","scale",1],["sleep","כמה שעות ישנת בממוצע?","sleep",1],["hunger","איך היה הרעב?","hunger",1],["kg","משקל בוקר","kg",0],["energy","רמת אנרגיה באימונים","scale",0],["note","משהו שכדאי שאדע?","text",1]];
+const ckCfg21=()=>S.settings.ck21||{q:CKQ21.filter(x=>x[3]).map(x=>x[0]),day:5};
+function ckCard21(){const c=ckCfg21();return`<div class="card c4-p ck21"><div class="row"><span class="w18-i" style="color:#7C3AED;background:#7C3AED14">${ic("msg")}</span><h3 style="flex:1;margin-inline-start:8px">צ׳ק־אין שבועי</h3><span class="s12 m40">נשלח כל ${["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"][c.day]}</span></div>
+ ${CKQ21.map(([k,l,tp])=>`<div class="a20-r"><div style="flex:1"><b>${l}</b><small>${{scale:"סולם 1–5",sleep:"שעות",hunger:"נמוך / בינוני / גבוה",kg:"מספר",text:"טקסט חופשי"}[tp]}</small></div><button class="tg20${c.q.includes(k)?" on":""}" role="switch" aria-checked="${c.q.includes(k)}" data-act="ck21T" data-arg="${k}" aria-label="${l}"><i></i></button></div>`).join("")}
+ <div class="row mt12" style="gap:8px;flex-wrap:wrap"><span class="s12 m40">יום שליחה:</span>${[0,4,5,6].map(d=>`<button class="chip sm${c.day===d?" on":""}" data-act="ck21D" data-arg="${d}">${["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"][d]}</button>`).join("")}<span style="flex:1"></span><button class="btn2 ck21-s" data-act="ck21Send">שמירה ושליחה למתאמנים</button></div></div>`}
+Object.assign(A,{
+ ck21T(k){const c={...ckCfg21()};c.q=c.q.includes(k)?c.q.filter(x=>x!==k):[...c.q,k];S.settings.ck21=c;store.meta();render()},
+ ck21D(d){S.settings.ck21={...ckCfg21(),day:+d};store.meta();render()},
+ async ck21Send(){const c=ckCfg21(),list=trainees.filter(t=>t.traineeUid);let n=0;for(const t of list){try{await store.sendToTrainee(t.traineeUid,"checkin",c);n++}catch(e){}}toast(`הצ׳ק־אין עודכן ל-${n} מתאמנים`)}});
+const _va21=V.auto;V.auto=function(){const h=_va21();return h.replace('<p class="note mt12">',ckCard21()+'<p class="note mt12">')};
+/* trainee side: the check-in follows the coach's questions and day */
+CK20.length=0;
+function ckQs21(){const c=S.coachCheckin||{q:["mood","sleep","hunger","note"]};return CKQ21.filter(x=>c.q.includes(x[0]))}
+ck20Html=function(){const m=modal,qs=ckQs21(),st=m.step||0,n=qs.length;if(st>=n)return"";
+ const[k,q,tp]=qs[st],head=`<p class="s12 m40">צ׳ק־אין שבועי · שאלה ${st+1} מתוך ${n}</p><span class="bar mt8" style="display:block"><i style="width:${(st+1)/n*100}%"></i></span><h3 class="ck20-q">${tp==="text"?`משהו שכדאי ש${esc(fname(coachName())||"המאמן")} ידע?`:q}</h3>`,skip=`<button class="ghost" data-act="close">אחר כך</button>`;
+ if(tp==="scale")return head+`<div class="ck20-o">${[1,2,3,4,5].map(v=>`<button class="${m.a[k]==v?"on":""}" data-act="ck20A" data-arg="${k}:${v}"><b>${v}</b>${v===1?"<small>לא משהו</small>":v===5?"<small>מעולה</small>":""}</button>`).join("")}</div>`+skip;
+ if(tp==="sleep")return head+`<div class="ck20-o">${[5,6,7,8].map(v=>`<button class="${m.a[k]==v?"on":""}" data-act="ck20A" data-arg="${k}:${v}"><b>${v===8?"8+":v}</b></button>`).join("")}</div>`+skip;
+ if(tp==="hunger")return head+`<div class="ck20-o">${[["low","נמוך"],["mid","בינוני"],["high","גבוה"]].map(([v,l])=>`<button class="${m.a[k]==v?"on":""}" data-act="ck20A" data-arg="${k}:${v}"><b>${l}</b></button>`).join("")}</div>`+skip;
+ if(tp==="kg")return head+`<input id="ck21kg" class="field mt16" type="number" inputmode="decimal" dir="ltr" value="${esc(m.a.kg||S.weights[0]?.kg||"")}" aria-label="משקל"><button class="btn mt12" data-act="ck21Next" data-arg="kg">הבא</button>`+skip;
+ return head+`<textarea id="ck20t" class="field mt12" rows="3" placeholder="לא חובה">${esc(m.a.note||"")}</textarea><button class="btn mt12" data-act="ck20Save">שליחה ל${esc(fname(coachName())||"מאמן")}</button>`+skip};
+A.ck21Next=function(k){const v=parseFloat(document.getElementById("ck21kg")?.value);if(v)modal.a.kg=v;modal.step++;modal.step>=ckQs21().length?A.ck20Save():renderModal()};
+A.ck20A=function(v){const[k,x]=v.split(":");modal.a[k]=isNaN(+x)?x:+x;modal.step++;modal.step>=ckQs21().length?A.ck20Save():renderModal()};
+const _ckS21=A.ck20Save;A.ck20Save=function(){const a=modal.a;if(document.getElementById("ck20t"))a.note=(document.getElementById("ck20t").value||"").trim();if(+a.kg){const wr={id:uid(),date:new Date().toISOString(),kg:+a.kg};S.weights.unshift(wr);store.put("weights",wr)}_ckS21()};
+const _vh21b=V.home;V.home=function(){let h=_vh21b();if(role==="coach")return h;h=h.replace(/<button class="card ck20-c"[^]*?<\/button>/,"");const day=(S.coachCheckin?.day??5),d=new Date().getDay();
+ if(noPlan()||(d!==day&&d!==(day+1)%7)||ckThisWeek20())return h;
+ const card=`<button class="card ck20-c" data-act="ck20Open"><span class="ck20-i">${ic("msg")}</span><span style="flex:1;text-align:start"><b>צ׳ק־אין שבועי · 2 דקות</b><small>${ckQs21().length} שאלות קצרות ל${esc(fname(coachName())||"מאמן")}</small></span><span class="m40">${ic("left")}</span></button>`;
+ let i=h.indexOf('<div class="card h17-n">');if(i<0)i=h.indexOf('<div class="h17-wk">');return i<0?h:h.slice(0,i)+card+h.slice(i)};
+/* 9. Google Calendar: one button. The app carries one Client ID for everyone (set below once). */
+const GCID21="";
+const _vc21=V.calendar;V.calendar=function(){if(GCID21&&!S.settings.gcal19?.clientId){S.settings.gcal19={clientId:GCID21}}let h=_vc21();
+ if(GCID21)h=h.replace(/<details class="card c19-gb">[^]*?<\/details>/,"");
+ if(!gTok19&&S.settings.gcal19?.clientId)h=h.replace('<button class="btn2 c19-g" data-act="cal19Conn">חיבור ל-Google</button>',`<button class="btn2 c19-g g21" data-act="cal19Conn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>חיבור ליומן Google</button>`);
+ return h};
+/* 10. automations: your own rules + edit any rule (trigger, number of days, message, who) */
+const TRG21={meals:["תזונה","nut","לא תיעד ארוחות","ימים"],idle:["אימונים","work","לא התאמן","ימים"],pr:["אימונים","work","שבר שיא",""],plan:["אימונים","work","לפני סוף התוכנית","ימים"],payBefore:["תשלומים","pay","לפני מועד תשלום","ימים"],late:["תשלומים","pay","תשלום באיחור","ימים"],meet:["פגישות","meet","יום לפני פגישה",""]};
+const BI21={nut2:["meals",2],idle5:["idle",5],pr:["pr",0],payDue:["payBefore",1],payLate:["late",3],planEnd:["plan",3],meet:["meet",0]};
+function rules21(){const a=AU20(),ed=a.edit||{};const b=AR20.map(r=>{const e=ed[r.id]||{},[tr,n0]=BI21[r.id];return{id:r.id,trig:e.trig||tr,n:e.n??n0,txt:e.txt||null,h:e.h||(ed[r.id]?null:r.h),def:r,custom:false}});
+ return[...b,...(a.custom||[]).map(c=>({...c,custom:true}))]}
+const tName21=r=>{const[,,l,u]=TRG21[r.trig];return r.h||(u&&r.n?`${l} ${r.n} ${u}`:l)};
+const fill21=(tx,t,x)=>tx.replace(/\{שם\}/g,fname(t.name)).replace(/\{פרט\}/g,x||"");
+function hit21(r,t,today,now){const d=trData(t),n=+r.n||0;
+ if(r.trig==="meals"){const lm=lastMeal20(d);return d?.menu&&(!lm||daysBetween(lm,today)>=Math.max(1,n))?[lm||"none"]:null}
+ if(r.trig==="idle"){const w=d?.workouts?.[0];return d?.plan&&(!w||daysBetween(dayISO(new Date(w.date)),today)>=Math.max(1,n))?[w?.date||"none"]:null}
+ if(r.trig==="pr"){const p=prs18(d?.workouts||[],new Date(Date.now()-2*864e5));if(!p.length)return null;const x=p[p.length-1];return[x.date+"|"+x.n,x.n]}
+ if(r.trig==="payBefore"){const s=payState(t);return s&&s.cls!=="bad"&&s.days===Math.max(0,n)?[t.payment.paidUntil]:null}
+ if(r.trig==="late"){const s=payState(t);return s?.cls==="bad"&&s.days>=Math.max(1,n)?[t.payment.paidUntil]:null}
+ if(r.trig==="plan"){const v=d?.plan?.validUntil;if(!v)return null;const l=daysBetween(today,v);return l>=0&&l<=Math.max(0,n)?[v]:null}
+ if(r.trig==="meet"){const tm=new Date(now);tm.setDate(tm.getDate()+1);const m=M19().find(x=>x.email===t.email&&dI19(x.start)===dI19(tm));return m?[m.id,tStr19(m.start)]:null}return null}
+drafts20=function(){const out=[],today=dayISO(),dn=AU20().done,now=new Date();
+ rules21().filter(r=>on20(r.id)).forEach(r=>{const inA=aud20(r);trainees.filter(t=>t.traineeUid&&inA(t)).forEach(t=>{const h=hit21(r,t,today,now);if(!h)return;const key=`${r.id}|${t.email}|${h[0]}`;if(dn[key])return;
+  const txt=r.txt?fill21(r.txt,t,h[1]):r.def?r.def.txt(t,h[1]):fill21("",t);out.push({key,r:{h:tName21(r)},t,txt})})});return out};
+V.auto=function(){if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">טוען…</p>`}
+ const D=drafts20(),A0=AU20(),R=rules21(),audTxt=r=>{const x=A0.rules[r.id]?.aud||{m:"all"};return x.m==="all"?"כל המתאמנים":x.m==="goal"?`מטרה: ${({loss:"ירידה במשקל",tone:"חיטוב",mass:"מסה",fit:"כושר"})[x.g]||x.g}`:`${(x.e||[]).length} מתאמנים`};
+ const tg=(on,id)=>`<button class="tg20${on?" on":""}" role="switch" aria-checked="${on}" data-act="au20Tog" data-arg="${id}" aria-label="הפעלה"><i></i></button>`;
+ const cats=Object.entries(CAT20).map(([k,[n,ico,c]])=>{const L=R.filter(r=>TRG21[r.trig][1]===k);return`<div class="card c4-p a20-c"><div class="row" style="gap:10px"><span class="w18-i" style="color:${c};background:${c}14">${ic(ico)}</span><h3 style="flex:1">${n}</h3><span class="chip15">${L.filter(r=>on20(r.id)).length}/${L.length} פעילים</span></div>${L.map(r=>`<div class="a20-r"><div style="flex:1;min-width:0"><b>${esc(tName21(r))}${r.custom?' <span class="chip15" style="font-size:10.5px">שלי</span>':""}</b><small>← ${esc(r.txt?r.txt.slice(0,44)+(r.txt.length>44?"…":""):r.def.a)}</small></div><button class="pill20" data-act="au20Aud" data-arg="${r.id}">${audTxt(r)}</button><button class="ib sm19" data-act="au21Ed" data-arg="${r.id}" aria-label="עריכת החוק">${ic("pen")}</button>${tg(on20(r.id),r.id)}</div>`).join("")||`<p class="s12 m40 mt8">אין חוקים.</p>`}</div>`}).join("");
+ const recs=AR20.filter(r=>r.rec&&!on20(r.id));
+ const recBox=recs.length?`<div class="card c4-p a20-rec"><div class="row"><span style="color:var(--red)">${ic("star")}</span><h3 style="flex:1;margin-inline-start:6px">מומלץ להפעיל</h3></div>${recs.map(r=>`<div class="a20-ri"><b>${r.h}</b><small>${r.a} · החוק יכין טיוטה, ואתה רק לוחץ שליחה</small><button class="btn2" data-act="au20Tog" data-arg="${r.id}">הפעלה</button></div>`).join("")}</div>`:"";
+ const dr=D.length?`<div class="card c4-p a20-d"><div class="row"><h3 style="flex:1">מוכנות לשליחה</h3><span class="badge r">${D.length}</span></div>${D.map(x=>`<div class="a20-dr"><span class="crm-av">${esc((x.t.name||"?").trim()[0])}</span><div style="flex:1;min-width:0"><b>${esc(x.t.name)} <span class="m40" style="font-weight:600">· ${esc(x.r.h)}</span></b><p>${esc(x.txt)}</p></div><div class="a20-db"><button class="btn" data-act="au20Send" data-arg="${esc(x.key)}">שליחה</button><button class="mini" data-act="au20Skip" data-arg="${esc(x.key)}">דילוג</button></div></div>`).join("")}</div>`:`<div class="card c4-p"><p class="s13 m40">אין כרגע טיוטות. כשחוק פעיל יתאים למתאמן, ההודעה תחכה לך כאן.</p></div>`;
+ return`${isDesk()?"":back("overview")}`+c4head("אוטומציות",`${R.filter(r=>on20(r.id)).length} חוקים פעילים`,`<button class="btn a21-new" data-act="au21Ed" data-arg="">${ic("plus")} חוק חדש</button>`)+`<div class="mt16">${dr}</div><div class="a20-g mt12"><div class="a20-cats">${cats}</div>${recBox}</div>${ckCard21()}<p class="note mt12">החוקים נבדקים בכל פעם שאתה פותח את האפליקציה. שום הודעה לא נשלחת בלי לחיצה שלך.</p>`};
+A.au20Send=function(k){const x=drafts20().find(d=>d.key===k);if(!x)return;AU20().done[k]=dayISO();store.meta();chatPrefill18(x.t.email,x.txt)};
+function ed21Html(){const m=modal,u=TRG21[m.trig][3];
+ return`<h3>${m.id?"עריכת חוק":"חוק חדש"}</h3><label class="c4-f mt12"><span>שם החוק · לא חובה</span><input id="e21h" class="field sm" value="${esc(m.h||"")}" placeholder="${esc(tName21({trig:m.trig,n:m.n}))}"></label>
+ <p class="lb2 mt12">כש…</p><div class="chips">${Object.entries(TRG21).map(([k,[,,l]])=>`<button class="chip sm${m.trig===k?" on":""}" data-act="e21Trig" data-arg="${k}"${m.builtin&&m.trig!==k?" disabled":""}>${l}</button>`).join("")}</div>
+ ${u?`<label class="z21-n mt8"><input id="e21n" class="field sm" inputmode="numeric" value="${esc(m.n)}"><span>${u}</span></label>`:""}
+ <p class="lb2 mt12">אז נכינה ההודעה</p><textarea id="e21t" class="field" rows="4" placeholder="היי {שם}, …">${esc(m.txt||"")}</textarea><p class="s12 m40 mt4">{שם} מתחלף בשם המתאמן. {פרט} מתחלף בפרט כמו שם התרגיל או שעת הפגישה.</p>
+ <button class="btn mt16" data-act="e21Save">שמירה</button>${m.id&&!m.builtin?`<button class="btn2 mt8 red" data-act="e21Del">מחיקת החוק</button>`:""}<button class="ghost" data-act="close">ביטול</button>`}
+const _rm21b=renderModal;renderModal=function(){if(modal?.t!=="e21")return _rm21b();mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true">${ed21Html()}</div></div>`};
+const e21sync=()=>{const g=id=>document.getElementById(id);if(g("e21h"))modal.h=g("e21h").value.trim();if(g("e21n"))modal.n=parseInt(g("e21n").value)||0;if(g("e21t"))modal.txt=g("e21t").value};
+Object.assign(A,{
+ au21Ed(id){if(!id){modal={t:"e21",id:"",trig:"meals",n:2,txt:"היי {שם}, ",h:"",builtin:false};renderModal();return}const r=rules21().find(x=>x.id===id);if(!r)return;
+  const sample=r.def?r.def.txt({name:"{שם}"},"{פרט}").replace("{שם}","{שם}"):"";modal={t:"e21",id,trig:r.trig,n:r.n,txt:r.txt||sample,h:r.h||"",builtin:!r.custom};renderModal()},
+ e21Trig(k){e21sync();modal.trig=k;renderModal()},
+ e21Save(){e21sync();const m=modal,a=AU20();if(!m.txt.trim()){toast("צריך לכתוב הודעה");return}
+  if(m.builtin){a.edit=a.edit||{};a.edit[m.id]={trig:m.trig,n:m.n,txt:m.txt,h:m.h}}
+  else{a.custom=a.custom||[];if(m.id){const c=a.custom.find(x=>x.id===m.id);Object.assign(c,{trig:m.trig,n:m.n,txt:m.txt,h:m.h})}else{const id="c"+uid();a.custom.push({id,trig:m.trig,n:m.n,txt:m.txt,h:m.h});a.rules[id]={on:true}}}
+  store.meta();modal=null;renderModal();render();toast("החוק נשמר")},
+ e21Del(){const a=AU20();a.custom=(a.custom||[]).filter(x=>x.id!==modal.id);delete a.rules[modal.id];store.meta();modal=null;renderModal();render();toast("החוק נמחק")}});
+/* 11. payments: clearing connection card + export dialog (period, file type, email) */
+const _vpay21=V.payments;V.payments=function(){let h=_vpay21();if(!traineesLoaded)return h;
+ h=h.replace('data-act="pay18Exp"','data-act="ex21Open"');
+ const clr=`<div class="card c4-p cl21"><div class="row"><h3 style="flex:1">חיבור לחברת סליקה</h3><span class="chip15">${S.settings.clr21?"ממתין לחיבור":"לא מחובר"}</span></div><p class="s13 m40 mt4">המתאמן משלם בקישור, והתשלום נרשם כאן לבד, עם קבלה.</p>
+ <div class="cl21-s">${[["שולחים קישור","מהאפליקציה, בצ׳אט או בווטסאפ"],["המתאמן משלם","אשראי, ביט, Apple Pay"],["נרשם לבד","הסטטוס מתעדכן ל״שולם״ וקבלה נוצרת"]].map(([a,b],i)=>`<div><span>${i+1}</span><b>${a}</b><small>${b}</small></div>`).join("")}</div>
+ <div class="cl21-b"><span>${ic("link")}</span><span style="flex:1">למשל morning (חשבונית ירוקה) עם סליקה של grow: קישורי תשלום, הוראות קבע וקבלות אוטומטיות</span><button class="btn2" data-act="cl21">חיבור</button></div></div>`;
+ return h.replace('<div class="p18-g">',`${clr}<div class="p18-g">`)};
+let ex21={p:"q",f:"xls",mail:false,from:"",to:""};
+function ex21Html(){const e=ex21,addr=S.settings.cpa21||"",chip=(k,v,l)=>`<button class="${e[k]===v?"on":""}" data-act="ex21Set" data-arg="${k}:${v}">${l}</button>`;
+ return`<h3>ייצוא לרואה חשבון</h3><p class="s12 m40 mt4">קובץ אחד עם כל התשלומים של התקופה</p>
+ <p class="lb2 mt12">תקופה</p><div class="seg18">${chip("p","m","החודש")}${chip("p","q","רבעון")}${chip("p","y","שנה")}${chip("p","r","טווח")}</div>
+ ${e.p==="r"?`<div class="grid2 mt8"><label class="c4-f"><span>מ-</span><input id="ex21a" class="field sm" type="date" value="${e.from}"></label><label class="c4-f"><span>עד</span><input id="ex21b" class="field sm" type="date" value="${e.to}"></label></div>`:""}
+ <p class="lb2 mt12">סוג קובץ</p><div class="seg18">${chip("f","xls","Excel")}${chip("f","pdf","PDF")}${chip("f","csv","CSV")}</div>
+ <label class="c4-tg2 mt12"><input type="checkbox" id="ex21m"${e.mail?" checked":""}><span>לשלוח במייל לרואה החשבון</span></label>
+ <input id="ex21e" class="field sm mt8" dir="ltr" type="email" placeholder="cpa@example.co.il" value="${esc(addr)}" aria-label="המייל של רואה החשבון">
+ <p class="s12 m40 mt4">נפתח המייל שלך עם סיכום מוכן. את הקובץ שירד מצרפים בלחיצה.</p>
+ <button class="btn mt16" data-act="ex21Go">ייצוא · ${ex21Rows().length} תשלומים</button><button class="ghost" data-act="close">ביטול</button>`}
+function ex21Range(){const n=new Date(),e=ex21;if(e.p==="m")return[new Date(n.getFullYear(),n.getMonth(),1),n];if(e.p==="q"){const q=Math.floor(n.getMonth()/3)*3;return[new Date(n.getFullYear(),q,1),n]}if(e.p==="y")return[new Date(n.getFullYear(),0,1),n];
+ return[e.from?new Date(e.from):new Date(n.getFullYear(),0,1),e.to?new Date(e.to+"T23:59"):n]}
+function ex21Rows(){const[a,b]=ex21Range();const r=[];trainees.forEach(t=>(t.payments||[]).forEach(x=>{const d=new Date(x.date);if(d>=a&&d<=b)r.push([dayISO(d),t.name||t.email,+x.amount||0])}));return r.sort((x,y)=>x[0]<y[0]?1:-1)}
+const _rm21c=renderModal;renderModal=function(){if(modal?.t!=="ex21")return _rm21c();mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="ייצוא לרואה חשבון">${ex21Html()}</div></div>`};
+const ex21sync=()=>{const g=id=>document.getElementById(id);if(g("ex21a"))ex21.from=g("ex21a").value;if(g("ex21b"))ex21.to=g("ex21b").value;if(g("ex21m"))ex21.mail=g("ex21m").checked;if(g("ex21e"))S.settings.cpa21=g("ex21e").value.trim()};
+Object.assign(A,{
+ ex21Open(){modal={t:"ex21"};renderModal()},
+ ex21Set(v){ex21sync();const[k,x]=v.split(":");ex21[k]=x;renderModal()},
+ ex21Go(){ex21sync();store.meta();const rows=ex21Rows(),[a,b]=ex21Range(),tot=rows.reduce((s,r)=>s+r[2],0),nm=`ProTrack-תשלומים-${dayISO(a)}-${dayISO(b)}`;
+  if(ex21.f==="pdf"){const w=open("","_blank");if(!w){toast("הדפדפן חסם חלון חדש");return}w.document.write(`<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><title>${nm}</title><style>body{font-family:system-ui,sans-serif;padding:32px}table{width:100%;border-collapse:collapse;margin-top:16px}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:right}th{background:#f4f4f5}</style></head><body><h2>דוח תשלומים · ${user?.displayName||""}</h2><p>${hebDate(a)} – ${hebDate(b)} · ${rows.length} תשלומים · סה״כ ₪${tot.toLocaleString("en-US")}</p><table><tr><th>תאריך</th><th>מתאמן</th><th>סכום (₪)</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${r[2]}</td></tr>`).join("")}</table><script>onload=()=>print()<\/script></body></html>`);w.document.close()}
+  else{const sep=ex21.f==="xls"?"\t":",",csv=(ex21.f==="xls"?"﻿":"﻿")+[["תאריך","מתאמן","סכום (₪)"],...rows].map(r=>r.map(c=>ex21.f==="xls"?String(c).replace(/\t/g," "):`"${String(c).replace(/"/g,'""')}"`).join(sep)).join("\r\n");
+   const blob=new Blob([csv],{type:ex21.f==="xls"?"application/vnd.ms-excel;charset=utf-8":"text/csv;charset=utf-8"}),l=document.createElement("a");l.href=URL.createObjectURL(blob);l.download=nm+(ex21.f==="xls"?".xls":".csv");document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(l.href);l.remove()},500)}
+  if(ex21.mail&&S.settings.cpa21)location.href=`mailto:${encodeURIComponent(S.settings.cpa21)}?subject=${encodeURIComponent("דוח תשלומים "+hebDate(a)+" – "+hebDate(b))}&body=${encodeURIComponent(`שלום,\nמצורף דוח התשלומים לתקופה ${hebDate(a)} – ${hebDate(b)}.\n${rows.length} תשלומים, סה״כ ₪${tot.toLocaleString("en-US")}.\n\nתודה,\n${user?.displayName||""}`)}`;
+  modal=null;renderModal();toast(`יוצאו ${rows.length} תשלומים`)},
+ cl21(){modal={t:"confirm4",k:"cl21",title:"חיבור לסליקה",body:"החיבור עובד דרך חשבון morning עם סליקה של grow. אחרי שתפתח שם חשבון ותקבל מפתח API, אחבר אותו כאן: התשלומים יירשמו לבד והקבלות ייווצרו אוטומטית. לפתוח עכשיו את האתר של morning?",ok:"לאתר של morning"};renderModal()}});
+const _yes21=A.yes4;A.yes4=function(){if(modal?.k!=="cl21")return _yes21();modal=null;renderModal();open("https://www.greeninvoice.co.il/","_blank","noopener");S.settings.clr21=true;store.meta();render()};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
@@ -2652,7 +2830,7 @@ store.init(async u=>{
  const coachName=await within(store.claimInvite(),8000).catch(()=>null);
  if(coachName)setTimeout(()=>toast(`חובר למאמן: ${coachName}`),600);
 loadExt();
- if(role!=="coach"){const fc=await within(store.loadFromCoach(),8000).catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;S.myDocs=await within(store.myDocs(),8000).catch(()=>null);if(fc.plan&&S.settings.coachPlanAt!==fc.plan.updated){S.settings.coachPlanAt=fc.plan.updated;S.settings.cycle_index=0}}
+ if(role!=="coach"){const fc=await within(store.loadFromCoach(),8000).catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;S.coachCheckin=fc.checkin||null;S.myDocs=await within(store.myDocs(),8000).catch(()=>null);if(fc.plan&&S.settings.coachPlanAt!==fc.plan.updated){S.settings.coachPlanAt=fc.plan.updated;S.settings.cycle_index=0}}
  const fresh=!S.settings.onboarded&&!S.plan&&!S.profile&&!S.coachPlan&&!S.workouts.length&&!S.runs.length&&!store.usernameOf(user?.email);
  await new Promise(r=>setTimeout(r,Math.max(0,1300-(Date.now()-T0))));
  if(TLINK&&store.usernameOf(user?.email)!==TLINK){view="tlink";render();return}if(TLINK)clearTLink();
