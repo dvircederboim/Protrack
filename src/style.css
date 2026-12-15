@@ -1081,3 +1081,17 @@ body:not(.desk) nav button.on{background:rgba(225,29,46,.24);box-shadow:inset 0 
 .k24{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
 .p18-k{display:flex;flex-direction:column;align-items:center;text-align:center}
 .fs25-a{display:flex;gap:8px;margin-top:8px}.fs25-a .btn2{height:40px;font-size:13px;flex:1}
+.mm26{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.mm26-v{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:120px;flex:none}.mm26-v>div{width:100%}.mm26-v svg{display:block;width:100%;height:auto}
+.mm26-l{display:flex;flex-direction:column;gap:6px;min-width:0}.mm26-l .pill24{white-space:normal;height:auto;padding:5px 12px;line-height:1.3}
+/* v26: Me screen like the sketch */
+.me26{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding-top:6px}
+.me26-av{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:32px;font-weight:800;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.04));border:1.5px solid rgba(255,255,255,.14);margin-bottom:6px}
+.me26>b{font-size:21px}.me26>small{font-size:13px;color:var(--t2)}
+.me26 .me-c{margin-top:10px}
+.gl{font-size:12.5px;color:var(--t2);margin:18px 6px 8px}
+.lr{min-height:58px}
+.lr-i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);flex:none}
+.lr-s{display:block;font-size:11.5px;color:var(--t2);font-weight:400;margin-top:1px}
+.tgl{background:rgba(255,255,255,.16)}.tgl:not(.off){background:#fff}.tgl:not(.off)::after{background:#16050a}
+.tgl.off::after{background:#fff}
