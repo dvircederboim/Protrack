@@ -1081,3 +1081,59 @@ body:not(.desk) nav button.on{background:rgba(225,29,46,.24);box-shadow:inset 0 
 .k24{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
 .p18-k{display:flex;flex-direction:column;align-items:center;text-align:center}
 .fs25-a{display:flex;gap:8px;margin-top:8px}.fs25-a .btn2{height:40px;font-size:13px;flex:1}
+
+/* v26 · coach review: separate selection from primary actions and status */
+:root{--selected-bg:#52232c;--selected-edge:#c37480;--selected-fg:#fff1f2}
+body :is(.chip:not([data-act="tf"][data-arg="debt"]),.seg button,.crm-tabs button,.c4-tabs button,
+ .c4-wt button,.c4-days button,.t15 button,.p18-r,.ck20-o button,.pal20-l button,
+ .r22 button,.seg22 button,.seg18 button).on,
+body :is(.c19-d,.c19-md).t{
+ background:var(--selected-bg);color:var(--selected-fg);border-color:transparent;
+ box-shadow:inset 0 0 0 1px var(--selected-edge)
+}
+body :is(.c4-wt,.c4-days,.pal20-l,.p18-r,.ck20-o) .on small,
+body .p18-r.on small,body .c19-d.t small{color:#f6dce0;opacity:1}
+.c4-tc,.c4-tch{min-width:0}
+.c4-tch{width:100%}
+.c4-tch>span:not(.av):not(.crm-tag){overflow-wrap:anywhere}
+.c4-tch>span.crm-tag{flex:0 0 auto;width:max-content;white-space:nowrap;padding:3px 10px;text-align:center}
+@media(min-width:640px){
+ body:not(.desk) .c4-tg{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body:not(.desk) .c4-tch{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 8px}
+ body:not(.desk) .c4-tch>.crm-tag{grid-column:2;justify-self:start}
+}
+/* Opaque backing extends past the floating bar through the bottom safe area. */
+body:not(.desk) nav{background:#1e0e12;backdrop-filter:none;-webkit-backdrop-filter:none}
+body:not(.desk) nav::before{
+ content:"";position:absolute;z-index:-1;pointer-events:none;top:0;left:50%;
+ width:100vw;transform:translateX(-50%);bottom:calc(-14px - env(safe-area-inset-bottom));
+ background:#100508
+}
+body:not(.desk) nav::after{
+ content:"";position:absolute;z-index:-1;pointer-events:none;inset:-1px;
+ border:1px solid #513237;border-radius:inherit;background:#1e0e12
+}
+html{scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.pal20{background:#250f15;color:#fff8fa;border:1px solid #70404a;max-height:84dvh;overflow:auto}
+.pal20-in input{min-width:0;color:inherit}
+.pal20-in input::placeholder,.pal20-l small,.pal20-in kbd{color:#e3cfd4;opacity:1}
+.pal20-l button{min-height:44px;color:inherit}
+.pal20-l button b{min-width:0;overflow-wrap:anywhere}
+.pal20-l button:not(.on):hover{background:#381820}
+.pal20-in button{min-width:44px;min-height:44px;color:#f6dce0}
+body .btn2.g21{background:#361b21!important;color:#fff1f2!important;border-color:#87505b!important}
+body :is(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #ffbbac;outline-offset:-2px}
+.c4-wt button,.c4-tabs button,.a20-g button[data-act="au21Ed"]{min-height:44px}
+@media(prefers-reduced-motion:no-preference){
+ :is(.c4-wt button,.pal20-l button,.c4-tabs button,.chip,nav button):active{filter:brightness(.88)}
+}
+@media(prefers-reduced-motion:reduce){
+ :is(.chip,.c4-tabs button,.c4-wt button,nav button,.pal20-l button){transition:none;animation:none}
+ :is(.chip,.c4-tabs button,.c4-wt button,nav button,.pal20-l button):active{transform:none}
+}
+.rule-actions .btn,.rule-actions .btn2{flex:1;margin:0;min-height:44px}
+.rule-actions .btn{background:var(--selected-bg);color:var(--selected-fg);border:1px solid var(--selected-edge)}
+.v18-b{margin-top:36px}
+.v18-b i{position:relative}
+.v18-b i span{position:absolute;bottom:100%;inset-inline:0;font-size:11px;font-style:normal;text-align:center;line-height:1.15;padding-bottom:3px}
+.w16 .mini,.r15 .mini{white-space:normal;overflow-wrap:anywhere;height:auto;min-height:36px;max-width:42%}
