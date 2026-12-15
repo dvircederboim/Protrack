@@ -706,10 +706,10 @@ prog=function(k){const p=PG()[k]||PG()[CY()[0]];const ov=S.coachPlan?{}:(S.overr
 /* ---------- navigation: two separate apps ---------- */
 nav=function(){const coach=role==="coach";
  const t=coach?[["overview","סקירה","grid"],["trainees","מתאמנים","users"],["payments","תשלומים","card"],["me","אני","user"]]
-  :[["home","בית","home"],["workouts","אימונים","dumb"],["menu","תפריט","food"],["progress","התקדמות","trend"],["me","אני","user"]];
+  :[["home","בית","home"],["workouts","אימונים","dumb"],["menu","תפריט","food"],["chat","צ׳אט","msg"],["progress","התקדמות","trend"],["me","אני","user"]];
  const act={detail:"workouts",run:"home",ctrainee:"trainees",builder:"trainees"}[view]||view;
- const unread=coach?unreadTotal():0;
- return`<nav>${isDesk()?`<div class="dk-brand"><i></i>ProTrack</div>`:""}<div class="g" style="grid-template-columns:repeat(${t.length},1fr)">${t.map(([k,l,i])=>`<button class="${act===k?"on":""}" data-act="go" data-arg="${k}"${act===k?' aria-current="page"':""}>${ic(i)}<span>${l}</span>${k==="trainees"&&unread?`<span class="badge">${unread}</span>`:""}</button>`).join("")}</div>${isDesk()?`<div class="dk-me">${avatar(user?.displayName||"מ","r")}<span><b>${esc(user?.displayName||"מאמן")}</b><small>חשבון מאמן</small></span></div>`:""}</nav>`};
+ const unread=coach?unreadTotal():(typeof tUnread==="function"?tUnread():0);
+ return`<nav>${isDesk()?`<div class="dk-brand"><i></i>ProTrack</div>`:""}<div class="g" style="grid-template-columns:repeat(${t.length},1fr)">${t.map(([k,l,i])=>`<button class="${act===k?"on":""}" data-act="go" data-arg="${k}"${act===k?' aria-current="page"':""}>${ic(i)}<span>${l}</span>${(k==="trainees"||k==="chat")&&unread?`<span class="badge" aria-label="${unread} הודעות חדשות">${unread}</span>`:""}</button>`).join("")}</div>${isDesk()?`<div class="dk-me">${avatar(user?.displayName||"מ","r")}<span><b>${esc(user?.displayName||"מאמן")}</b><small>חשבון מאמן</small></span></div>`:""}</nav>`};
 
 /* ---------- trainee: home ---------- */
 function todayMeals(){return S.meals.find(x=>x.id===dayISO())||null}
@@ -1910,7 +1910,7 @@ function reqModal(){const p=S.coachPlan,mn=S.coachMenu,k=modal.k;
 function plusModal(){return`<h3>מה לשלוח?</h3><div class="stack mt12"><button class="c6-pm on" data-act="c6ReqOpen" data-arg="ex">${ic("swap2")}<span><b>בקשת שינוי תרגיל</b><small>בחר/י תרגיל מהתוכנית שלך</small></span></button><button class="c6-pm" data-act="c6ReqOpen" data-arg="menu">${ic("food")}<span><b>בקשת שינוי בתפריט</b><small>מוצר שלא מתאים לך</small></span></button><button class="c6-pm" data-act="c6ReqOpen" data-arg="days">${ic("cal")}<span><b>שינוי ימי אימון</b><small>למשל: השבוע לא אוכל בשלישי</small></span></button><button class="c6-pm" data-act="c6Photo">${ic("img")}<span><b>תמונה</b><small>צלחת, ביצוע תרגיל או התקדמות</small></span></button></div><button class="ghost mt8" data-act="close">ביטול</button>`}
 function imgModal(){return`<div class="c4-mh"><h3>תמונה</h3><button class="ib" data-act="close" aria-label="סגור">${ic("xx")}</button></div><img class="c6-full" src="${mediaCache[modal.id]||""}" alt="תמונה">`}
 /* ---------- trainee chat screen and in-workout sheet ---------- */
-NONAV.add("chat");
+/* v17b: chat is a tab, the nav stays visible */
 V.chat=function(){if(!chat.who)chatStart(null);chat.painted=false;return`<div class="c6-page">${chatBox({full:true})}</div>`};
 function wsSheetHtml(){const c=sess?sess.sets.find(s=>!s.done):null,el=sess?Math.round((Date.now()-sess.started)/1000):0;
  return`<div class="c6-run"><i></i><span>האימון ממשיך ברקע${c?` · ${esc(c.exerciseName)} · סט ${c.setNumber}`:""}</span><b id="c6runT">${durTxt(el)}</b><button class="ib" data-act="close" aria-label="חזרה לאימון">${ic("xx")}</button></div>${chatBox({sheet:true,ws:true})}`}
@@ -2348,10 +2348,10 @@ function habits17(){const h=H17(),wt=W17(),stt=ST17(),kg=S.weights.find(w=>isTod
 function perfect17(){const h=H17(),now=new Date(),sc=schedule(),wOk=doneOn(now).length||sc[now.getDay()]===undefined,tg=+S.coachMenu?.kcal||0,eat=kcalOfRec(dayRec(dayISO()));
  return!noPlan()&&wOk&&h.w>=W17()&&S.weights.some(w=>isToday(w.date))&&(tg?eat>=tg*.9&&eat<=tg*1.1:eat>0)}
 V.home=function(){
- const n=typeof tUnread==="function"?tUnread():0,msgBtn=`<button class="ib" data-act="msgCoach" aria-label="הודעה למאמן">${n?`<span class="c6-bd">${n}</span>`:""}${ic("msg")}</button>`,st=streak();
- const top=`<header class="hd h17-hd">${msgBtn}<div class="hd-t"><p class="hd-s">${todayStr()}</p><h1>${greet()}${firstName()?", "+esc(firstName()):""}</h1></div>${st>1?`<span class="h17-streak" aria-label="רצף של ${st} ימים">🔥 ${st} ימים</span>`:""}</header>`;
+ const st=streak();
+ const top=`<header class="hd h17-hd"><div class="hd-t"><p class="hd-s">${todayStr()}</p><h1>${greet()}${firstName()?", "+esc(firstName()):""}</h1></div>${st>1?`<span class="h17-streak" aria-label="רצף של ${st} ימים">🔥 ${st} ימים</span>`:""}</header>`;
  const ok=perfect17();
- return top+nut17()+work17()+habits17()+(ok?`<div class="card h17-ok"><b>יום מושלם!</b><small>${esc(coachName().split(" ")[0]||"המאמן")} רואה את זה בסקירה</small></div>`:"")+coachBubble()+weekCircles()};
+ return top+`<div class="h17-wk">${weekCircles()}</div>`+nut17()+work17()+habits17()+(ok?`<div class="card h17-ok" role="status"><b>יום מושלם!</b><small>${esc(coachName().split(" ")[0]||"המאמן")} רואה את זה בסקירה</small></div>`:"")};
 Object.assign(A,{
  hab17w(){modal={t:"hab17",k:"w"};renderModal()},
  hab17s(){modal={t:"hab17",k:"s"};renderModal()},
