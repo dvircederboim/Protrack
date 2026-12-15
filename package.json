@@ -14,7 +14,8 @@
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^6.5.438"
+    "pdfjs-dist": "^6.5.438",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "vite": "^7.3.8"

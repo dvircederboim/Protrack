@@ -2847,14 +2847,19 @@ const per22=r=>r.per!=null&&r.g?Math.round(r.per*(+r.g)/100):null;
 const _mm22=mealModal;mealModal=function(){let h=_mm22();const m=modal;
  const res=m.res22||[],q=m.q22||"",st=m.st22||"";
  const list=res.length?`<div class="fs22-l">${res.map((x,i)=>`<button class="fs22-i" data-act="fs22Add" data-arg="${i}"><span class="fs22-t">${x.img?`<img alt="" src="${esc(x.img)}" loading="lazy">`:ic("food")}</span><span style="flex:1;min-width:0"><b>${esc(x.name)}</b><small>${x.brand?esc(x.brand)+" · ":""}ל-100 ג׳ · ${x.kcal} קל׳${x.p!=null?` · ${x.p} ג׳ חלבון`:""}</small></span><span class="fs22-p">${ic("plus")}</span></button>`).join("")}</div>`:st?`<p class="s12 m40 mt8">${st}</p>`:"";
- const top=`<div class="fs22"><div class="fs22-s">${ic("search")}<input id="fs22q" value="${esc(q)}" placeholder="חיפוש מוצר או מאכל" autocomplete="off" aria-label="חיפוש מוצר"></div><button class="fs22-b" data-act="bc22" aria-label="סריקת ברקוד">${ic("scan22")}<span>ברקוד</span></button></div>${list}`;
+ const top=`<div class="fs22"><div class="fs22-s">${ic("search")}<input id="fs22q" value="${esc(q)}" placeholder="חיפוש מוצר או מאכל" autocomplete="off" aria-label="חיפוש מוצר"></div><button class="fs22-b" data-act="bc22" aria-label="סריקת ברקוד">${ic("scan22")}<span>ברקוד</span></button></div><div class="fs25-a"><button class="btn2" data-act="fs25Go">${ic("search")} חיפוש בכל המאגרים</button><button class="btn2" data-act="np25Open">${ic("plus")} מוצר חדש</button></div>${list}`;
  return h.replace('<div class="fr-h">',top+'<div class="fr-h">')};
 IC.scan22='<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 9v6M10 9v6M13 9v6M17 9v6"/>';
-let fsT22=0;document.addEventListener("input",e=>{if(e.target.id!=="fs22q"||modal?.t!=="meal")return;const q=e.target.value.trim();modal.q22=q;clearTimeout(fsT22);
+const FOOD25="https://protrack-push.dvirphoto3.workers.dev/food";
+document.addEventListener("input",e=>{if(e.target.id!=="fs22q"||modal?.t!=="meal")return;const q=e.target.value.trim();modal.q22=q;
  if(q.length<2){modal.res22=[];modal.st22="";paint22();return}
- const loc=FOODS.filter(f=>f[0].includes(q)).slice(0,5).map(f=>({name:f[0],kcal:f[1],p:f[2]??null,src:"local"}));modal.res22=loc;modal.st22=loc.length?"":"מחפש…";paint22();
- fsT22=setTimeout(async()=>{try{const r=await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=12&fields=code,product_name,product_name_he,brands,nutriments,image_front_small_url`);const j=await r.json();
-  if(modal?.t!=="meal"||modal.q22!==q)return;const off=(j.products||[]).map(offItem22).filter(Boolean).slice(0,8);modal.res22=[...loc,...off];modal.st22=modal.res22.length?"":"לא נמצא. אפשר להוסיף ידנית למטה.";paint22()}catch(err){if(modal?.t==="meal"&&modal.q22===q){modal.st22=loc.length?"":"אין חיבור למאגר כרגע. אפשר להוסיף ידנית.";paint22()}}},350)});
+ const loc=FOODS.filter(f=>f[0].includes(q)).slice(0,6).map(f=>({name:f[0],kcal:f[1],p:f[2]??null,src:"local"}));modal.res22=loc;modal.st22=loc.length?"":"לחיצה על חיפוש תחפש בכל המאגרים";paint22()});
+document.addEventListener("keydown",e=>{if(e.target.id==="fs22q"&&e.key==="Enter"&&!e.isComposing){e.preventDefault();A.fs25Go()}});
+A.fs25Go=async function(){const q=(document.getElementById("fs22q")?.value||modal?.q22||"").trim();if(modal?.t!=="meal"||q.length<2)return;modal.q22=q;
+ const loc=FOODS.filter(f=>f[0].includes(q)).slice(0,6).map(f=>({name:f[0],kcal:f[1],p:f[2]??null,src:"local"}));modal.res22=loc;modal.st22="מחפש בכל המאגרים…";paint22();
+ try{const r=await fetch(`${FOOD25}/search?q=${encodeURIComponent(q)}`);const j=await r.json();if(modal?.t!=="meal"||modal.q22!==q)return;
+  modal.res22=[...loc,...(j.items||[]).filter(x=>x.name&&x.kcal!=null)];modal.st22=modal.res22.length?"":"לא נמצא. אפשר להוסיף את המוצר בעצמך.";paint22()}
+ catch(err){if(modal?.t==="meal"){modal.st22=loc.length?"":"אין חיבור למאגר כרגע. אפשר להוסיף ידנית.";paint22()}}};
 function offItem22(p){const n=p.nutriments||{},kcal=n["energy-kcal_100g"]??(n.energy_100g?n.energy_100g/4.184:null);const name=(p.product_name_he||p.product_name||"").trim();if(!name||kcal==null)return null;
  return{name:name.slice(0,60),brand:(p.brands||"").split(",")[0].trim(),kcal:Math.round(kcal),p:n.proteins_100g!=null?Math.round(n.proteins_100g*10)/10:null,img:p.image_front_small_url||"",code:p.code,src:"off"}}
 function paint22(){syncMeal();const f=document.activeElement?.id==="fs22q",pos=f?document.activeElement.selectionStart:0;renderModal();if(f){const i=document.getElementById("fs22q");if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(e){}}}}
@@ -2871,7 +2876,7 @@ let bc22={stream:null,stop:null};
 A.bc22=function(){syncMeal();const back={...modal};modal={t:"bc22",back,st:"פותח מצלמה…"};renderModal();startBc22()};
 function bcHtml22(){const m=modal;return`<h3>סריקת ברקוד</h3><p class="s12 m40 mt4">מכוונים את הברקוד למסגרת</p><div class="bc22-v"><video id="bc22v" playsinline muted autoplay></video><i class="bc22-f"></i></div>
  ${m.prod?`<div class="card bc22-r"><b>${esc(m.prod.name)}</b><small>${m.prod.brand?esc(m.prod.brand)+" · ":""}ל-100 ג׳ · ${m.prod.kcal} קל׳${m.prod.p!=null?` · ${m.prod.p} ג׳ חלבון`:""}</small><button class="btn mt12" data-act="bc22Use">הוספה לארוחה</button></div>`:`<p class="s13 m40 mt12" aria-live="polite">${esc(m.st||"")}</p>`}
- ${m.code&&!m.prod?`<button class="btn2 mt8" data-act="bc22Manual">להוסיף ידנית</button>`:""}<button class="ghost" data-act="bc22Close">חזרה</button>`}
+ ${m.code&&!m.prod?`<button class="btn mt8" data-act="np25FromBc">${ic("cam")} צילום טבלת הערכים והוספה</button>`:""}<button class="ghost" data-act="bc22Close">חזרה</button>`}
 const _rm22=renderModal;renderModal=function(){if(modal?.t!=="bc22")return _rm22();const v=document.getElementById("bc22v"),keep=v&&v.srcObject;mroot.classList.add("still21");
  if(v&&keep){const box=mroot.querySelector(".sheet>div");const tmp=document.createElement("div");tmp.innerHTML=bcHtml22();const nv=tmp.querySelector("#bc22v");nv.replaceWith(v);box.innerHTML="";while(tmp.firstChild)box.appendChild(tmp.firstChild);return}
  mroot.classList.remove("still21");mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="סריקת ברקוד">${bcHtml22()}</div></div>`};
@@ -2882,8 +2887,8 @@ async function startBc22(){try{const s=await navigator.mediaDevices.getUserMedia
  }catch(e){modal.st=e?.name==="NotAllowedError"?"אין הרשאה למצלמה. אפשר לאשר בהגדרות הדפדפן, או לחפש לפי שם.":"לא הצלחתי לפתוח את המצלמה. אפשר לחפש לפי שם.";renderModal()}}
 function stopScan22(){try{bc22.stop&&bc22.stop()}catch(e){}bc22.stop=null}
 function stopBc22(){stopScan22();try{bc22.stream&&bc22.stream.getTracks().forEach(t=>t.stop())}catch(e){}bc22.stream=null}
-async function lookup22(code){try{const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=code,product_name,product_name_he,brands,nutriments,image_front_small_url`);const j=await r.json();
- if(modal?.t!=="bc22")return;const p=j.status===1?offItem22(j.product):null;if(p){modal.prod=p}else{modal.st="המוצר לא נמצא במאגר. אפשר להוסיף אותו ידנית, והוא יישמר לפעם הבאה."}renderModal()}catch(e){if(modal?.t==="bc22"){modal.st="אין חיבור למאגר כרגע.";renderModal()}}}
+async function lookup22(code){try{const r=await fetch(`${FOOD25}/code/${encodeURIComponent(code)}`);const j=await r.json();
+ if(modal?.t!=="bc22")return;const p=j.item&&j.item.name&&j.item.kcal!=null?j.item:null;if(p){modal.prod=p}else{modal.st="המוצר לא נמצא במאגרים. אפשר לצלם את טבלת הערכים ולהוסיף אותו, והוא יישמר לכולם.";modal.miss=j.item||{code}}renderModal()}catch(e){if(modal?.t==="bc22"){modal.st="אין חיבור למאגר כרגע.";modal.miss={code};renderModal()}}}
 Object.assign(A,{
  bc22Close(){stopBc22();const b=modal.back;modal=b;renderModal()},
  bc22Use(){const p=modal.prod,b=modal.back;stopBc22();modal=b;const row={name:p.name,g:"100",kcal:String(p.kcal),per:p.kcal,pp:p.p,manual:false};const e=modal.rows.findIndex(r=>!r.name.trim());if(e>=0)modal.rows[e]=row;else modal.rows.push(row);renderModal()},
@@ -2953,6 +2958,41 @@ A.wa23=function(id){const m=M19().find(x=>x.id===id),t=m&&trainees.find(x=>x.ema
 const _vw24=V.workouts;V.workouts=function(){const h=_vw24();if(noPlan()||wkOff!==0)return h;const sc=schedule(),ds=weekDates(0),plan=Object.keys(sc).length,done=Math.min(plan,ds.filter(d=>doneOn(d).length).length);
  const d=`<div class="wk24">${dial22(plan?done/plan:0,190,"השבוע",`${done}/${plan}`,"אימונים",`בוצעו ${done} מתוך ${plan} אימונים השבוע`)}</div>`;
  const i=h.indexOf('<div class="card p16 mt16">');return i<0?h:h.slice(0,i)+d+h.slice(i)};
+/* ================= v25: new product — type it or photograph the nutrition table; saved for everyone ================= */
+IC.cam='<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>';
+function np25Html(){const m=modal;return`<h3>מוצר חדש</h3><p class="s12 m40 mt4">ערכים ל-100 גרם, כמו שכתוב בטבלה על האריזה. המוצר יישמר כך שכל המתאמנים ימצאו אותו.</p>
+ <button class="btn mt12" data-act="np25Photo">${ic("cam")} צילום טבלת הערכים</button><input type="file" id="np25f" accept="image/*" capture="environment" hidden>
+ ${m.ocr?`<p class="s12 m40 mt8" aria-live="polite">${esc(m.ocr)}</p>`:""}
+ <label class="c4-f mt12"><span>שם המוצר</span><input id="np25n" class="field sm" value="${esc(m.name||"")}" placeholder="למשל: יוגורט חלבון תות"></label>
+ <div class="grid2 mt8"><label class="c4-f"><span>קלוריות ל-100 ג׳</span><input id="np25k" class="field sm" inputmode="decimal" dir="ltr" value="${esc(m.kcal??"")}"></label><label class="c4-f"><span>חלבון ל-100 ג׳</span><input id="np25p" class="field sm" inputmode="decimal" dir="ltr" value="${esc(m.p??"")}"></label></div>
+ <label class="c4-f mt8"><span>ברקוד · לא חובה</span><input id="np25c" class="field sm" inputmode="numeric" dir="ltr" value="${esc(m.code||"")}"></label>
+ <p id="np25e" class="s12 red mt4" aria-live="polite"></p><button class="btn mt8" data-act="np25Save">שמירה והוספה לארוחה</button><button class="ghost" data-act="np25Back">חזרה</button>`}
+const _rm25=renderModal;renderModal=function(){if(modal?.t!=="np25")return _rm25();mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="מוצר חדש">${np25Html()}</div></div>`};
+const np25Sync=()=>{const g=id=>document.getElementById(id);if(!g("np25n"))return;modal.name=g("np25n").value;modal.kcal=g("np25k").value;modal.p=g("np25p").value;modal.code=g("np25c").value};
+/* reading numbers off a photo of the nutrition table (runs in the phone, no server) */
+function parseLabel25(t){const L=t.replace(/,/g,".").split(/\n/).map(x=>x.trim()).filter(Boolean),out={};
+ const nums=s=>(s.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
+ for(const l of L){
+  if(out.kcal==null&&/(אנרגיה|קלורי|קק"?ל|kcal|energy)/i.test(l)){const m=l.match(/(\d+(?:\.\d+)?)\s*(?:קק"?ל|קלוריות|kcal)/i);
+   if(m)out.kcal=+m[1];else{const clean=l.replace(/\d+(?:\.\d+)?\s*(?:kj|קי?לו\s*ג׳?ול)/gi,"");const n=nums(clean).find(x=>x<=950);if(n!=null)out.kcal=n}}
+  if(out.p==null&&/(חלבו|protein)/i.test(l)){const n=nums(l).find(x=>x<=100);if(n!=null)out.p=n}}
+ if(out.kcal==null){const kj=t.match(/(\d+(?:\.\d+)?)\s*kj/i);if(kj)out.kcal=Math.round(+kj[1]/4.184)}return out}
+let tess25=null;
+async function ocr25(file){modal.ocr="קורא את הטבלה… בפעם הראשונה זה לוקח כמה שניות";renderModal();
+ try{const {createWorker}=await import("tesseract.js");if(!tess25)tess25=await createWorker(["heb","eng"]);const {data}=await tess25.recognize(file);if(modal?.t!=="np25")return;
+  const r=parseLabel25(data.text||"");np25Sync();if(r.kcal!=null)modal.kcal=r.kcal;if(r.p!=null)modal.p=r.p;
+  modal.ocr=r.kcal!=null||r.p!=null?`זוהו: ${r.kcal!=null?r.kcal+" קלוריות":""}${r.kcal!=null&&r.p!=null?" · ":""}${r.p!=null?r.p+" ג׳ חלבון":""}. כדאי לבדוק מול האריזה.`:"לא הצלחתי לקרוא את המספרים. אפשר לצלם שוב מקרוב, או להקליד.";renderModal()}
+ catch(e){if(modal?.t==="np25"){modal.ocr="לא הצלחתי לקרוא את התמונה. אפשר להקליד את הערכים.";renderModal()}}}
+document.addEventListener("change",e=>{if(e.target.id!=="np25f")return;const f=e.target.files?.[0];e.target.value="";if(f&&modal?.t==="np25"){np25Sync();ocr25(f)}});
+Object.assign(A,{
+ np25Open(){syncMeal();const back={...modal};modal={t:"np25",back,name:(back.q22||"").trim()};renderModal()},
+ np25FromBc(){const back=modal.back,miss=modal.miss||{code:modal.code};stopBc22();modal={t:"np25",back,code:miss.code||modal.code||"",name:miss.name||""};renderModal()},
+ np25Photo(){document.getElementById("np25f")?.click()},
+ np25Back(){np25Sync();modal=modal.back;renderModal()},
+ async np25Save(){np25Sync();const m=modal,name=(m.name||"").trim(),kcal=parseFloat(m.kcal),p=m.p===""||m.p==null?null:parseFloat(m.p),err=document.getElementById("np25e");
+  if(!name){err.textContent="צריך שם למוצר.";return}if(!(kcal>=0&&kcal<=950)){err.textContent="צריך קלוריות ל-100 גרם (בין 0 ל-950).";return}if(p!=null&&!(p>=0&&p<=100)){err.textContent="החלבון ל-100 גרם צריך להיות בין 0 ל-100.";return}
+  fetch(`${FOOD25}/add`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,kcal,p,code:m.code||""})}).catch(()=>{});
+  const back=m.back;modal=back;const row={name,g:"100",kcal:String(Math.round(kcal)),per:kcal,pp:p,manual:false};const e=modal.rows.findIndex(r=>!r.name.trim());if(e>=0)modal.rows[e]=row;else modal.rows.push(row);renderModal();toast("המוצר נשמר ונוסף לארוחה")}});
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
