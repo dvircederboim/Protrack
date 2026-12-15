@@ -1,3 +1,4 @@
+import createBodyHighlighter from "body-highlighter";
 import "./style.css";
 import * as store from "./store.js";
 import { empty } from "./store.js";
@@ -1147,11 +1148,14 @@ const _meCoach=V.me;
 V.me=function(){if(role==="coach")return _meCoach();
  const uname=store.usernameOf(user?.email),cn=coachName(),cf=cn.split(" ")[0],ph=S.coachPlan?.coachPhone,rs=S.settings.rest_seconds||90,vu=curPlan()?.validUntil;
  const ch=`<span class="m30">${ic("left")}</span>`;
- return`<div class="me-h">${avatar(user?.displayName||uname||"?","")}<b>${esc(user?.displayName||uname||"—")}</b><small dir="ltr">${esc(uname||user?.email||"")}</small>
+ const nm=(user?.displayName||uname||"?").trim();
+ return`<div class="me-h me26"><span class="me26-av" aria-hidden="true">${esc(nm[0]||"?")}</span><b>${esc(user?.displayName||uname||"—")}</b><small>${S.coachPlan?`מאמן: ${esc(cn)}${vu?" · תוכנית עד "+new Date(vu).toLocaleDateString("he-IL",{day:"numeric",month:"numeric"}):""}`:`<span dir="ltr">${esc(uname||user?.email||"")}</span>`}</small>
  <div class="me-c"><button class="mini" data-act="msgCoach">${ic("msg")} הודעה ל${esc(cf)}</button>${ph?`<a class="mini" href="https://wa.me/${esc(String(ph).replace(/\D/g,"").replace(/^0/,"972"))}" target="_blank" rel="noopener">${ic("phone")} וואטסאפ</a>`:""}</div></div>
- ${S.coachPlan?`<p class="gl">המאמן</p><div class="card"><div class="lr">${avatar(cn,"r")}<span>${esc(cn)}</span><span class="lr-v">${vu?"תוכנית עד "+new Date(vu).toLocaleDateString("he-IL",{day:"numeric",month:"numeric"}):""}</span></div></div>`:""}
+
  <p class="gl">אימון</p><div class="card"><button class="lr" data-act="restSheet"><span class="lr-i">${ic("clock")}</span><span>מנוחה בין סטים</span><span class="lr-v">${rs} שנ׳ ${ch}</span></button>
- <button class="lr" data-act="tglVib" role="switch" aria-checked="${S.settings.vibrate!==false}"><span class="lr-i">${ic("vib")}</span><span>רטט בסוף המנוחה</span><span class="tgl${S.settings.vibrate!==false?"":" off"}"></span></button></div>
+ <button class="lr" data-act="tglVib" role="switch" aria-checked="${S.settings.vibrate!==false}"><span class="lr-i">${ic("vib")}</span><span>רטט בסוף המנוחה</span><span class="tgl${S.settings.vibrate!==false?"":" off"}"></span></button>
+ <button class="lr" data-act="tglTips26" role="switch" aria-checked="${S.settings.tips22!==false}"><span class="lr-i">${ic("bulb22")}</span><span>טיפים לתזונה<small class="lr-s">מה לאכול כדי לסגור את היום</small></span><span class="tgl${S.settings.tips22!==false?"":" off"}"></span></button>
+ <button class="lr" data-act="go" data-arg="progress"><span class="lr-i">${ic("cam")}</span><span>תמונות התקדמות<small class="lr-s">נשמרות רק לך ולמאמן</small></span><span class="lr-v">${ch}</span></button></div>
  <p class="gl">חשבון</p><div class="card">${store.cloud?`<button class="lr" data-act="pwSheet"><span class="lr-i">${ic("padlock")}</span><span>שינוי סיסמה</span><span class="lr-v">${ch}</span></button>`:""}<button class="lr" data-act="logout" style="color:var(--red2)"><span class="lr-i" style="color:var(--red2)">${ic("out")}</span><span>התנתקות</span></button></div>
  ${installHint()}<p class="note mt24" style="text-align:center">ProTrack · גרסה ${APP_VERSION}</p>`};
 function pwModal(){return`<h3>שינוי סיסמה</h3><p class="s12 m40 mt4">אחרי השינוי, המאמן לא יראה את הסיסמה החדשה.</p>
@@ -2928,7 +2932,7 @@ const _vms22=V.menus;if(_vms22)V.menus=function(){const h=_vms22();const L=RC22(
  return h+`<div class="card c4-p mt16 rc22-sec"><div class="row"><div><h3>מתכונים</h3><p class="s12 m40 mt4">המתאמנים רואים אותם בדף התפריט, ויכולים להוסיף מתכון ליומן בלחיצה</p></div><button class="btn rc22-new" data-act="rc22New">${ic("plus")} מתכון</button></div>
  ${L.length?`<div class="rc22-g mt12">${L.map(rcCard22).join("")}</div>`:`<p class="s13 m40 mt12">עוד אין מתכונים.</p>`}</div>`};
 /* trainee: tip to close the day + recipes on the nutrition page */
-function tip22(){const id=nutDay||dayISO();if(id!==dayISO())return"";const m=S.coachMenu,tg=+m?.kcal||0,ptg=+m?.protein||0;if(!tg)return"";const r=dayRec(id),eat=kcalOfRec(r),items=(r?.log||[]).flatMap(l=>l.items||[]),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0));
+function tip22(){if(S.settings.tips22===false)return"";const id=nutDay||dayISO();if(id!==dayISO())return"";const m=S.coachMenu,tg=+m?.kcal||0,ptg=+m?.protein||0;if(!tg)return"";const r=dayRec(id),eat=kcalOfRec(r),items=(r?.log||[]).flatMap(l=>l.items||[]),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0));
  const left=tg-eat,pl=ptg?ptg-prot:0,h=new Date().getHours();if(h<11||left<150)return"";
  const types=new Set((r?.log||[]).map(l=>l.type)),cands=[];
  (m.meals||[]).forEach((x,i)=>{if(+x.kcal&&+x.kcal<=left*1.1)cands.push({name:x.name,sub:"מהתפריט של "+(fname(coachName())||"המאמן"),kcal:+x.kcal,p:+x.protein||null})});
@@ -2998,6 +3002,22 @@ Object.assign(A,{
   if(!name){err.textContent="צריך שם למוצר.";return}if(!(kcal>=0&&kcal<=950)){err.textContent="צריך קלוריות ל-100 גרם (בין 0 ל-950).";return}if(p!=null&&!(p>=0&&p<=100)){err.textContent="החלבון ל-100 גרם צריך להיות בין 0 ל-100.";return}
   fetch(`${FOOD25}/add`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,kcal,p,code:m.code||""})}).catch(()=>{});
   const back=m.back;modal=back;const row={name,g:"100",kcal:String(Math.round(kcal)),per:kcal,pp:p,manual:false};const e=modal.rows.findIndex(r=>!r.name.trim());if(e>=0)modal.rows[e]=row;else modal.rows.push(row);renderModal();toast("המוצר נשמר ונוסף לארוחה")}});
+/* ================= v26: muscle map in the workout (body-highlighter, MIT licence) ================= */
+const MUS26={"חזה":[["chest"],["triceps","front-deltoids"]],"גב":[["upper-back","trapezius"],["biceps","back-deltoids","forearm"]],"כתפיים":[["front-deltoids","back-deltoids"],["trapezius","triceps"]],"בטן":[["abs","obliques"],[]],
+ "רגליים":[["quadriceps","gluteal"],["hamstring","adductor","calves"]],"יד קדמית":[["biceps"],["forearm"]],"ביספס":[["biceps"],["forearm"]],"יד אחורית":[["triceps"],[]],"טרייספס":[["triceps"],["chest","front-deltoids"]],
+ "ירך אחורית":[["hamstring"],["gluteal","lower-back"]],"ישבן":[["gluteal"],["hamstring","abductors"]],"אמות":[["forearm"],[]],"תאומים":[["calves"],[]],"כל הגוף":[["quadriceps","gluteal","upper-back"],["abs","front-deltoids","hamstring"]],"קרדיו":[["quadriceps","calves"],["gluteal","hamstring"]]};
+function musOf26(name,cat){const n=name||"";if(/דדליפט|deadlift/i.test(n))return[["lower-back","gluteal","hamstring"],["upper-back","trapezius","forearm"]];
+ if(/סקוואט|לאנג׳|מכרע/.test(n))return[["quadriceps","gluteal"],["hamstring","adductor","lower-back"]];
+ if(/צידית/.test(n))return[["front-deltoids","back-deltoids"],["trapezius"]];
+ const c=cat||(typeof EXDB!=="undefined"?null:null);return MUS26[c]||MUS26[(c||"").trim()]||null}
+let exCat26=null;fetch("./exercises.json").then(r=>r.json()).then(d=>{exCat26={};d.forEach(e=>exCat26[e.n]=e.c)}).catch(()=>{});
+function musMap26(name,cat){const m=musOf26(name,(exCat26&&exCat26[name])||cat);if(!m)return"";const [pri,sec]=m,data=[{name:"main",muscles:pri,frequency:2},...sec.map(x=>({name:"s",muscles:[x],frequency:1}))];
+ const views=["anterior","posterior"].map(type=>{try{const h=createBodyHighlighter({data,type,bodyColor:"rgba(255,255,255,.16)",highlightedColors:["rgba(255,120,135,.45)","#E11D2E"],svgStyle:{width:"100%",height:"auto"}});return h.element.outerHTML}catch(e){return""}}).join("");
+ const HE={chest:"חזה","upper-back":"גב עליון",trapezius:"טרפזים","lower-back":"גב תחתון",biceps:"יד קדמית",triceps:"יד אחורית",forearm:"אמות","front-deltoids":"כתף קדמית","back-deltoids":"כתף אחורית",abs:"בטן",obliques:"אלכסוניים",quadriceps:"ארבע ראשי",hamstring:"ירך אחורית",gluteal:"ישבן",adductor:"מקרבים",abductors:"מרחיקים",calves:"תאומים"};
+ return`<div class="mm26" role="img" aria-label="שרירים עובדים: ${pri.map(x=>HE[x]||x).join(", ")}${sec.length?". משניים: "+sec.map(x=>HE[x]||x).join(", "):""}"><div class="mm26-v" aria-hidden="true">${views}</div><div class="mm26-l"><span class="pill24 r">${pri.map(x=>HE[x]||x).join(" · ")}</span>${sec.length?`<span class="s12 m40">${sec.map(x=>HE[x]||x).join(" · ")}</span>`:""}</div></div>`}
+const _vs26=V.session;V.session=function(){const h=_vs26(),c=sess?.sets.find(s=>!s.done);if(!c)return h;const mm=musMap26(c.exerciseName,c.muscles);if(!mm)return h;
+ return h.replace(/(<div class="ws-tags">[\s\S]*?<\/div>)/,`$1${mm}`)};
+A.tglTips26=function(){S.settings.tips22=S.settings.tips22===false;store.meta();render()};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
