@@ -2305,7 +2305,7 @@ V.overview=function(){
  const open=trainees.filter(t=>payState(t)?.cls==="bad").length,mk=dayISO().slice(0,7),nw=trainees.filter(t=>String(t.created||"").slice(0,7)===mk).length;
  const na=trainees.map(t=>nutAdh(t)).filter(v=>v!==null),nut=na.length?Math.round(na.reduce((a,v)=>a+v,0)/na.length):null,wp=pl?Math.round(100*wk/pl):null;
  const k1=`<div class="card k15"><span class="s13 m40">רווח החודש</span><b class="k15-v">${nis(inc)}</b>${pct!==null?`<span class="chip15 ${pct>=0?"up":"dn"}">${pct>=0?"+":"−"}${Math.abs(pct)}% מהחודש שעבר</span>`:""}<span class="s12 m40">מתוך ${nis(exp)} צפוי${open?` · ${open} תשלומים פתוחים`:""}</span></div>`;
- const k2=`<div class="card k15"><span class="s13 m40">מתאמנים פעילים</span><b class="k15-v"><bdi>${act}<small> / ${trainees.length}</small></bdi></b>${nw?`<span class="chip15 up">+${nw} החודש</span>`:""}${nw?"":`<span class="s12 m40">אין מתאמנים חדשים החודש</span>`}</div>`;
+ const k2=`<div class="card k15 k24">${dial22(trainees.length?act/trainees.length:0,150,"פעילים",`${act}/${trainees.length}`,"מתאמנים",`${act} פעילים מתוך ${trainees.length} מתאמנים`)}${nw?`<span class="chip15 up">+${nw} החודש</span>`:""}</div>`;
  const rg=(v,c,n)=>`<div class="k15-r"><div class="k15-rc">${ring15((v||0)/100,c)}<b>${v===null?"—":v+"%"}</b></div><span>${n}</span></div>`;
  const k3=`<div class="card k15"><span class="s13 m40">עמידה ביעדים השבוע</span><div class="k15-rs">${rg(wp,"#E11D2E","אימונים")}${rg(nut,"#F4EDEE","תזונה")}</div></div>`;
  const add=`<button class="${dk?"btn dk-add":"ib red"}" data-act="go" data-arg="newtr" aria-label="מתאמן חדש">${ic("plus")}${dk?" מתאמן חדש":""}</button>`;
@@ -2348,10 +2348,15 @@ function habits17(){const h=H17(),wt=W17(),stt=ST17(),kg=S.weights.find(w=>isTod
 function perfect17(){const h=H17(),now=new Date(),sc=schedule(),wOk=doneOn(now).length||sc[now.getDay()]===undefined,tg=+S.coachMenu?.kcal||0,eat=kcalOfRec(dayRec(dayISO()));
  return!noPlan()&&wOk&&h.w>=W17()&&S.weights.some(w=>isToday(w.date))&&(tg?eat>=tg*.9&&eat<=tg*1.1:eat>0)}
 V.home=function(){
- const st=streak();
- const top=`<header class="hd h17-hd"><div class="hd-t"><p class="hd-s">${todayStr()}</p><h1>${greet()}${firstName()?", "+esc(firstName()):""}</h1></div>${st>1?`<span class="h17-streak" aria-label="רצף של ${st} ימים">🔥 ${st} ימים</span>`:""}</header>`;
+ const st=streak(),nm=firstName(),ini=esc((nm||user?.displayName||"?").trim()[0]||"?");
+ const top=`<header class="h24-top"><span class="h24-av" aria-hidden="true">${ini}</span><div class="hd-t"><p class="hd-s">${todayStr()}</p><h1>${greet()}${nm?", "+esc(nm):""}</h1></div>${st>1?`<span class="pill24 r" aria-label="רצף של ${st} ימים">🔥 ${st} ימים ברצף</span>`:""}</header>`;
  const ok=perfect17();
- return top+`<div class="h17-wk">${weekCircles()}</div>`+nut17()+work17()+habits17()+(ok?`<div class="card h17-ok" role="status"><b>יום מושלם!</b><small>${esc(coachName().split(" ")[0]||"המאמן")} רואה את זה בסקירה</small></div>`:"")};
+ return top+`<div class="h17-wk">${week24()}</div><!--cards24--><div class="h24-g">${work17()}${nutMini24()}</div>`+habits17()+(ok?`<div class="card h17-ok" role="status"><b>יום מושלם!</b><small>${esc(coachName().split(" ")[0]||"המאמן")} רואה את זה בסקירה</small></div>`:"")};
+function week24(){const sc=schedule(),ds=weekDates(),plan=Object.keys(sc).length,done=ds.filter(d=>doneOn(d).length).length;
+ return`<div class="w24" role="list" aria-label="השבוע שלך · ${Math.min(done,plan)} מתוך ${plan} אימונים">${ds.map((d,i)=>{const ok=doneOn(d).length,pl=sc[i]!==undefined,t=isToday(d),R=13,C=2*Math.PI*R,f=ok?1:pl&&t?.25:0;
+  return`<div class="w24-d${t?" t":""}" role="listitem" aria-label="יום ${DOW[i]}׳${ok?" · בוצע":pl?" · אימון":" · מנוחה"}"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${R}" fill="none" stroke="rgba(255,255,255,${pl||ok?.16:.07})" stroke-width="4"/>${f?`<circle cx="18" cy="18" r="${R}" fill="none" stroke="${ok?"#fff":"#FF5A6A"}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 18 18)"/>`:""}${ok?`<path d="M12.5 18.5l3.5 3.5 7-8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`:""}</svg><small>${DOW[i]}׳</small></div>`}).join("")}</div>`}
+function nutMini24(){const r=dayRec(dayISO()),eat=kcalOfRec(r),tg=+S.coachMenu?.kcal||0,ptg=+S.coachMenu?.protein||0,items=(r?.log||[]).flatMap(l=>l.items||[]),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0));
+ return`<button class="card h17-n h24-n" data-act="go" data-arg="menu" aria-label="פתיחת התזונה">${tg?dial22(eat/tg,128,eat>tg?"מעל":"נשארו",Math.abs(tg-eat).toLocaleString("en-US"),"קל׳",`נאכלו ${eat} מתוך ${tg}`):dial22(0,128,"נאכלו",eat.toLocaleString("en-US"),"קל׳")}<small>${ptg?`חלבון ${prot}/${ptg}`:"תזונה"}</small></button>`}
 Object.assign(A,{
  hab17w(){modal={t:"hab17",k:"w"};renderModal()},
  hab17s(){modal={t:"hab17",k:"s"};renderModal()},
@@ -2421,7 +2426,7 @@ V.payments=function(){
   <div class="p18-act">${s&&s.cls!=="ok"?`<button class="btn2" data-act="pay18Rem" data-arg="${esc(t.email)}">${ic("msg")} תזכורת בצ׳אט</button>`:""}<button class="btn" data-act="payQuick" data-arg="${esc(t.email)}">התקבל תשלום</button><button class="mini" data-act="go" data-arg="tr:${esc(t.email)}">פתיחת הכרטיס</button></div>
   <h3 class="mt16">היסטוריה</h3>${hist.slice(0,8).map(x=>`<div class="crm-kv"><span>${hebDate(x.date)}</span><b>${nis(x.amount)}</b></div>`).join("")||`<p class="s13 m40">עוד לא נרשמו תשלומים.</p>`}</div>`}
  return`${isDesk()?"":back("overview")}`+c4head("תשלומים",todayStr(),`<button class="btn2 p18-x" data-act="pay18Exp">${ic("down")} ייצוא לרואה חשבון</button>`)+
-  `<div class="p18-top"><div class="card c15-ch">${ch}</div><div class="card kpi p18-k"><p>חובות פתוחים</p><div class="v">${nis(debt)}</div><span class="badge ${debt?"r":"l"}">${todo.filter(t=>st(t).cls==="bad").length} מתאמנים</span></div></div>
+  `<div class="p18-top"><div class="card c15-ch">${ch}</div><div class="card kpi p18-k">${(()=>{const inc=incomeMonth(),exp=inc+debt;return dial22(exp?inc/exp:0,150,"נגבה החודש",nis(inc),exp?`מתוך ${nis(exp)}`:"",`נגבה ${inc} מתוך ${exp}`)})()}<p class="mt8">חובות פתוחים</p><div class="v">${nis(debt)}</div><span class="badge ${debt?"r":"l"}">${todo.filter(t=>st(t).cls==="bad").length} מתאמנים</span></div></div>
   <div class="p18-g">${list}${det}</div>`};
 Object.assign(A,{
  pay18Sel(em){pay18Sel=em;render()},
@@ -2595,7 +2600,7 @@ Object.assign(A,{
   S.messages=S.messages||[];S.messages.unshift(rec);store.put("messages",rec);modal=null;renderModal();render();toast("תודה! הצ׳ק־אין נשלח")}});
 const _vh20=V.home;V.home=function(){const h=_vh20(),d=new Date().getDay();if(role==="coach"||noPlan()||![5,6].includes(d)||ckThisWeek20())return h;
  const card=`<button class="card ck20-c" data-act="ck20Open"><span class="ck20-i">${ic("msg")}</span><span style="flex:1;text-align:start"><b>צ׳ק־אין שבועי · 2 דקות</b><small>4 שאלות קצרות ל${esc(fname(coachName())||"מאמן")}</small></span><span class="m40">${ic("left")}</span></button>`;
- let i=h.indexOf('<div class="card h17-n">');if(i<0)i=h.indexOf('<div class="h17-wk">');return i<0?h:h.slice(0,i)+card+h.slice(i)};
+ let i=h.indexOf('<!--cards24-->');if(i<0)i=h.indexOf('<div class="h17-wk">');return i<0?h:h.slice(0,i)+card+h.slice(i)};
 /* coach: check-in + photos on the trainee overview */
 let ph20=null;
 const _tOv20=tOv;tOv=function(t){let h=_tOv20(t);const ms=(tv.data.messages||[]).filter(m=>m.kind==="checkin").sort((a,b)=>a.date<b.date?1:-1);
@@ -2693,7 +2698,7 @@ A.pp21=function(id){const ps=(S.photos||[]).slice().sort((a,b)=>a.date<b.date?-1
 const _vh21=V.home;V.home=function(){const h=_vh21();if(role==="coach"||noPlan())return h;const last=(S.photos||[]).map(p=>p.date).sort().pop();
  if(last&&daysBetween(dayISO(new Date(last)),dayISO())<28)return h;
  const card=`<button class="card pp21-r" data-act="go" data-arg="progress"><span class="ck20-i" style="background:#2563EB14;color:#2563EB">${ic("img")}</span><span style="flex:1;text-align:start"><b>הגיע הזמן לתמונת התקדמות</b><small>${last?"עבר חודש מהתמונה הקודמת":"תמונה ראשונה, להשוואה בעוד חודש"} · נשמר רק לך ול${esc(fname(coachName())||"מאמן")}</small></span><span class="m40">${ic("left")}</span></button>`;
- let i=h.indexOf('<div class="card h17-n">');if(i<0)i=h.indexOf('<div class="h17-wk">');return i<0?h:h.slice(0,i)+card+h.slice(i)};
+ let i=h.indexOf('<!--cards24-->');if(i<0)i=h.indexOf('<div class="h17-wk">');return i<0?h:h.slice(0,i)+card+h.slice(i)};
 /* 8. weekly check-in: the coach chooses the questions; trainees get them */
 const CKQ21=[["mood","איך הרגשת השבוע?","scale",1],["sleep","כמה שעות ישנת בממוצע?","sleep",1],["hunger","איך היה הרעב?","hunger",1],["kg","משקל בוקר","kg",0],["energy","רמת אנרגיה באימונים","scale",0],["note","משהו שכדאי שאדע?","text",1]];
 const ckCfg21=()=>S.settings.ck21||{q:CKQ21.filter(x=>x[3]).map(x=>x[0]),day:5};
@@ -2721,7 +2726,7 @@ const _ckS21=A.ck20Save;A.ck20Save=function(){const a=modal.a;if(document.getEle
 const _vh21b=V.home;V.home=function(){let h=_vh21b();if(role==="coach")return h;h=h.replace(/<button class="card ck20-c"[^]*?<\/button>/,"");const day=(S.coachCheckin?.day??5),d=new Date().getDay();
  if(noPlan()||(d!==day&&d!==(day+1)%7)||ckThisWeek20())return h;
  const card=`<button class="card ck20-c" data-act="ck20Open"><span class="ck20-i">${ic("msg")}</span><span style="flex:1;text-align:start"><b>צ׳ק־אין שבועי · 2 דקות</b><small>${ckQs21().length} שאלות קצרות ל${esc(fname(coachName())||"מאמן")}</small></span><span class="m40">${ic("left")}</span></button>`;
- let i=h.indexOf('<div class="card h17-n">');if(i<0)i=h.indexOf('<div class="h17-wk">');return i<0?h:h.slice(0,i)+card+h.slice(i)};
+ let i=h.indexOf('<!--cards24-->');if(i<0)i=h.indexOf('<div class="h17-wk">');return i<0?h:h.slice(0,i)+card+h.slice(i)};
 /* 9. Google Calendar: one button. The app carries one Client ID for everyone (set below once). */
 const GCID21="275357962244-tnii7t0s3ltd52p2tqeet0v7obov1njl.apps.googleusercontent.com";
 const _vc21=V.calendar;V.calendar=function(){if(GCID21&&S.settings.gcal19?.clientId!==GCID21){S.settings.gcal19={clientId:GCID21}}let h=_vc21();
@@ -2944,6 +2949,10 @@ const waNum23=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("00"))d=
 function waTxt23(rec,t){const st=new Date(rec.start);return`היי ${fname(t.name)} 👋\nנקבעה לנו ${TY19[rec.type]||"פגישה"}\n📅 ${st.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"numeric"})} בשעה ${tStr19(st)}\n⏱️ ${rec.dur||45} דקות${rec.where?`\n📍 ${rec.where}`:""}\n\nלהוספה ליומן: ${gcalLink19(rec,t)}`}
 function wa23(t,txt){const n=waNum23(t.phone);if(!n){toast("אין למתאמן מספר טלפון. אפשר להוסיף אותו בכרטיס שלו.");return}window.open(`https://wa.me/${n}?text=${encodeURIComponent(txt)}`,"_blank","noopener")}
 A.wa23=function(id){const m=M19().find(x=>x.id===id),t=m&&trainees.find(x=>x.email===m.email);if(!t)return;wa23(t,waTxt23(m,t))};
+/* v24: workouts page opens with the week dial */
+const _vw24=V.workouts;V.workouts=function(){const h=_vw24();if(noPlan()||wkOff!==0)return h;const sc=schedule(),ds=weekDates(0),plan=Object.keys(sc).length,done=Math.min(plan,ds.filter(d=>doneOn(d).length).length);
+ const d=`<div class="wk24">${dial22(plan?done/plan:0,190,"השבוע",`${done}/${plan}`,"אימונים",`בוצעו ${done} מתוך ${plan} אימונים השבוע`)}</div>`;
+ const i=h.indexOf('<div class="card p16 mt16">');return i<0?h:h.slice(0,i)+d+h.slice(i)};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
