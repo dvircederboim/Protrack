@@ -3,7 +3,17 @@
   const repo = 'dvircederboim/-Protrack-Landing-page';
   const api = 'https://api.github.com/repos/' + repo;
   const draftKey = 'protrack-landing-text-draft-v1';
-  const selector = 'header nav a, header > a.cta, main .label, main h1, main h2, main h3, main p, main small, main .reasons a, main .whyHead a, main .actions a, main .skipTour, main .moments b, main #signup a.cta, footer a';
+  for (const item of document.querySelectorAll('#start li')) {
+    for (const node of [...item.childNodes]) {
+      if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+        const span = document.createElement('span');
+        span.className = 'pt-step-copy';
+        node.replaceWith(span);
+        span.append(node);
+      }
+    }
+  }
+  const selector = 'header nav a, header > a.cta, main .label, main h1, main h2, main h3, main p, main small, main .reasons a, main .whyHead a, main .actions a, main .skipTour, main .moments b, main #signup a.cta, main .pt-step-copy, footer a';
   const targets = [...document.querySelectorAll(selector)].filter(el =>
     !el.closest('#peopleDemo, .story, .choices, .featureTrack, .handset, .readout') &&
     !el.querySelector('img, input, button, article, section')
