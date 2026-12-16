@@ -1150,11 +1150,12 @@ function records(){const m={};S.workouts.slice().reverse().forEach(w=>(w.exercis
 const MEAS=[["waist","מותניים","ס״מ"],["chest","חזה","ס״מ"],["arm","יד","ס״מ"],["fat","שומן","%"]];
 function weightHistoryMini(weights){
  const values=weights.filter(x=>x.kg!=null&&Number.isFinite(Number(x.kg))&&Number(x.kg)>0).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(x=>Number(x.kg));
- if(values.length<2)return '<p class="s12 m40 mt4">היסטוריית מדידות תופיע כאן</p>';
- const lo=Math.min(...values),hi=Math.max(...values),pad=Math.max((hi-lo)*.2,0.5),min=lo-pad,max=hi+pad;
- const pts=values.map((v,i)=>[8+144*i/(values.length-1),8+52*(max-v)/(max-min)]);
- const line=pts.map(p=>p.join(",")).join(" "),last=pts[pts.length-1];
- return '<svg viewBox="0 0 160 68" style="display:block;width:100%;height:auto;margin-top:8px" role="img" aria-label="היסטוריית מדידות משקל"><defs><linearGradient id="pgWeightFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d2b3bd" stop-opacity=".24"/><stop offset="100%" stop-color="#d2b3bd" stop-opacity="0"/></linearGradient></defs>'+[12,28,44,60].map(y=>'<path d="M8 '+y+'H152" stroke="#ffffff" stroke-opacity=".08"/>').join("")+'<polygon points="8,64 '+line+' 152,64" fill="url(#pgWeightFill)"/><polyline points="'+line+'" fill="none" stroke="#d2b3bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+last[0]+'" cy="'+last[1]+'" r="3" fill="#f7f2f3"/></svg><div class="row s11 m40 mt4" style="justify-content:space-between"><span>אחרונה</span><span>התחלה</span></div>';
+ if(values.length<2)return '';
+ const lo=Math.min(...values),hi=Math.max(...values),pad=Math.max((hi-lo)*.3,0.5),min=lo-pad,max=hi+pad;
+ const pts=values.map((v,i)=>[28+124*i/(values.length-1),5+35*(max-v)/(max-min)]);
+ let line='M'+pts[0].join(' ');
+ for(let i=1;i<pts.length;i++){const [x,y]=pts[i], [px,py]=pts[i-1],mid=(x+px)/2;line+=' C'+mid+' '+py+' '+mid+' '+y+' '+x+' '+y;}
+ return '<svg viewBox="0 0 160 48" style="display:block;width:100%;height:48px;margin-top:3px;direction:ltr" role="img" aria-label="היסטוריית מדידות משקל"><defs><linearGradient id="pgWeightFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#efb3c0" stop-opacity=".32"/><stop offset="100%" stop-color="#efb3c0" stop-opacity="0"/></linearGradient></defs>'+[0,1,2].map(i=>{const y=5+i*17.5;return '<path d="M28 '+y+'H152" stroke="#ffffff" stroke-opacity=".08"/><text x="23" y="'+(y+2.5)+'" text-anchor="end" font-size="8" fill="#b9a7aa">'+(max-(max-min)*i/2).toFixed(1)+'</text>';}).join("")+'<path d="'+line+' L152 44 L28 44Z" fill="url(#pgWeightFill)"/><path d="'+line+'" fill="none" stroke="#efb3c0" stroke-width="2" stroke-linecap="round"/>'+pts.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2.5" fill="#efb3c0"/>').join("")+'</svg>';
 }
 V.progress=function(){
  const w=S.weights[0],w0=S.weights[S.weights.length-1],goal=+S.coachPlan?.weightGoal||0;
