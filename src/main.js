@@ -1394,7 +1394,7 @@ function pedSync(){if(!ped?.plan)return;const p=ped.plan,g=id=>document.getEleme
 function blankPlan(label){return{cycle:["g1"],workouts:{g1:{key:"g1",letter:"א",name:"אימון א",days:[0],exercises:[]}},label:label||"תוכנית אישית",created:new Date().toISOString()}}
 function genPlan(days,goal){const g={loss:"fat",tone:"fat",mass:"muscle",fit:"muscle",rehab:"muscle"}[goal]||"muscle";const p=buildPlan({days,goal:g,place:"gym",type:"weights"},byName);p.goal=g;return ensureDays(p)}
 function exRow(e,i,full){const op=ped.open===i,bw=e.weight==="bw";
- const base=`<span class="c4-ord"><button data-act="peMove" data-arg="${i}:-1" aria-label="הזז למעלה"${i?"":" disabled"}>▲</button><button data-act="peMove" data-arg="${i}:1" aria-label="הזז למטה"${i<ped.plan.workouts[ped.plan.cycle[ped.wi]].exercises.length-1?"":" disabled"}>▼</button></span>
+ const base=`<span class="c4-ord"><button type="button" data-pe-drag="${i}" aria-label="גרירת תרגיל, ניתן להשתמש בחצים במקלדת" style="touch-action:none;cursor:grab;min-width:44px;min-height:44px;font-size:24px;background:transparent;border:0;color:inherit">⠿</button></span>
  <span class="c4-exn"><b>${esc(e.name)}</b><small>${esc(e.muscles||catOf(e))}</small></span>
  <label class="c4-f"><span>סטים</span><input id="pe_s${i}" class="field" inputmode="numeric" value="${e.sets}"></label><label class="c4-f"><span>חזרות</span><input id="pe_r${i}" class="field" dir="ltr" value="${esc(e.repsLabel||e.reps)}"></label><label class="c4-f"><span>מנוחה (שנ׳)</span><input id="pe_t${i}" class="field" inputmode="numeric" value="${e.rest||90}"></label>`;
  if(full)return`<div class="c4-ex full">${base}<label class="c4-f w"><span>הערה למתאמן</span><input id="pe_n${i}" class="field sm" value="${esc(e.note||"")}" placeholder="הערה למתאמן"></label><label class="c4-f w"><span>קישור למדריך</span><input id="pe_u${i}" class="field sm" dir="ltr" value="${esc(e.guide||"")}" placeholder="https://"></label><button class="crm-x" data-act="peDel" data-arg="${i}" aria-label="הסר את ${esc(e.name)}">×</button></div>`;
@@ -3183,3 +3183,18 @@ document.addEventListener("pt-logout",()=>store.logout());
 if("serviceWorker" in navigator&&import.meta.env.PROD)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
 addEventListener("resize",()=>{if(_dk!==null&&isDesk()!==_dk)render()});
+
+/* Coach exercise sorting: pointer and keyboard, live FLIP animation. */
+document.addEventListener("pointerdown",ev=>{
+ const handle=ev.target.closest("[data-pe-drag]");if(!handle||ev.button!==0||!ped?.plan)return;
+ const card=handle.closest(".c4-ex"),list=card?.parentElement;if(!list)return;
+ const original=Array.from(list.children).filter(x=>x.matches(".c4-ex"));const from=original.indexOf(card);if(from<0)return;
+ ev.preventDefault();pedSync();const start=ev.clientY,rect=card.getBoundingClientRect(),offset=start-rect.top;
+ const placeholder=document.createElement("div");placeholder.style.cssText="height:"+rect.height+"px;border:1px dashed #a54b60;border-radius:18px;box-sizing:border-box";
+ card.before(placeholder);const oldStyle=card.getAttribute("style");card.style.cssText+=";position:fixed;top:"+rect.top+"px;left:"+rect.left+"px;width:"+rect.width+"px;z-index:9999;pointer-events:none;box-shadow:0 14px 32px #0008;outline:1px solid #e11d2e;transition:none;";let to=from;
+ const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ function move(e){if(e.pointerId!==ev.pointerId)return;card.style.top=(e.clientY-offset)+"px";const others=original.filter(x=>x!==card);const before=new Map(others.map(x=>[x,x.getBoundingClientRect().top]));const next=others.find(x=>{const r=x.getBoundingClientRect();return e.clientY<r.top+r.height/2});if(next)list.insertBefore(placeholder,next);else list.append(placeholder);to=Array.from(list.children).filter(x=>x===placeholder||others.includes(x)).indexOf(placeholder);if(!reduced)others.forEach(x=>{const dy=before.get(x)-x.getBoundingClientRect().top;if(dy)x.animate([{transform:"translateY("+dy+"px)"},{transform:"translateY(0)"}],{duration:220,easing:"cubic-bezier(.2,.8,.2,1)"})});}
+ function finish(e){if(e.pointerId!==ev.pointerId)return;window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",finish);window.removeEventListener("pointercancel",finish);placeholder.remove();if(oldStyle===null)card.removeAttribute("style");else card.setAttribute("style",oldStyle);if(e.type==="pointerup"&&to!==from){const l=curEx().exercises,opened=l[ped.open];l.splice(to,0,l.splice(from,1)[0]);ped.open=opened?l.indexOf(opened):null;}render();}
+ window.addEventListener("pointermove",move);window.addEventListener("pointerup",finish);window.addEventListener("pointercancel",finish);
+});
+document.addEventListener("keydown",e=>{const h=e.target.closest("[data-pe-drag]");if(!h||!["ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();pedSync();const l=curEx().exercises,i=+h.dataset.peDrag,j=i+(e.key==="ArrowUp"?-1:1);if(j<0||j>=l.length)return;const opened=l[ped.open];l.splice(j,0,l.splice(i,1)[0]);ped.open=opened?l.indexOf(opened):null;render();document.querySelector('[data-pe-drag="'+j+'"]')?.focus();});
