@@ -1148,6 +1148,14 @@ document.addEventListener("input",e=>{const t=e.target;if(!t.dataset||!t.dataset
 function records(){const m={};S.workouts.slice().reverse().forEach(w=>(w.exercises||[]).forEach(e=>(e.sets||[]).forEach(s=>{if(s.bodyweight||!+s.weight)return;const v=+s.weight,c=m[e.name];if(!c||v>c.v)m[e.name]={n:e.name,v,date:w.date}})));
  return Object.values(m).sort((a,b)=>a.date<b.date?1:-1)}
 const MEAS=[["waist","מותניים","ס״מ"],["chest","חזה","ס״מ"],["arm","יד","ס״מ"],["fat","שומן","%"]];
+function weightHistoryMini(weights){
+ const values=weights.filter(x=>x.kg!=null&&Number.isFinite(Number(x.kg))&&Number(x.kg)>0).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(x=>Number(x.kg));
+ if(values.length<2)return '<p class="s12 m40 mt4">היסטוריית מדידות תופיע כאן</p>';
+ const lo=Math.min(...values),hi=Math.max(...values),pad=Math.max((hi-lo)*.2,0.5),min=lo-pad,max=hi+pad;
+ const pts=values.map((v,i)=>[8+144*i/(values.length-1),8+52*(max-v)/(max-min)]);
+ const line=pts.map(p=>p.join(",")).join(" "),last=pts[pts.length-1];
+ return '<svg viewBox="0 0 160 68" style="display:block;width:100%;height:auto;margin-top:8px" role="img" aria-label="היסטוריית מדידות משקל"><defs><linearGradient id="pgWeightFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d2b3bd" stop-opacity=".24"/><stop offset="100%" stop-color="#d2b3bd" stop-opacity="0"/></linearGradient></defs>'+[12,28,44,60].map(y=>'<path d="M8 '+y+'H152" stroke="#ffffff" stroke-opacity=".08"/>').join("")+'<polygon points="8,64 '+line+' 152,64" fill="url(#pgWeightFill)"/><polyline points="'+line+'" fill="none" stroke="#d2b3bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+last[0]+'" cy="'+last[1]+'" r="3" fill="#f7f2f3"/></svg><div class="row s11 m40 mt4" style="justify-content:space-between"><span>אחרונה</span><span>התחלה</span></div>';
+}
 V.progress=function(){
  const w=S.weights[0],w0=S.weights[S.weights.length-1],goal=+S.coachPlan?.weightGoal||0;
  const pct=w&&w0&&goal&&w0.kg!==goal?Math.max(0,Math.min(1,(w0.kg-w.kg)/(w0.kg-goal))):null;
@@ -1155,8 +1163,8 @@ V.progress=function(){
  const mw=S.workouts.filter(x=>new Date(x.date)>=mStart).length,perWk=Object.keys(schedule()).length,target=+S.coachPlan?.monthTarget||Math.round(perWk*4.3)||12,rp=Math.min(1,mw/target);
  const R=2*Math.PI*42;
  const tiles=`<div class="grid2 mt16"><button class="card p16" style="text-align:start" data-act="kgSheet"><p class="s12 m40" style="font-weight:700">משקל</p><p class="pg-v">${w?KILO(w.kg):"—"}</p>
-  ${w&&w0&&w!==w0?`<p class="s12 m40 mt4"><bdi>${w0.kg} ← ${w.kg}</bdi></p>`:`<p class="s12 m40 mt4">${w?"השקילה הראשונה":"לחץ לרישום משקל"}</p>`}
-  ${pct!==null?`<div class="bar" style="margin-top:10px"><i style="width:${pct*100}%"></i></div><div class="row s11 m40 mt4" style="font-weight:700"><span>היעד ${goal}</span><span>${Math.round(pct*100)}%</span></div>`:`<span class="mini mt8" style="min-height:28px">${ic("plus")} שקילה</span>`}</button>
+  ${weightHistoryMini(S.weights)}
+  <span class="mini mt8" style="min-height:28px">${ic("plus")} שקילה</span></button>
   <div class="card p16"><p class="s12 m40" style="font-weight:700">אימונים החודש</p><div class="pg-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10"/><circle cx="50" cy="50" r="42" fill="none" stroke="#E11D2E" stroke-width="10" stroke-linecap="round" stroke-dasharray="${R}" stroke-dashoffset="${R*(1-rp)}"/></svg><div><b>${mw}</b><small>מתוך ${target}</small></div></div></div></div>`;
  const rec=records().slice(0,5);
  const recs=`<div class="card p16 mt12"><div class="row"><h3>שיאים</h3></div>${rec.map(r=>`<div class="pr2"><div style="flex:1;min-width:0"><b class="s14" style="display:block">${esc(r.n)}</b><span class="s12 m40">${ago(r.date)}</span></div><div style="text-align:left"><span class="s15">${KILO(r.v)}</span>${daysBetween(dayISO(new Date(r.date)),dayISO())<=7?`<span class="badge r" style="display:table;margin:4px auto 0 0">שיא חדש</span>`:""}</div></div>`).join("")||`<p class="s13 m40 mt8">השיאים יופיעו כאן אחרי האימון הראשון עם משקלים.</p>`}</div>`;
