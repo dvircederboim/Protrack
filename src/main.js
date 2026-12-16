@@ -3146,6 +3146,96 @@ renderModal=function(){
  })
 };
 
+/* ================= v28: coach assistant — morning review (one row per task, small tabs, minimal tracking) + assistant settings (approved sketch 7 / 8) ================= */
+const AS28D={mode:"twice",am:"07:00",pm:"19:30",days:[0,1,2,3,4,5],push:true,scan:{req:{on:true,h:12},msg:{on:true},idle:{on:true,d:5},nut:{on:true,d:3},prot:{on:true,d:3},plat:{on:true,w:3},pay:{on:true,d:3},plan:{on:true},wins:{on:true}}};
+function as28(){const s=S.settings,a=s.asst28=s.asst28||{},d=AS28D;a.mode=a.mode||d.mode;a.am=a.am||d.am;a.pm=a.pm||d.pm;if(!Array.isArray(a.days))a.days=d.days.slice();if(a.push===undefined)a.push=d.push;a.scan=a.scan||{};for(const k in d.scan)a.scan[k]={...d.scan[k],...a.scan[k]};return a}
+const CAT28={req:["בקשות","#E11D2E"],idle:["התמדה","#E11D2E"],nut:["תזונה","#F5B544"],pay:["תשלומים","#F5B544"],plan:["תוכנית","#B79CF5"],msg:["הודעות","#F4EDEE"],wins:["הצלחות","#4ADE80"]};
+const SC28=[["req","בקשות שלא נענו","msg",["אחרי","h","שעות",1,72]],["idle","מתאמן לא התאמן","dumb",["אחרי","d","ימים",1,30]],["nut","לא מתעד ארוחות","food",["אחרי","d","ימים",1,14]],["prot","חסר חלבון","food",["ברצף של","d","ימים",1,14]],["plat","משקל תקוע","trend",["מעל","w","שבועות",1,12]],["pay","תשלום באיחור","card",["אחרי","d","ימים",0,30]],["plan","תוכנית שנגמרת","swap",null],["msg","הודעות שלא נקראו","msg",null],["wins","שיאים והצלחות","trophy",null]];
+let tab28="all",sel28=null,usel28=false,done28=false,pend28=null;
+const log28=()=>{const s=S.settings,td=dayISO();if(!s.attnLog28||s.attnLog28.day!==td)s.attnLog28={day:td,items:[]};return s.attnLog28};
+function mark28(it){S.settings.attnDone=S.settings.attnDone||{};S.settings.attnDone[it.key]=Date.now();const L=log28();if(!L.items.some(x=>x.key===it.key))L.items.push({key:it.key,name:it.t.name,email:it.t.email,txt:it.txt,cat:it.cat});store.meta()}
+function aitems28(){const a=as28().scan,out=[],dn=S.settings.attnDone||{},now=Date.now(),td=dayISO(),wk=Math.floor(now/(7*864e5));
+ const add=o=>{if(!dn[o.key])out.push(o)};
+ trainees.forEach(t=>{const d=trData(t),em=t.email,f=fname(t.name),ps=payState(t);
+  if(a.pay.on){
+   if(ps?.cls==="bad"&&ps.days>=a.pay.d)add({key:akey8(t,{kind:"pay"}),cat:"pay",t,lvl:"r",txt:"התשלום לא התקבל",age:`${ps.days} ימים`,why:[`התשלום החודשי לא התקבל כבר ${ps.days} ימים.`],tpl:`היי ${f}, רק תזכורת קטנה על התשלום של ${MON18[new Date().getMonth()]} 🙏 תודה!`,qa:{l:"שליחת תזכורת",i:"send"},alt:{l:"התקבל תשלום",act:"payQuick",arg:em}});
+   else if(ps?.cls==="mid")add({key:`${em}|paymid|${t.payment.paidUntil}`,cat:"pay",t,lvl:"y",txt:"התשלום מתחדש בקרוב",age:ps.txt,why:["כדאי להזכיר מראש כדי שלא ייווצר חוב."],tpl:`היי ${f}, תזכורת קטנה: התשלום החודשי מתחדש ${ps.txt} 🙏`,qa:{l:"שליחת תזכורת",i:"send"}})}
+  if(!d)return;
+  const msgs=d.messages||[];
+  if(a.req.on)msgs.filter(m=>m.kind==="req"&&now-new Date(m.date)<14*864e5).forEach(m=>{const menu=m.req?.type==="menu",late=now-new Date(m.date)>=a.req.h*36e5;
+   add({key:"req|"+m.id,cat:"req",t,lvl:"r",late,when:m.date,txt:"בקשה: "+(m.req?.title||m.text||""),age:ago(m.date),quote:m.text||"",why:[late?`הבקשה ממתינה יותר מ-${a.req.h} שעות בלי מענה.`:"בקשה חדשה מהמתאמן."],go:(menu?"tr:":"bld:")+em,qa:{l:menu?"פתיחת התפריט":"עדכון תוכנית",i:menu?"food":"swap"}})});
+  if(a.msg.on){const un=unreadOf(t);if(un){const lm=msgs.slice().sort((x,y)=>x.date<y.date?1:-1)[0];add({key:`${em}|msg|${lm?.date||""}`,cat:"msg",t,lvl:"y",when:lm?.date,txt:"הודעה חדשה",sub:lm?lastPreview(lm):"",quote:lm?lastPreview(lm):"",age:lm?ago(lm.date):"",why:[un>1?`${un} הודעות שלא נקראו.`:"הודעה שלא נקראה."],go:"chat:"+em,qa:{l:"תשובה בצ׳אט",i:"msg"}})}}
+  const lw=(d.workouts||[])[0];
+  if(a.idle.on&&lw){const idle=daysBetween(lw.date,new Date());if(idle>=a.idle.d)add({key:akey8(t,{kind:"idle"}),cat:"idle",t,lvl:idle>=7?"r":"y",txt:`לא התאמן ${idle} ימים`,age:`${idle} ימים`,why:[`האימון האחרון: ${hebDate(lw.date)}.`,`${weekCount(d.workouts||[])} אימונים השבוע.`],tpl:`היי ${f}, שמתי לב שלא התאמנת ${idle} ימים. הכל בסדר? אם השבוע עמוס, נתאים את האימונים.`,qa:{l:"שליחת הודעת בירור",i:"send"}})}
+  const mls=d.meals||[];
+  if(a.nut.on&&d.menu){const last=mls.filter(r=>(r.log||[]).length).map(r=>r.id).sort().pop(),days=last?daysBetween(last,td):null;
+   if(days===null?t.traineeUid:days>=a.nut.d)add({key:`${em}|nut|${last||"none"}`,cat:"nut",t,lvl:days!==null&&days>=5?"r":"y",txt:days===null?"עוד לא תיעד ארוחות":`לא תיעד ארוחות ${days} ימים`,age:days===null?"":`${days} ימים`,why:["בלי תיעוד קשה לראות איפה אפשר לשפר."],tpl:`היי ${f}, שמתי לב שלא תיעדת ארוחות ${days===null?"עדיין":days+" ימים"}. אפשר לרשום רק קלוריות וחלבון, זה מספיק לי 🙏`,qa:{l:"שליחת תזכורת",i:"send"}})}
+  const ptg=+d.menu?.protein||0;
+  if(a.prot.on&&ptg){const N=a.prot.d,row=[];for(let i=1;i<=N;i++){const x=new Date();x.setDate(x.getDate()-i);const r=mls.find(y=>y.id===dayISO(x)),its=(r?.log||[]).flatMap(l=>l.items||[]).filter(y=>y.p!=null&&y.p!=="");if(!its.length)break;row.push(Math.round(its.reduce((s,y)=>s+(+y.p||0),0)))}
+   if(row.length===N&&row.every(v=>v<ptg*.8)){const avg=Math.round(row.reduce((s,v)=>s+v,0)/N);add({key:`${em}|prot|${wk}`,cat:"nut",t,lvl:"y",txt:`חסר חלבון ${N} ימים ברצף`,age:`${N} ימים`,why:[`ממוצע ${avg} ג׳ ביום, מול יעד של ${ptg} ג׳.`],tpl:`היי ${f}, בימים האחרונים החלבון נמוך מהיעד (${ptg} ג׳). אפשר להוסיף מנה חלבונית לכל ארוחה.`,qa:{l:"שליחת טיפ חלבון",i:"send"}})}}
+  const ws=d.weights||[];
+  if(a.plat.on&&ws.length>1){const nw=ws[0],W=a.plat.w*7;if(daysBetween(nw.date,new Date())<=10&&ws.some(w=>daysBetween(w.date,nw.date)>=W)){const win=ws.filter(w=>daysBetween(w.date,nw.date)<=W).map(w=>+w.kg);
+    if(Math.max(...win)-Math.min(...win)<=.6)add({key:`${em}|plat|${a.plat.w}|${wk}`,cat:"nut",t,lvl:"y",txt:`המשקל של ${f} תקוע`,age:`${a.plat.w} שבועות`,why:[`המשקל לא השתנה ${a.plat.w} שבועות (${nw.kg} ק״ג).`],go:"tr:"+em,qa:{l:"פתיחת המתאמן",i:"user"}})}}
+  if(a.plan.on){const vu=d.plan?.validUntil;
+   if(!d.plan)add({key:akey8(t,{kind:"plan"}),cat:"plan",t,lvl:"y",txt:"עוד אין תוכנית",age:"",why:["למתאמן עדיין אין תוכנית אימונים."],go:"bld:"+em,qa:{l:"בניית תוכנית",i:"swap"}});
+   else if(vu){const x=daysBetween(td,vu);if(x<=3)add({key:akey8(t,{kind:"plan"}),cat:"plan",t,lvl:x<0?"r":"y",txt:x<0?"התוכנית הסתיימה":`התוכנית נגמרת בעוד ${x} ימים`,age:x<0?`${-x} ימים`:`${x} ימים`,why:["כדאי להכין את השלב הבא."],go:"bld:"+em,qa:{l:"עדכון תוכנית",i:"swap"}})}}});
+ if(a.wins.on)wins16().forEach(x=>add({key:`${x.t.email}|win|${x.txt}|${x.date||""}`,cat:"wins",t:x.t,lvl:"g",when:x.date,txt:`${fname(x.t.name)}: ${x.txt}`,age:x.date?ago(x.date):"",why:["שווה לפרגן, זה משפר התמדה."],tpl:`כל הכבוד ${fname(x.t.name)}! ${x.txt} 💪`,qa:{l:"שליחת פרגון",i:"send"}}));
+ const LV={r:0,y:1,g:2};return out.sort((x,y)=>LV[x.lvl]-LV[y.lvl]||(y.late?1:0)-(x.late?1:0)||((y.when||"")>(x.when||"")?1:-1))}
+function nextCheck28(){const a=as28();if(a.mode==="manual")return"ידנית, רק כשלוחצים";const ts=(a.mode==="morning"?[a.am]:a.mode==="evening"?[a.pm]:[a.am,a.pm]).slice().sort(),now=new Date();
+ for(let i=0;i<8;i++){const d=new Date(now);d.setDate(d.getDate()+i);if(!a.days.includes(d.getDay()))continue;for(const tm of ts){const[h,m]=tm.split(":").map(Number),x=new Date(d);x.setHours(h,m,0,0);if(x>now)return`${i===0?"היום":i===1?"מחר":"ביום "+DOW[x.getDay()]+"׳"} ${tm}`}}return"לא נקבעו ימים"}
+function det28(it){const t=it.t,hasMsg=!!it.tpl;
+ return`<div class="a28-d"><div class="a28-dh">${avatar(t.name,it.lvl==="r"?"r":"")}<div><b>${esc(it.txt)}</b><small>${esc(t.name)}${it.age?" · "+esc(it.age):""}</small></div></div>
+ ${it.quote?`<blockquote class="a28-q">${esc(it.quote)}</blockquote>`:""}${(it.why||[]).map(w=>`<p class="a28-w">${esc(w)}</p>`).join("")}
+ ${hasMsg?`<label class="a28-l">ההודעה (אפשר לערוך)<textarea id="a28Txt" class="field sm" rows="3">${esc(it.tpl)}</textarea></label>`:""}
+ <div class="a28-act"><button class="btn" data-act="${hasMsg?"a28Chat":"a28Go"}" data-arg="${esc(it.key)}">${ic(it.qa.i)} ${esc(it.qa.l)}</button>${it.alt?`<button class="btn2" data-act="a28Alt" data-arg="${esc(it.key)}">${esc(it.alt.l)}</button>`:""}<button class="btn2" data-act="a28Done" data-arg="${esc(it.key)}">${ic("check")} ביצעתי</button></div>${hasMsg?`<p class="s12 m40 mt8">אחרי שליחת ההודעה בצ׳אט, המשימה מסומנת כבוצעה.</p>`:""}</div>`}
+function card28(dk){const all=aitems28(),L=log28().items,tot=all.length+L.length,cnt=k=>all.filter(i=>i.cat===k).length;
+ if(tab28!=="all"&&!cnt(tab28))tab28="all";const list=tab28==="all"?all:all.filter(i=>i.cat===tab28);
+ if(dk&&(!usel28||!list.some(i=>i.key===sel28)))sel28=list[0]?.key||null;const cur=dk?list.find(i=>i.key===sel28):null;
+ const tabs=`<div class="a28-tabs" role="tablist" aria-label="סינון לפי קטגוריה"><button role="tab" aria-selected="${tab28==="all"}" class="${tab28==="all"?"on":""}" data-act="a28Tab" data-arg="all">הכל<i>${all.length}</i></button>${Object.entries(CAT28).filter(([k])=>cnt(k)).map(([k,[n]])=>`<button role="tab" aria-selected="${tab28===k}" class="${tab28===k?"on":""}" data-act="a28Tab" data-arg="${k}">${n}<i>${cnt(k)}</i></button>`).join("")}</div>`;
+ const rows=list.map(i=>`<button class="a28-r${dk&&i.key===sel28?" on":""}" data-act="a28Open" data-arg="${esc(i.key)}" aria-label="${esc(i.t.name)}: ${esc(i.txt)}">${avatar(i.t.name,i.lvl==="r"?"r":"")}<span class="a28-t"><b>${esc(i.txt)}</b><small${i.late?' class="late"':""}>${esc(i.t.name)}${i.late?" · לא נענתה":i.sub?" · "+esc(i.sub):""}</small></span>${i.age?`<time>${esc(i.age)}</time>`:""}<i class="a28-dot" style="background:${i.lvl==="r"?"#E11D2E":i.lvl==="y"?"#F5B544":"#4ADE80"}"></i><span class="a28-ch">${ic("left")}</span></button>`).join("");
+ const dl=L.length?`<div class="a28-done"><button class="a28-dh2" data-act="a28More" aria-expanded="${done28}">${ic("check")}<span>בוצעו היום</span><b>${L.length}</b><span class="a28-ch">${ic(done28?"down":"left")}</span></button>${done28?L.map(x=>`<div class="a28-dr"><span>${esc(x.name)} · ${esc(x.txt)}</span><button class="mini" data-act="a28Undo" data-arg="${esc(x.key)}">ביטול</button></div>`).join(""):""}</div>`:"";
+ const list2=`<div class="a28-l2">${rows||`<p class="s13 m40 p16">הכל במסלול. אין כרגע משהו שדורש טיפול.</p>`}${dl}</div>`;
+ return`<div class="card c15-a a28"><div class="a28-top"><h3>דורש תשומת לב</h3><span class="a28-cnt">${tot?`בוצעו ${L.length} מתוך ${tot} היום`:""}</span><button class="a28-gear" data-act="go" data-arg="asst28" aria-label="הגדרות העוזר">${ic("dots")}</button></div>${tabs}
+ ${dk?`<div class="a28-split">${list2}<div class="a28-pane">${cur?det28(cur):`<p class="s13 m40 p16">בחרו משימה מהרשימה.</p>`}</div></div>`:list2}
+ <p class="a28-nx">הבדיקה הבאה: ${esc(nextCheck28())}</p></div>`}
+attn15=card28;
+const _rm28=renderModal;renderModal=function(){if(modal?.t!=="a28")return _rm28();const it=aitems28().find(x=>x.key===modal.key);if(!it){modal=null;return _rm28()}
+ mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="פרטי המשימה">${det28(it)}<button class="ghost" data-act="close">סגירה</button></div></div>`};
+const it28=k=>aitems28().find(x=>x.key===k);
+Object.assign(A,{
+ a28Tab(k){tab28=k;sel28=null;usel28=false;render()},
+ a28Open(k){sel28=k;usel28=true;if(isDesk())render();else{modal={t:"a28",key:k};renderModal()}},
+ a28More(){done28=!done28;render()},
+ a28Done(k){const it=it28(k);if(!it)return;mark28(it);modal=null;sel28=null;usel28=false;render();toast("סומן כבוצע")},
+ a28Undo(k){const s=S.settings;if(s.attnDone)delete s.attnDone[k];const L=log28();L.items=L.items.filter(x=>x.key!==k);store.meta();render()},
+ a28Go(k){const it=it28(k);if(!it?.go)return;modal=null;go(it.go)},
+ a28Alt(k){const it=it28(k);if(!it?.alt)return;modal=null;A[it.alt.act](it.alt.arg);mark28(it);toast("סומן כבוצע")},
+ a28Chat(k){const it=it28(k);if(!it)return;const txt=(document.getElementById("a28Txt")?.value||it.tpl||"").trim();pend28={it};modal=null;chatPrefill18(it.t.email,txt)}});
+const _c6s28=A.c6Send;A.c6Send=async function(){const txt=(document.getElementById("c6txt")?.value||"").trim(),p=pend28;const r=await _c6s28.apply(this,arguments);
+ if(p&&txt&&role==="coach"&&curT()?.email===p.it.t.email){pend28=null;mark28(p.it);toast("נשלח, והמשימה סומנה כבוצעה")}return r};
+/* --- settings: when to check and what to scan --- */
+V.asst28=function(){const a=as28(),all=aitems28(),dk=isDesk();
+ const MD=[["morning","כל בוקר","פעם ביום"],["twice","פעמיים ביום","בוקר וערב"],["evening","רק בערב","סיכום יום"],["manual","ידני בלבד","רק כשאני לוחץ ״בדוק עכשיו״"]];
+ const opts=MD.map(([k,t,s])=>`<button class="a28-o${a.mode===k?" on":""}" role="radio" aria-checked="${a.mode===k}" data-act="a28Mode" data-arg="${k}"><i></i><span><b>${t}</b><small>${s}</small></span></button>`).join("");
+ const tms=(a.mode==="evening"?[]:[["am","בדיקת בוקר"]]).concat(a.mode==="morning"?[]:[["pm","בדיקת ערב"]]);
+ const when=a.mode==="manual"?"":`<div class="card a28-box">${tms.map(([k,l])=>`<label class="a28-tm"><span>${l}</span><input type="time" class="field sm" dir="ltr" data-in="a28t" data-k="${k}" value="${esc(a[k])}" aria-label="${l}"></label>`).join("")}<p class="s12 m40 mt12">ימים</p><div class="a28-days" role="group" aria-label="ימי בדיקה">${[0,1,2,3,4,5,6].map(i=>`<button class="${a.days.includes(i)?"on":""}" aria-pressed="${a.days.includes(i)}" data-act="a28Day" data-arg="${i}" aria-label="יום ${DOW[i]}׳">${DOW[i]}</button>`).join("")}</div></div>`;
+ const sc=SC28.map(([k,n,i,cfg])=>{const on=a.scan[k].on;return`<div class="a28-sr${on?"":" off"}"><span class="a28-si">${ic(i)}</span><div class="a28-sn"><b>${n}</b>${cfg&&on?`<div class="a28-sl"><small>${cfg[0]}</small><span class="a28-st"><button data-act="a28Step" data-arg="${k}:${cfg[1]}:-1" aria-label="פחות"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><b>${a.scan[k][cfg[1]]} ${cfg[2]}</b><button data-act="a28Step" data-arg="${k}:${cfg[1]}:1" aria-label="יותר">${ic("plus")}</button></span></div>`:""}</div><button class="tgl${on?"":" off"}" role="switch" aria-checked="${on}" aria-label="${n}" data-act="a28Tg" data-arg="${k}"></button></div>`}).join("");
+ const left=`<div class="card a28-box"><h3>מתי לבדוק</h3><div class="a28-os" role="radiogroup" aria-label="תדירות הבדיקה">${opts}</div></div>${when}`;
+ const right=`<div class="card a28-box"><h3>מה לסרוק</h3><p class="s12 m40">העוזר בודק רק את מה שמסומן. התזונה נבדקת לפי קלוריות וחלבון.</p>${sc}</div>
+ <div class="card a28-box"><div class="a28-sr"><div class="a28-sn"><b>התראה כשנמצא משהו דחוף</b><small>התראות לטלפון בשעות שבחרת יופעלו בשלב הבא</small></div><button class="tgl${a.push?"":" off"}" role="switch" aria-checked="${a.push}" aria-label="התראה על דברים דחופים" data-act="a28Push"></button></div></div>`;
+ return`${dk?"":back("overview")}`+c4head("העוזר","מתי הוא בודק ומה הוא סורק",`<button class="btn2" data-act="a28Check">${ic("zap")} בדוק עכשיו</button>`)+`<p class="s13 m40 mt12">הבדיקה הבאה: ${esc(nextCheck28())} · כרגע נמצאו ${all.length} פריטים. הרשימה במסך הסקירה מתעדכנת בכל פתיחה של האפליקציה.</p><div class="${dk?"a28-g2":""}">${dk?`<div class="stack">${left}</div><div class="stack">${right}</div>`:left+right}</div>`};
+WIDE.push("asst28");
+IN.a28t=(v,el)=>{if(/^\d\d:\d\d$/.test(v)){as28()[el.dataset.k]=v;store.meta()}};
+Object.assign(A,{
+ a28Mode(k){as28().mode=k;store.meta();render()},
+ a28Day(i){const a=as28(),n=+i;a.days=a.days.includes(n)?a.days.filter(x=>x!==n):a.days.concat(n).sort();store.meta();render()},
+ a28Tg(k){const s=as28().scan[k];s.on=!s.on;store.meta();render()},
+ a28Push(){const a=as28();a.push=!a.push;store.meta();render()},
+ a28Step(v){const[k,f,d]=v.split(":"),c=SC28.find(x=>x[0]===k)[3],s=as28().scan[k];s[f]=Math.max(c[3],Math.min(c[4],(+s[f]||c[3])+(+d)));store.meta();render()},
+ async a28Check(){toast("בודק…");await loadSummaries();toast(`נבדקו ${trainees.length} מתאמנים · נמצאו ${aitems28().length} פריטים`)}});
+const _nav28=nav;nav=function(){const h=_nav28();return view==="asst28"?h.replace('<button class="" data-act="go" data-arg="overview">','<button class="on" data-act="go" data-arg="overview" aria-current="page">'):h};
+const _me28=V.me;V.me=function(){const h=_me28();return role==="coach"?h+`<p class="gl">העוזר</p><div class="card"><button class="lr" data-act="go" data-arg="asst28"><span class="lr-i">${ic("zap")}</span><span>מתי לבדוק ומה לסרוק</span><span class="lr-v">${esc(({morning:"כל בוקר",twice:"פעמיים ביום",evening:"רק בערב",manual:"ידני"})[as28().mode])} <span class="m30">${ic("left")}</span></span></button></div>`:h};
+
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
