@@ -214,5 +214,9 @@
     } catch (error) { status(error.message || 'הפרסום נכשל. הטיוטה עדיין שמורה.'); }
     finally { busy = false; updateCount(); }
   }
-  loadPublished().then(() => { if (location.hash === '#editor') buildEditor(); });
+  function openEditor() {
+    if ((location.hash === '#editor' || new URLSearchParams(location.search).has('edit')) && !panel) buildEditor();
+  }
+  loadPublished().then(openEditor);
+  window.addEventListener('hashchange', openEditor);
 })();
