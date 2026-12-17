@@ -3571,6 +3571,25 @@ document.addEventListener("pointerdown",ev=>{const v=ev.target.closest(".st9-v")
  const end=()=>{v.classList.remove("drag35");removeEventListener("pointermove",mv);removeEventListener("pointerup",end);removeEventListener("pointercancel",end)};
  addEventListener("pointermove",mv,{passive:true});addEventListener("pointerup",end);addEventListener("pointercancel",end)});
 
+/* ================= v36: Israeli product database (16k products, per 100 g, calories + protein only) =================
+   public/foods-il.json loads the first time someone searches or scans; searched here first, then the online service. */
+let IL36=null,IL36p=null;
+const n36=s=>String(s||"").toLowerCase().replace(/["'״׳`]/g,"").replace(/\s+/g," ").trim();
+function il36(){if(IL36)return Promise.resolve(IL36);if(!IL36p)IL36p=fetch("./foods-il.json").then(r=>r.json()).then(j=>{IL36=j.items.map(x=>({n:x[0],b:x[1],c:x[2],k:x[3],p:x[4],s:n36(x[0]+" "+x[1])}));return IL36}).catch(e=>{IL36p=null;throw e});return IL36p}
+function find36(q,lim=12){if(!IL36)return[];const t=n36(q).split(" ").filter(Boolean);if(!t.length)return[];const q0=n36(q);
+ const hit=[];for(const x of IL36){if(t.every(w=>x.s.includes(w))){hit.push(x);if(hit.length>400)break}}
+ const sc=x=>(n36(x.n).startsWith(q0)?0:x.s.startsWith(t[0])?1:2)*1000+x.n.length;
+ return hit.sort((a,b)=>sc(a)-sc(b)).slice(0,lim).map(x=>({name:x.n.slice(0,60),brand:x.b,kcal:x.k,p:x.p,code:x.c,src:"il"}))}
+function merge36(){if(modal?.t!=="meal")return;const q=(document.getElementById("fs22q")?.value||modal.q22||"").trim();if(q.length<2)return;
+ const il=find36(q),cur=modal.res22||[],seen=new Set(cur.map(x=>x.code||x.name));const add=il.filter(x=>!seen.has(x.code||x.name));
+ if(!add.length)return;const loc=cur.filter(x=>x.src==="local"),rest=cur.filter(x=>x.src!=="local");modal.res22=[...loc,...add,...rest];if(modal.res22.length)modal.st22="";paint22()}
+document.addEventListener("input",e=>{if(e.target.id!=="fs22q"||modal?.t!=="meal")return;const q=e.target.value.trim();if(q.length<2)return;
+ if(IL36)merge36();else il36().then(()=>{if((document.getElementById("fs22q")?.value||"").trim()===q)merge36()}).catch(()=>{})});
+const _go36=A.fs25Go;A.fs25Go=async function(){const p=_go36.apply(this,arguments);try{await il36();merge36()}catch(e){}await p;merge36()};
+const _lk36=lookup22;lookup22=async function(code){try{await il36()}catch(e){}const x=IL36&&IL36.find(f=>f.c&&f.c===String(code));
+ if(x&&modal?.t==="bc22"){modal.prod={name:x.n.slice(0,60),brand:x.b,kcal:x.k,p:x.p,code:x.c,src:"il"};renderModal();return}return _lk36.apply(this,arguments)};
+const _mm36=mealModal;mealModal=function(){const h=_mm36();return(modal?.res22||[]).some(x=>x.src==="il")?h.replace('<div class="fr-h">','<p class="src36">מקורות המאגר: Open Food Facts (ODbL), USDA FoodData Central, רמי לוי, שופרסל</p><div class="fr-h">'):h};
+
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
