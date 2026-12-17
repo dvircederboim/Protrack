@@ -3236,6 +3236,100 @@ Object.assign(A,{
 const _nav28=nav;nav=function(){const h=_nav28();return view==="asst28"?h.replace('<button class="" data-act="go" data-arg="overview">','<button class="on" data-act="go" data-arg="overview" aria-current="page">'):h};
 const _me28=V.me;V.me=function(){const h=_me28();return role==="coach"?h+`<p class="gl">העוזר</p><div class="card"><button class="lr" data-act="go" data-arg="asst28"><span class="lr-i">${ic("zap")}</span><span>מתי לבדוק ומה לסרוק</span><span class="lr-v">${esc(({morning:"כל בוקר",twice:"פעמיים ביום",evening:"רק בערב",manual:"ידני"})[as28().mode])} <span class="m30">${ic("left")}</span></span></button></div>`:h};
 
+/* ================= v29: "light" design · per-coach brand colour · overview widgets (auto order, sizes, hide/restore) · thinking assistant orb · rolling numbers · chart scrub ================= */
+const BR29="#E11D2E",BR29P=["#E11D2E","#FF6A1A","#F2B705","#B7E33B","#2BD4A4","#2E9BFF","#7C5CFF","#FF4FA3","#F4F1EC"];
+const RM29=typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function okHex29(h){return /^#[0-9a-f]{6}$/i.test(String(h||""))}
+function lum29(h){const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function rgba29(h,a){return`rgba(${parseInt(h.substr(1,2),16)},${parseInt(h.substr(3,2),16)},${parseInt(h.substr(5,2),16)},${a})`}
+function brand29(){const h=role==="coach"?S.settings?.brand:S.coachBrand;return okHex29(h)?h:BR29}
+/* every colour in the app follows one brand variable; the old CSS already reads --red */
+function applyBrand29(){const h=brand29(),r=document.documentElement.style;
+ r.setProperty("--red",h);r.setProperty("--red2",`color-mix(in oklab,${h} 88%,#000)`);r.setProperty("--redsoft",rgba29(h,.16));r.setProperty("--redline",rgba29(h,.35));r.setProperty("--brand",h);r.setProperty("--onbrand",lum29(h)>.45?"#111":"#fff");
+ const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0b0204")}
+/* charts and dials still print the original red as SVG attributes: point them at the brand */
+function rebrandSvg29(root){if(brand29().toUpperCase()===BR29)return;
+ root.querySelectorAll('[stroke="#E11D2E" i],[fill="#E11D2E" i],[stop-color="#E11D2E" i]').forEach(e=>{["stroke","fill","stop-color"].forEach(a=>{if((e.getAttribute(a)||"").toUpperCase()===BR29)e.style.setProperty(a,"var(--red)")})});
+ root.querySelectorAll('[style*="E11D2E" i]').forEach(e=>{e.setAttribute("style",e.getAttribute("style").replace(/#E11D2E/gi,"var(--red)"))});
+ root.querySelectorAll('stop[stop-color="#8a1020" i]').forEach(e=>e.style.setProperty("stop-color","color-mix(in oklab,var(--red) 55%,#000)"));
+ root.querySelectorAll('stop[stop-color="#ffb3bc" i]').forEach(e=>e.style.setProperty("stop-color","color-mix(in oklab,var(--red) 35%,#fff)"))}
+
+/* ---------- overview widgets ---------- */
+const W29={
+ attn:{t:"דורש תשומת לב",q:".c15-a",sizes:["m","l","w"],def:"w",score:()=>{try{return 100+items15().length}catch(e){return 100}}},
+ inc:{t:"רווח החודש",q:".k15-row>.k15:nth-child(1)",sizes:["s","m"],def:"s",score:()=>50},
+ act:{t:"מתאמנים פעילים",q:".k15-row>.k15:nth-child(2)",sizes:["s","m"],def:"s",score:()=>49},
+ adh:{t:"עמידה ביעדים השבוע",q:".k15-row>.k15:nth-child(3)",sizes:["s","m"],def:"s",score:()=>48},
+ year:{t:"לאורך השנה",q:".c15-c",sizes:["m","l","w"],def:"m",score:()=>40},
+ wins:{t:"ניצחונות השבוע",q:".c15-w",sizes:["s","m","l"],def:"m",score:()=>30}};
+const SZN29={s:"קטן",m:"בינוני",l:"גדול",w:"רחב"};
+const SZI29={s:'<rect x="4" y="4" width="7" height="7" rx="1.5"/>',m:'<rect x="3" y="7" width="18" height="10" rx="1.5"/>',l:'<rect x="3" y="4" width="18" height="16" rx="1.5"/>',w:'<rect x="2" y="9" width="20" height="6" rx="1.5"/>'};
+let edit29=false,think29Until=0,lastMetric29=null,rolled29=new Set();
+function ov29(){S.settings.ov29=S.settings.ov29||{sizes:{},hidden:[]};const o=S.settings.ov29;o.sizes=o.sizes||{};o.hidden=o.hidden||[];return o}
+function size29(id){const w=W29[id],s=ov29().sizes[id];return w.sizes.includes(s)?s:w.def}
+function widgets29(){const app=document.getElementById("app"),wrap=app&&app.querySelector(".wrap.dk-wrap");if(!wrap||view!=="overview"||role!=="coach")return;
+ const o=ov29(),grid=document.createElement("div");grid.className="w29g"+(edit29?" edit29":"");
+ const found=Object.keys(W29).map(id=>({id,el:wrap.querySelector(W29[id].q),sc:W29[id].score()})).filter(x=>x.el);
+ found.filter(x=>o.hidden.includes(x.id)).forEach(x=>x.el.remove());
+ found.filter(x=>!o.hidden.includes(x.id)).sort((a,b)=>b.sc-a.sc).forEach(({id,el})=>{const s=size29(id);el.classList.add("w29");el.dataset.w29=id;el.dataset.s=s;
+  const tb=document.createElement("div");tb.className="w29t";tb.setAttribute("role","group");tb.setAttribute("aria-label","גודל "+W29[id].t);
+  tb.innerHTML=W29[id].sizes.map(z=>`<button data-act="w29Size" data-arg="${id}:${z}" aria-pressed="${z===s}" aria-label="${SZN29[z]}" title="${SZN29[z]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${SZI29[z]}</svg></button>`).join("")+`<button class="x29" data-act="w29Hide" data-arg="${id}" aria-label="הסתרת ${W29[id].t}" title="הסתרה מהלוח"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  el.appendChild(tb);grid.appendChild(el)});
+ const row=wrap.querySelector(".k15-row"),g=wrap.querySelector(".c15-g");(row||g||wrap.lastChild).before(grid);[row,g].forEach(x=>x&&x.remove());
+ const ha=wrap.querySelector(".c4-ha");if(ha&&!ha.querySelector(".w29-e"))ha.insertAdjacentHTML("afterbegin",`<button class="btn dk-add w29-e" data-act="w29Edit" aria-pressed="${edit29}">${edit29?"סיום עריכה":"התאמת גדלים"}</button>${o.hidden.length||Object.keys(o.sizes).length?`<button class="btn dk-add w29-e" data-act="w29Reset">סידור אוטומטי</button>`:""}`)}
+
+/* ---------- the assistant orb: a sphere of dots; "thinks" (faster, breathing, scattered) while something changes ---------- */
+const orbs29=new WeakSet();
+function orb29(){const card=document.querySelector(".c15-a");if(!card||card.querySelector(".orb29"))return;
+ const head=card.querySelector(".row")||card.firstElementChild;if(!head)return;
+ const cv=document.createElement("canvas");cv.className="orb29";cv.width=144;cv.height=144;cv.setAttribute("aria-hidden","true");head.prepend(cv);run29(cv)}
+function run29(cv){if(orbs29.has(cv))return;orbs29.add(cv);const c=cv.getContext("2d"),N=300,g=Math.PI*(3-Math.sqrt(5));
+ const P=Array.from({length:N},(_,i)=>{const y=1-i/(N-1)*2,r=Math.sqrt(1-y*y),t=g*i;return{x:Math.cos(t)*r,y,z:Math.sin(t)*r,j:Math.random()*6.28}});
+ let a=0,heat=0,last=performance.now();
+ const frame=now=>{if(!document.body.contains(cv))return;const dt=Math.min(50,now-last);last=now;heat+=((now<think29Until?1:0)-heat)*Math.min(1,dt/240);
+  a+=dt*(0.00018+heat*0.0016);const W=cv.width,H=cv.height,R=W*.36*(1+heat*.06*Math.sin(now/180)),b=brand29();c.clearRect(0,0,W,H);
+  const sa=Math.sin(a),ca=Math.cos(a),st=Math.sin(.35),ct=Math.cos(.35);
+  P.map(p=>{let x=p.x*ca-p.z*sa,z=p.x*sa+p.z*ca,y=p.y*ct-z*st;z=p.y*st+z*ct;const n=heat*.09*Math.sin(now/120+p.j);return{x:x*(1+n),y:y*(1+n),z}}).sort((m,n)=>m.z-n.z)
+   .forEach(p=>{const d=(p.z+1)/2;c.globalAlpha=.12+d*.8;c.fillStyle=b;c.beginPath();c.arc(W/2+p.x*R,H/2+p.y*R,(.6+d*1.4)*(1+heat*.25),0,6.283);c.fill()});
+  if(heat>.02){c.globalAlpha=heat*.5;c.strokeStyle=b;c.lineWidth=1.6;c.beginPath();const sw=(now/420)%(2*Math.PI);c.arc(W/2,H/2,R*1.15,sw,sw+1.2);c.stroke()}
+  c.globalAlpha=1;if(!RM29)requestAnimationFrame(frame)};requestAnimationFrame(frame)}
+function think29(ms=1400){think29Until=performance.now()+ms;document.querySelector(".c15-a")?.classList.add("think29");setTimeout(()=>document.querySelector(".c15-a")?.classList.remove("think29"),ms)}
+["a28Check","a28Done","a28Undo","attnDone"].forEach(k=>{if(typeof A[k]==="function"){const f=A[k];A[k]=function(...x){think29();return f.apply(this,x)}}});
+
+/* ---------- rolling numbers (once per value), chart scrub + redraw ---------- */
+function roll29(){if(RM29)return;document.querySelectorAll(".k15-v").forEach(el=>{const txt=el.textContent,k=txt;if(rolled29.has(k))return;rolled29.add(k);
+ const m=txt.match(/[\d,.]+/);if(!m)return;const to=parseFloat(m[0].replace(/,/g,""));if(!isFinite(to)||to<2)return;const pre=txt.slice(0,m.index),post=txt.slice(m.index+m[0].length),t0=performance.now();
+ const step=t=>{const q=Math.min(1,(t-t0)/650),e=1-Math.pow(1-q,3);el.textContent=pre+Math.round(to*e).toLocaleString("en-US")+post;if(q<1)requestAnimationFrame(step);else el.textContent=txt};requestAnimationFrame(step)})}
+function scrub29(){const card=document.querySelector(".c15-c"),svg=card&&card.querySelector("svg");if(!svg||svg.dataset.s29)return;svg.dataset.s29=1;
+ const s=series15(ovMetric),vb=svg.viewBox.baseVal,W=480,n=s.length,X=i=>W-10-i*(W-20)/(n-1),fmt=v=>ovMetric==="rev"?"₪"+Math.round(v).toLocaleString("en-US"):String(v);
+ card.style.position="relative";const tip=document.createElement("div");tip.className="tip29";tip.setAttribute("aria-live","polite");card.appendChild(tip);
+ const pick=x=>{const r=svg.getBoundingClientRect(),vx=(x-r.left)/r.width*(vb.width||W);let i=Math.round((W-10-vx)/((W-20)/(n-1)));i=Math.max(0,Math.min(n-1,i));
+  tip.textContent=`${s[i].l} · ${fmt(s[i].v)}`;const px=r.left-card.getBoundingClientRect().left+X(i)/(vb.width||W)*r.width;tip.style.left=Math.max(4,Math.min(card.clientWidth-tip.offsetWidth-4,px-tip.offsetWidth/2))+"px";tip.style.top=(r.top-card.getBoundingClientRect().top+6)+"px";tip.classList.add("on")};
+ svg.addEventListener("pointermove",e=>pick(e.clientX));svg.addEventListener("pointerdown",e=>pick(e.clientX));svg.addEventListener("pointerleave",()=>tip.classList.remove("on"));
+ if(lastMetric29!==null&&lastMetric29!==ovMetric&&!RM29)svg.classList.add("draw29");lastMetric29=ovMetric}
+
+/* ---------- settings: hidden widgets + brand colour (shown at the top of Automations) ---------- */
+function settings29(){const o=ov29(),cur=brand29();
+ const hid=o.hidden.length?o.hidden.filter(id=>W29[id]).map(id=>`<div class="row" style="gap:10px;padding:8px 0;border-top:1px solid var(--line)"><b style="flex:1">${W29[id].t}</b><button class="mini" data-act="w29Show" data-arg="${id}">החזרה לסקירה</button></div>`).join(""):`<p class="s13 m40 mt8">כל הווידג׳טים מוצגים בסקירה. לחיצה על ✕ בפינת ווידג׳ט מסתירה אותו, והוא יופיע כאן.</p>`;
+ return`<div class="card c4-p s29"><div class="row" style="gap:10px"><h3 style="flex:1">ווידג׳טים שהסתרת מהסקירה</h3>${o.hidden.length>1?`<button class="mini" data-act="w29Show" data-arg="all">החזרת הכל</button>`:""}</div>${hid}</div>
+ <div class="card c4-p s29"><div class="row" style="gap:10px"><h3 style="flex:1">המיתוג שלך</h3></div><p class="s13 m40 mt4">הצבע שתבחר צובע את הלוח שלך ואת האפליקציה של כל המתאמנים שלך.</p>
+ <div class="br29">${BR29P.map(c=>`<button data-act="br29" data-arg="${c}" style="background:${c}" aria-label="צבע ${c}" aria-pressed="${c.toUpperCase()===cur.toUpperCase()}"></button>`).join("")}<label class="br29c"><input type="color" id="br29c" value="${cur}" aria-label="צבע מותאם אישית"><span>צבע אחר</span></label></div></div>`}
+const _auto29=V.auto;V.auto=function(){const h=_auto29.apply(this,arguments);if(!traineesLoaded)return h;return settings29()+h};
+
+let pushT29=null;
+function pushBrand29(c){clearTimeout(pushT29);pushT29=setTimeout(()=>{trainees.filter(t=>t.traineeUid).forEach(t=>store.sendToTrainee(t.traineeUid,"brand",{color:c}).catch(()=>{}))},800)}
+Object.assign(A,{
+ w29Size(a){const[id,z]=String(a).split(":");if(!W29[id])return;ov29().sizes[id]=z;store.meta();render()},
+ w29Hide(id){if(!W29[id])return;const o=ov29();if(!o.hidden.includes(id))o.hidden.push(id);store.meta();render();toast(`״${W29[id].t}״ הוסר מהסקירה · אפשר להחזיר באוטומציות`)},
+ w29Show(id){const o=ov29();o.hidden=id==="all"?[]:o.hidden.filter(h=>h!==id);store.meta();render();toast("הווידג׳ט חזר לסקירה")},
+ w29Edit(){edit29=!edit29;render()},
+ w29Reset(){const o=ov29();o.sizes={};o.hidden=[];store.meta();render();toast("הסקירה חזרה לסידור האוטומטי")},
+ br29(c){if(!okHex29(c))return;S.settings.brand=c;store.meta();applyBrand29();render();pushBrand29(c)}});
+
+const _r29=render;render=function(){applyBrand29();const r=_r29.apply(this,arguments);try{const app=document.getElementById("app");
+ if(role==="coach"&&view==="overview"&&_dk){widgets29();orb29();roll29();scrub29()}
+ if(app)rebrandSvg29(app);const bc=document.getElementById("br29c");if(bc&&!bc.dataset.b)bc.dataset.b=1,bc.addEventListener("change",e=>A.br29(e.target.value))}catch(e){console.error(e)}return r};
+
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
@@ -3262,7 +3356,7 @@ store.init(async u=>{
  const coachName=await within(store.claimInvite(),8000).catch(()=>null);
  if(coachName)setTimeout(()=>toast(`חובר למאמן: ${coachName}`),600);
 loadExt();
- if(role!=="coach"){const fc=await within(store.loadFromCoach(),8000).catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;S.coachCheckin=fc.checkin||null;S.coachRecipes=fc.recipes?.list||null;S.myDocs=await within(store.myDocs(),8000).catch(()=>null);if(fc.plan&&S.settings.coachPlanAt!==fc.plan.updated){S.settings.coachPlanAt=fc.plan.updated;S.settings.cycle_index=0}}
+ if(role!=="coach"){const fc=await within(store.loadFromCoach(),8000).catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;S.coachCheckin=fc.checkin||null;S.coachRecipes=fc.recipes?.list||null;S.coachBrand=fc.brand?.color||null;S.myDocs=await within(store.myDocs(),8000).catch(()=>null);if(fc.plan&&S.settings.coachPlanAt!==fc.plan.updated){S.settings.coachPlanAt=fc.plan.updated;S.settings.cycle_index=0}}
  const fresh=!S.settings.onboarded&&!S.plan&&!S.profile&&!S.coachPlan&&!S.workouts.length&&!S.runs.length&&!store.usernameOf(user?.email);
  await new Promise(r=>setTimeout(r,Math.max(0,1300-(Date.now()-T0))));
  if(TLINK&&store.usernameOf(user?.email)!==TLINK){view="tlink";render();return}if(TLINK)clearTLink();
