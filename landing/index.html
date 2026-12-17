@@ -3,239 +3,132 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'; upgrade-insecure-requests">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com https://docs.google.com; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'; upgrade-insecure-requests">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ProTrack | מערכת לניהול מתאמנים למאמני כושר אונליין</title>
-<meta name="description" content="מנהלים תוכניות אימון, תזונה, התקדמות ובקשות תשלום במקום אחד. מערכת בעברית למאמני כושר אונליין ואפליקציה אישית לכל מתאמן. חודש ראשון חינם, אחר כך בתשלום.">
-<meta name="theme-color" content="#0b0204">
+<meta name="description" content="פחות זמן על ניהול, יותר זמן לאימון ולליווי האישי. מערכת בעברית למאמני כושר אונליין ואפליקציה אישית לכל מתאמן. חודש ראשון חינם.">
+<meta name="theme-color" content="#0a0304">
 <link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preload" href="fonts/heebo-hebrew-900-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="landing.css">
-<script defer src="js/gsap.min.js"></script>
-<script defer src="js/ScrollTrigger.min.js"></script>
-<script defer src="sample.js"></script>
-<script defer src="landing.js"></script>
-<script defer src="assistant.js"></script>
+<link rel="stylesheet" href="v2.css?v=2">
+<script defer src="v2.js?v=1"></script>
+<script defer src="lead.js?v=2"></script>
 <script defer src="review.js"></script>
+<script defer src="visual.js?v=4"></script>
 </head>
 <body id="top">
-<div class="flow" aria-hidden="true">
-<div class="tints"></div><div class="dusk"></div>
-<svg viewBox="0 0 400 1600" preserveAspectRatio="none" fill="none" stroke="currentColor">
-<defs>
-<path id="wave" vector-effect="non-scaling-stroke" d="M-35 0 C410 240 -140 290 115 540 S-180 805 85 1020 S-85 1330 235 1600"/>
-<g id="ribbon">
-<use href="#wave"/><use href="#wave" x="10" y="-9"/><use href="#wave" x="20" y="-18"/>
-<use href="#wave" x="30" y="-27"/><use href="#wave" x="40" y="-36"/>
-</g>
-</defs>
-<use href="#ribbon"/><use href="#ribbon" x="50" y="-45" opacity=".55"/>
-<use href="#ribbon" x="100" y="-90" opacity=".25"/>
-</svg>
-<div class="rail"><div class="distance"></div><div class="beacon"></div></div>
-</div>
 <a class="skip" href="#main">דילוג לתוכן</a>
-<header class="wrap">
-<a class="brand" href="#top"><img src="icons/icon-192.png" width="36" height="36" alt="">ProTrack</a>
-<button class="toggle" aria-expanded="false" aria-controls="nav" aria-label="תפריט">☰</button>
-<nav id="nav"><a href="#coach">למה ProTrack</a><a href="#trainees">מתאמנים</a><a href="#assistant">עוזר AI אישי</a><a href="#start">איך זה עובד</a><a href="#faq">שאלות נפוצות</a><a referrerpolicy="no-referrer" rel="noopener noreferrer" href="https://dvircederboim.github.io/Protrack/">כניסה למערכת</a></nav>
-<a class="cta" href="#signup">חודש ראשון חינם</a>
+<div class="sky" id="sky" aria-hidden="true"><div class="stars"></div><div class="sun"></div><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="floor"></div></div>
+
+<header>
+  <a class="brand" href="#top"><img src="icons/icon-192.png" alt="" width="28" height="28">ProTrack</a>
+  <nav aria-label="ניווט ראשי"><a href="#coach">למה ProTrack</a><a href="#assistant">עוזר AI אישי</a><a href="#start">איך זה עובד</a><a href="#faq">שאלות נפוצות</a></nav>
+  <a class="cta" href="#lead" data-lead-open>חודש ראשון חינם</a>
 </header>
+
 <main id="main" tabindex="-1">
-<section class="hero wrap">
-<div class="intro">
-<span class="label">מערכת למאמני כושר אונליין</span>
-<h1>כל המתאמנים שלך.<br>במקום אחד.</h1>
-<p>פחות זמן בחיפוש בין הודעות וטבלאות. מנהלים אימונים, תזונה ותשלומים ממסך אחד, וכל מתאמן מקבל אפליקציה אישית עם התוכנית שלו.</p>
-<div class="actions"><a class="cta" href="#signup">חודש ראשון חינם <span aria-hidden="true">←</span></a><a href="#demo">לצפייה במערכת <span aria-hidden="true">↓</span></a></div>
-<small>לאחר החודש הראשון השימוש בתשלום.</small>
-</div>
-<div class="stage">
-<div class="laptop"><img fetchpriority="high" width="1360" height="850" src="img/overview.webp?v=20261216" alt="לוח הניהול של המאמן עם משימות, הכנסות ומעקב אחר מתאמנים בנתוני הדגמה"></div>
-<div class="phone"><img width="390" height="820" src="img/menu.webp?v=20261216" alt="יומן התזונה האישי בטלפון של המתאמן"></div>
-</div>
+<section class="sec w" id="hero" style="padding-top:36px">
+  <span class="label" data-r>מערכת למאמני כושר אונליין</span>
+  <h1 class="split">כל המתאמנים שלך.<br>במקום אחד.</h1>
+  <p class="lead" data-r>פחות זמן על ניהול. יותר זמן לאימון ולליווי האישי.</p>
+  <div class="btns" data-r><a class="cta" href="#lead" data-lead-open>חודש ראשון חינם ←</a><a class="ghost" href="#tour">לצפייה במערכת ↓</a></div>
+  <div class="dev" id="dev"><div class="lap"><img src="img/overview.webp?v=20261216" width="1360" height="850" alt="מסך הסקירה של המאמן"></div><div class="ph"><img src="img/menu.webp?v=20261216" width="390" height="820" alt="מסך התפריט במתאמן"></div></div>
 </section>
-<div class="features" dir="ltr"><div class="featureTrack"><div class="featureSet" ><span dir="rtl">אימון מודרך</span><span dir="rtl">טיימר מנוחה</span><span dir="rtl">ריצות וחישוב קצב</span><span dir="rtl">מעקב משקל</span><span dir="rtl">תמונות התקדמות</span><span dir="rtl">שיאים אישיים</span><span dir="rtl">יומן תזונה</span><span dir="rtl">צ׳אט עם המאמן</span></div><div class="featureSet" aria-hidden="true"><span dir="rtl">אימון מודרך</span><span dir="rtl">טיימר מנוחה</span><span dir="rtl">ריצות וחישוב קצב</span><span dir="rtl">מעקב משקל</span><span dir="rtl">תמונות התקדמות</span><span dir="rtl">שיאים אישיים</span><span dir="rtl">יומן תזונה</span><span dir="rtl">צ׳אט עם המאמן</span></div><div class="featureSet" aria-hidden="true"><span dir="rtl">אימון מודרך</span><span dir="rtl">טיימר מנוחה</span><span dir="rtl">ריצות וחישוב קצב</span><span dir="rtl">מעקב משקל</span><span dir="rtl">תמונות התקדמות</span><span dir="rtl">שיאים אישיים</span><span dir="rtl">יומן תזונה</span><span dir="rtl">צ׳אט עם המאמן</span></div><div class="featureSet" aria-hidden="true"><span dir="rtl">אימון מודרך</span><span dir="rtl">טיימר מנוחה</span><span dir="rtl">ריצות וחישוב קצב</span><span dir="rtl">מעקב משקל</span><span dir="rtl">תמונות התקדמות</span><span dir="rtl">שיאים אישיים</span><span dir="rtl">יומן תזונה</span><span dir="rtl">צ׳אט עם המאמן</span></div></div></div>
-<section class="wrap block why" id="coach">
-<div class="whyHead"><span class="label">למה זה טוב לך כמאמן?</span><h2>לשיחת המעקב מגיעים עם נתונים.</h2><a href="#tour">לסיור באפליקציה</a></div>
-<div class="reasons">
-<article><h3>התמדה בין הפגישות</h3><p>המתאמנים רואים כמה אימונים השלימו השבוע ומה האימון הבא. אתם רואים מתי כדאי לבדוק מה שלומם.</p></article>
-<article><h3>התוכנית שלכם, עד הסט האחרון</h3><p>לכל מתאמן אפשר להתאים תרגילים, סטים, חזרות, זמני מנוחה וסרטוני הדרכה.</p></article>
-<article><h3>מחליטים לפי מה שקרה באימון</h3><p>משווים משקל, חזרות ודירוג מאמץ מהאימונים האחרונים ומחליטים יחד מתי לשנות את העומס.</p></article>
-<article><h3>פחות שאלות בוואטסאפ</h3><p>״איך עושים את התרגיל?״ ו״כמה הרמתי בפעם הקודמת?״ הסרטון והנתונים מחכים למתאמן במסך האימון.</p></article>
-</div></section>
+
+<section class="sec w" id="features">
+  <h2 class="split">מה יש במערכת?</h2>
+  <div class="tabs" role="tablist" data-r>
+    <button type="button" role="tab" aria-selected="true" aria-controls="feat" data-t="co">מאמן</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="feat" data-t="tr">מתאמן</button>
+  </div>
+  <div class="grid" id="feat" role="tabpanel"></div>
+</section>
+
+<section class="sec w" id="coach">
+  <span class="label" data-r>למה זה טוב לך כמאמן?</span>
+  <h2 class="split">לשיחת המעקב מגיעים עם נתונים.</h2>
+  <div class="grid" id="why" style="margin-top:26px"></div>
+</section>
+
 <section id="tour" aria-label="סיור באפליקציה">
-<div class="scene wrap">
-<div class="chapters">
-<article><span class="label">01 / אימונים</span><h2>האימון של היום.<br>ישר לטלפון.</h2><p>המתאמן פותח את התוכנית השבועית, בוחר את האימון ומתעד כל סט בזמן אמת.</p></article>
-<article><span class="label">02 / תזונה</span><h2>מה נשאר<br>להיום?</h2><p>אחרי כל ארוחה אפשר לראות ביומן את סך הקלוריות והחלבון ביחס ליעדים האישיים.</p></article>
-<article><span class="label">03 / התקדמות</span><h2>מסתכלים אחורה.<br>מתכננים קדימה.</h2><p>רצף האימונים והמדידות עוזר לכם לראות מה השתנה ולהחליט יחד על הצעד הבא.</p></article>
-</div>
-<div class="handset" aria-hidden="true">
-<img width="390" height="820" src="img/session.webp?v=20261216" alt="">
-<img width="390" height="820" src="img/menu.webp?v=20261216" alt="">
-<img width="390" height="820" src="img/progress.webp?v=20261216" alt="">
-</div>
-<div class="readout" aria-hidden="true">
-<svg viewBox="0 0 300 120" fill="none">
-<path stroke="#ffffff22" d="M0 20H300 M0 60H300 M0 100H300"/>
-<path class="trace" stroke="#ff4255" stroke-width="3" stroke-linecap="round" d="M294 104 C242 104 249 55 207 73 S149 31 108 49 S53 15 6 10"/>
-</svg>
-<span>התקדמות בסיור</span>
-<div class="steps"><i></i><i></i><i></i></div>
-</div>
-<a class="skipTour" href="#dashboard">לדשבורד ↓</a>
-</div>
+  <div class="scene">
+    <div class="chap" id="chap">
+      <article class="on"><small>01 / אימונים</small><h2>האימון של היום. ישר לטלפון.</h2><p>המתאמן פותח את התוכנית השבועית, בוחר את האימון ומתעד כל סט בזמן אמת.</p></article>
+      <article><small>02 / תזונה</small><h2>מה נשאר להיום?</h2><p>אחרי כל ארוחה אפשר לראות ביומן את סך הקלוריות והחלבון ביחס ליעדים האישיים.</p></article>
+      <article><small>03 / התקדמות</small><h2>מסתכלים אחורה. מתכננים קדימה.</h2><p>רצף האימונים והמדידות עוזר לכם לראות מה השתנה ולהחליט יחד על הצעד הבא.</p></article>
+    </div>
+    <div class="hand" id="hand" aria-hidden="true"><img class="on" src="img/session.webp?v=20261216" alt=""><img src="img/menu.webp?v=20261216" alt=""><img src="img/progress-demo.jpg?v=1" alt=""></div>
+    <div class="read" aria-hidden="true">
+      <svg viewBox="0 0 300 120" fill="none"><path stroke="#ffffff22" d="M0 20H300 M0 60H300 M0 100H300"/><path id="trace" stroke="#ff4255" stroke-width="5" stroke-linecap="round" d="M294 104 C242 104 249 55 207 73 S149 31 108 49 S53 15 6 10"/></svg>
+      <span>התקדמות בסיור</span>
+      <div class="bars" id="bars"><i></i><i></i><i></i></div>
+    </div>
+  </div>
 </section>
-<section class="wrap block journey" id="dashboard">
-<div class="pinned">
-<span class="label">יום עבודה עם ProTrack</span>
-<h2>העסק שלכם מול העיניים.</h2>
-<p>הדשבורד מרכז את תמונת המצב של העסק, מהכנסות ועד משימות להיום. בלחיצה על מתאמן אפשר לראות אילו אימונים ביצע, לבדוק את דיווחי התזונה שלו ולהחליט למי כדאי לפנות קודם.</p>
-<a class="cta" href="#signup">חודש ראשון חינם ←</a>
-<img src="img/overview.webp?v=20261216" width="1360" height="850" loading="lazy" alt="מסך הסקירה למאמן ובו רשימת מתאמנים שדורשים תשומת לב, בנתוני דוגמה">
-</div>
-<div class="moments">
-<article><b>בתחילת היום</b><h3>יודעים מאיפה להתחיל.</h3><p>מי שלח הודעה ומי עוד לא דיווח על אימון? מסך הסקירה מרכז את המתאמנים שצריכים תשומת לב. אפשר לבחור למי לפנות קודם, בלי לפתוח כל שיחה בנפרד.</p></article>
-<article><b>בין האימונים</b><h3>התוכנית תמיד בהישג יד.</h3><p>במקום לחפש את הקובץ האחרון ששלחתם, המתאמן פותח את האימון בטלפון, מתעד משקל וחזרות ומפעיל טיימר מנוחה. יש לו שאלה? הצ׳אט איתכם נמצא באותה אפליקציה.</p></article>
-<article><b>לפני שיחת המעקב</b><h3>מגיעים לשיחה עם תמונה מלאה.</h3><p>עוברים על האימונים שבוצעו, יומן הארוחות והמדידות. כך אפשר לדבר על מה שעבד השבוע ולהחליט יחד מה לשנות בתוכנית הבאה.</p></article>
-</div>
+
+<section class="sec w" id="dashboard">
+  <span class="label" data-r>יום עבודה עם ProTrack</span>
+  <h2 class="split">העסק שלכם מול העיניים.</h2>
+  <p class="lead" data-r>הדשבורד מרכז את תמונת המצב של העסק, מהכנסות ועד משימות להיום.</p>
+  <div class="shot" data-r><img src="img/overview.webp?v=20261216" width="1360" height="850" alt="דשבורד המאמן" loading="lazy"></div>
+  <div class="steps" id="day"></div>
 </section>
-<section class="wrap block" id="trainees"><span class="label">המסך שלך כמאמן</span>
-<h2>כל המתאמנים שלך במבט אחד</h2>
-<p>מי השלים את כל האימונים, מי שבר שיא ולמי כדאי לשלוח הודעה? בחרו מתאמן כדי לראות את הביצועים שלו בשבוע, בחודש או מתחילת התוכנית.</p>
-<div class="sampleBox"><small>הדגמה מתוך ProTrack עם שמות ונתונים פיקטיביים</small>
-<div id="peopleDemo"><template><link rel="stylesheet" href="app.css"><style>#sample{padding:5px;display:grid;grid-template-columns:1fr 1.05fr;gap:24px;align-items:center}
-#sample .c4-tg{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;gap:12px}
-#sample .c4-tc{justify-content:space-between;transition:border-color .24s,background .24s;cursor:pointer}
-#sample .c4-tc[aria-pressed=true]{border-color:#d7808c;background:#4c1b25}
-#sample .c4-tc:hover{border-color:#ffafba}
-#sample .c4-ts{width:100%}
-#sample .c4-ts div{padding:8px 4px;text-align:center}
-#sample .c4-ts b{font-size:15px}
-#sample .c4-ovg{grid-template-columns:1fr 1fr}
-#sample .p18{margin-top:10px}
-#sample h2{font-size:22px}
-#sample .m40,#sample small{color:#d5bfc3}
-#sample .stack:empty{display:none}
-#sample button:focus-visible{outline:2px solid #ffd4d6;outline-offset:2px}
-#sample section,#sample .stack,#sample .card{min-width:0}
-@media(max-width:1120px){#sample{grid-template-columns:1fr;gap:20px}#sample .c4-tg{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:940px){#sample .c4-tg{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){#sample .c4-tg{gap:8px}#sample .c4-tc{padding:10px;gap:8px}#sample .c4-ts{grid-template-columns:1fr 1fr}#sample .c4-ts>div:nth-child(2){display:none}#sample .c4-ts b{font-size:14px}#sample .c4-tch .av{width:30px;height:30px}#sample .c4-tch b{font-size:15px}#sample .c4-ovg{grid-template-columns:1fr}#sample .seg18{max-width:100%}#sample .seg18 button{padding-inline:8px}#sample .c4-ts span{font-size:12px}#sample .c4-k{grid-template-columns:1fr 1fr}}
 
-:host{display:block;min-width:0;background:none;font:16px/1.5 Heebo,Arial,sans-serif;color:#fff}
-.c4{touch-action:pan-y pinch-zoom;overscroll-behavior:auto;overflow:visible}
-#sample button{touch-action:manipulation}
-#sample .c4-ts b{white-space:nowrap}
-@media(min-width:1121px) and (max-width:1300px){#sample{grid-template-columns:1fr}#sample .c4-tg{grid-template-columns:repeat(4,minmax(0,1fr))}}
-</style><div class="c4"><div id="sample"><div class="c4-tg"><button class="card c4-tc" data-act="go"><div class="c4-tch"><span class="av ">א</span><span><b>אורי דגן</b><small>אימוני כוח</small></span></div>
- <div class="c4-ts"><div><b>3/3</b><span>השבוע</span></div><div><b><bdi>0</bdi></b><span>ק״ג</span></div><div><b>16.12</b><span>אימון אחרון</span></div></div>
- <p class="c4-al ok"><i></i>במסלול</p></button><button class="card c4-tc" data-act="go"><div class="c4-tch"><span class="av ">נ</span><span><b>נועה רז</b><small>כושר כללי</small></span></div>
- <div class="c4-ts"><div><b>2/3</b><span>השבוע</span></div><div><b><bdi>-0.3</bdi></b><span>ק״ג</span></div><div><b>15.12</b><span>אימון אחרון</span></div></div>
- <p class="c4-al ok"><i></i>במסלול</p></button><button class="card c4-tc" data-act="go"><div class="c4-tch"><span class="av r">א</span><span><b>איתי לוי</b><small>ריצה וכוח</small></span></div>
- <div class="c4-ts"><div><b>0/3</b><span>השבוע</span></div><div><b><bdi>+0.4</bdi></b><span>ק״ג</span></div><div><b>8.12</b><span>אימון אחרון</span></div></div>
- <p class="c4-al r"><i></i>לא התאמן 8 ימים</p></button><button class="card c4-tc" data-act="go"><div class="c4-tch"><span class="av ">מ</span><span><b>מאיה גפן</b><small>בניית כוח</small></span></div>
- <div class="c4-ts"><div><b>1/3</b><span>השבוע</span></div><div><b><bdi>-0.2</bdi></b><span>ק״ג</span></div><div><b>16.12</b><span>אימון אחרון</span></div></div>
- <p class="c4-al ok"><i></i>במסלול</p></button></div><section aria-live="polite"><h2></h2><div id="details"></div></section></div><template id="t0w"><div class="card c4-p p18"><div class="row18"><div><b>השבוע</b> <span class="s12 m40">· 13.12.26 – היום</span></div><div class="seg18" role="tablist" aria-label="תקופה"><button role="tab" aria-selected="true" class="on" data-act="ovPer18" data-arg="w">שבוע</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="m">חודש</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="p">מתחילת התוכנית</button></div></div><div class="kpis c4-k"><div class="card kpi k18"><p>משקל</p><div class="v"><bdi>72</bdi> קילו</div><small><bdi>0</bdi> ק״ג השבוע</small></div><div class="card kpi k18"><p>אימונים</p><div class="v"><bdi>3/3</bdi></div><small>100% מהמתוכנן</small></div><div class="card kpi k18"><p>תזונה</p><div class="v"><bdi>4/4</bdi></div><small>ימים עם תיעוד</small></div><div class="card kpi k18"><p>שיאים</p><div class="v">2</div><small>חתירה 35</small></div></div></div><div class="c4-ovg mt12"><div class="stack"><div class="card c4-p"><h3>על מה לשים לב</h3><div class="w18"><span class="w18-i" style="color:#16A34A;background:#16A34A14"><svg class="i" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><div><b>שיא בחתירה: 35 ק״ג</b><small>12:00</small></div></div></div></div>
- <div class="stack"><div class="card c4-p"><h3>משקל</h3><div class="crm-kv"><span>16.12.26</span><b><bdi>72</bdi> קילו</b></div><div class="crm-kv"><span>9.12.26</span><b><bdi>72</bdi> קילו</b></div></div>
-
- </div></div></template><template id="t0m"><div class="card c4-p p18"><div class="row18"><div><b>החודש</b> <span class="s12 m40">· 1.12.26 – היום</span></div><div class="seg18" role="tablist" aria-label="תקופה"><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="w">שבוע</button><button role="tab" aria-selected="true" class="on" data-act="ovPer18" data-arg="m">חודש</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="p">מתחילת התוכנית</button></div></div><div class="kpis c4-k"><div class="card kpi k18"><p>משקל</p><div class="v"><bdi>72</bdi> קילו</div><small><bdi>0</bdi> ק״ג החודש</small></div><div class="card kpi k18"><p>אימונים</p><div class="v"><bdi>3/9</bdi></div><small>33% מהמתוכנן</small></div><div class="card kpi k18"><p>תזונה</p><div class="v"><bdi>4/16</bdi></div><small>ימים עם תיעוד</small></div><div class="card kpi k18"><p>שיאים</p><div class="v">2</div><small>חתירה 35</small></div></div></div><div class="c4-ovg mt12"><div class="stack"><div class="card c4-p"><h3>על מה לשים לב</h3><div class="w18"><span class="w18-i" style="color:#16A34A;background:#16A34A14"><svg class="i" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><div><b>שיא בחתירה: 35 ק״ג</b><small>12:00</small></div></div></div></div>
- <div class="stack"><div class="card c4-p"><h3>משקל</h3><div class="crm-kv"><span>16.12.26</span><b><bdi>72</bdi> קילו</b></div><div class="crm-kv"><span>9.12.26</span><b><bdi>72</bdi> קילו</b></div></div>
-
- </div></div></template><template id="t0p"><div class="card c4-p p18"><div class="row18"><div><b>מתחילת התוכנית</b> <span class="s12 m40">· 13.12.26 – היום</span></div><div class="seg18" role="tablist" aria-label="תקופה"><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="w">שבוע</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="m">חודש</button><button role="tab" aria-selected="true" class="on" data-act="ovPer18" data-arg="p">מתחילת התוכנית</button></div></div><div class="kpis c4-k"><div class="card kpi k18"><p>משקל</p><div class="v"><bdi>72</bdi> קילו</div><small><bdi>0</bdi> ק״ג מתחילת התוכנית</small></div><div class="card kpi k18"><p>אימונים</p><div class="v"><bdi>3/3</bdi></div><small>100% מהמתוכנן</small></div><div class="card kpi k18"><p>תזונה</p><div class="v"><bdi>4/4</bdi></div><small>ימים עם תיעוד</small></div><div class="card kpi k18"><p>שיאים</p><div class="v">2</div><small>חתירה 35</small></div></div></div><div class="c4-ovg mt12"><div class="stack"><div class="card c4-p"><h3>על מה לשים לב</h3><div class="w18"><span class="w18-i" style="color:#16A34A;background:#16A34A14"><svg class="i" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><div><b>שיא בחתירה: 35 ק״ג</b><small>12:00</small></div></div></div></div>
- <div class="stack"><div class="card c4-p"><h3>משקל</h3><div class="crm-kv"><span>16.12.26</span><b><bdi>72</bdi> קילו</b></div><div class="crm-kv"><span>9.12.26</span><b><bdi>72</bdi> קילו</b></div></div>
-
- </div></div></template><template id="t1w"><div class="card c4-p p18"><div class="row18"><div><b>השבוע</b> <span class="s12 m40">· 13.12.26 – היום</span></div><div class="seg18" role="tablist" aria-label="תקופה"><button role="tab" aria-selected="true" class="on" data-act="ovPer18" data-arg="w">שבוע</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="m">חודש</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="p">מתחילת התוכנית</button></div></div><div class="kpis c4-k"><div class="card kpi k18"><p>משקל</p><div class="v"><bdi>73</bdi> קילו</div><small><bdi>-0.3</bdi> ק״ג השבוע</small></div><div class="card kpi k18"><p>אימונים</p><div class="v"><bdi>2/3</bdi></div><small>67% מהמתוכנן</small></div><div class="card kpi k18"><p>תזונה</p><div class="v"><bdi>3/4</bdi></div><small>ימים עם תיעוד</small></div><div class="card kpi k18"><p>שיאים</p><div class="v">1</div><small>חתירה 34</small></div></div></div><div class="c4-ovg mt12"><div class="stack"><div class="card c4-p"><h3>על מה לשים לב</h3><div class="w18"><span class="w18-i" style="color:#16A34A;background:#16A34A14"><svg class="i" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><div><b>שיא בחתירה: 34 ק״ג</b><small>אתמול</small></div></div></div></div>
- <div class="stack"><div class="card c4-p"><h3>משקל</h3><div class="crm-kv"><span>16.12.26</span><b><bdi>73</bdi> קילו</b></div><div class="crm-kv"><span>9.12.26</span><b><bdi>73.3</bdi> קילו</b></div></div>
-
- </div></div></template><template id="t1m"><div class="card c4-p p18"><div class="row18"><div><b>החודש</b> <span class="s12 m40">· 1.12.26 – היום</span></div><div class="seg18" role="tablist" aria-label="תקופה"><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="w">שבוע</button><button role="tab" aria-selected="true" class="on" data-act="ovPer18" data-arg="m">חודש</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="p">מתחילת התוכנית</button></div></div><div class="kpis c4-k"><div class="card kpi k18"><p>משקל</p><div class="v"><bdi>73</bdi> קילו</div><small><bdi>-0.3</bdi> ק״ג החודש</small></div><div class="card kpi k18"><p>אימונים</p><div class="v"><bdi>2/9</bdi></div><small>22% מהמתוכנן</small></div><div class="card kpi k18"><p>תזונה</p><div class="v"><bdi>3/16</bdi></div><small>ימים עם תיעוד</small></div><div class="card kpi k18"><p>שיאים</p><div class="v">1</div><small>חתירה 34</small></div></div></div><div class="c4-ovg mt12"><div class="stack"><div class="card c4-p"><h3>על מה לשים לב</h3><div class="w18"><span class="w18-i" style="color:#16A34A;background:#16A34A14"><svg class="i" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><div><b>שיא בחתירה: 34 ק״ג</b><small>אתמול</small></div></div></div></div>
- <div class="stack"><div class="card c4-p"><h3>משקל</h3><div class="crm-kv"><span>16.12.26</span><b><bdi>73</bdi> קילו</b></div><div class="crm-kv"><span>9.12.26</span><b><bdi>73.3</bdi> קילו</b></div></div>
-
- </div></div></template><template id="t1p"><div class="card c4-p p18"><div class="row18"><div><b>מתחילת התוכנית</b> <span class="s12 m40">· 13.12.26 – היום</span></div><div class="seg18" role="tablist" aria-label="תקופה"><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="w">שבוע</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="m">חודש</button><button role="tab" aria-selected="true" class="on" data-act="ovPer18" data-arg="p">מתחילת התוכנית</button></div></div><div class="kpis c4-k"><div class="card kpi k18"><p>משקל</p><div class="v"><bdi>73</bdi> קילו</div><small><bdi>-0.3</bdi> ק״ג מתחילת התוכנית</small></div><div class="card kpi k18"><p>אימונים</p><div class="v"><bdi>2/3</bdi></div><small>67% מהמתוכנן</small></div><div class="card kpi k18"><p>תזונה</p><div class="v"><bdi>3/4</bdi></div><small>ימים עם תיעוד</small></div><div class="card kpi k18"><p>שיאים</p><div class="v">1</div><small>חתירה 34</small></div></div></div><div class="c4-ovg mt12"><div class="stack"><div class="card c4-p"><h3>על מה לשים לב</h3><div class="w18"><span class="w18-i" style="color:#16A34A;background:#16A34A14"><svg class="i" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><div><b>שיא בחתירה: 34 ק״ג</b><small>אתמול</small></div></div></div></div>
- <div class="stack"><div class="card c4-p"><h3>משקל</h3><div class="crm-kv"><span>16.12.26</span><b><bdi>73</bdi> קילו</b></div><div class="crm-kv"><span>9.12.26</span><b><bdi>73.3</bdi> קילו</b></div></div>
-
- </div></div></template><template id="t2w"><div class="card c4-p p18"><div class="row18"><div><b>השבוע</b> <span class="s12 m40">· 13.12.26 – היום</span></div><div class="seg18" role="tablist" aria-label="תקופה"><button role="tab" aria-selected="true" class="on" data-act="ovPer18" data-arg="w">שבוע</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="m">חודש</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="p">מתחילת התוכנית</button></div></div><div class="kpis c4-k"><div class="card kpi k18"><p>משקל</p><div class="v"><bdi>74</bdi> קילו</div><small><bdi>+0.4</bdi> ק״ג השבוע</small></div><div class="card kpi k18"><p>אימונים</p><div class="v"><bdi>0/3</bdi></div><small>0% מהמתוכנן</small></div><div class="card kpi k18"><p>תזונה</p><div class="v"><bdi>2/4</bdi></div><small>ימים עם תיעוד</small></div><div class="card kpi k18"><p>שיאים</p><div class="v">0</div></div></div></div><div class="c4-ovg mt12"><div class="stack"><div class="card c4-p"><h3>על מה לשים לב</h3><div class="w18"><span class="w18-i" style="color:#E11D2E;background:#E11D2E14"><svg class="i" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><div><b>לא התאמן 8 ימים</b></div></div></div></div>
- <div class="stack"><div class="card c4-p"><h3>משקל</h3><div class="crm-kv"><span>16.12.26</span><b><bdi>74</bdi> קילו</b></div><div class="crm-kv"><span>9.12.26</span><b><bdi>73.6</bdi> קילו</b></div></div>
-
- </div></div></template><template id="t2m"><div class="card c4-p p18"><div class="row18"><div><b>החודש</b> <span class="s12 m40">· 1.12.26 – היום</span></div><div class="seg18" role="tablist" aria-label="תקופה"><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="w">שבוע</button><button role="tab" aria-selected="true" class="on" data-act="ovPer18" data-arg="m">חודש</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="p">מתחילת התוכנית</button></div></div><div class="kpis c4-k"><div class="card kpi k18"><p>משקל</p><div class="v"><bdi>74</bdi> קילו</div><small><bdi>+0.4</bdi> ק״ג החודש</small></div><div class="card kpi k18"><p>אימונים</p><div class="v"><bdi>1/9</bdi></div><small>11% מהמתוכנן</small></div><div class="card kpi k18"><p>תזונה</p><div class="v"><bdi>2/16</bdi></div><small>ימים עם תיעוד</small></div><div class="card kpi k18"><p>שיאים</p><div class="v">0</div></div></div></div><div class="c4-ovg mt12"><div class="stack"><div class="card c4-p"><h3>על מה לשים לב</h3><div class="w18"><span class="w18-i" style="color:#E11D2E;background:#E11D2E14"><svg class="i" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><div><b>לא התאמן 8 ימים</b></div></div></div></div>
- <div class="stack"><div class="card c4-p"><h3>משקל</h3><div class="crm-kv"><span>16.12.26</span><b><bdi>74</bdi> קילו</b></div><div class="crm-kv"><span>9.12.26</span><b><bdi>73.6</bdi> קילו</b></div></div>
-
- </div></div></template><template id="t2p"><div class="card c4-p p18"><div class="row18"><div><b>מתחילת התוכנית</b> <span class="s12 m40">· 8.12.26 – היום</span></div><div class="seg18" role="tablist" aria-label="תקופה"><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="w">שבוע</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="m">חודש</button><button role="tab" aria-selected="true" class="on" data-act="ovPer18" data-arg="p">מתחילת התוכנית</button></div></div><div class="kpis c4-k"><div class="card kpi k18"><p>משקל</p><div class="v"><bdi>74</bdi> קילו</div><small><bdi>+0.4</bdi> ק״ג מתחילת התוכנית</small></div><div class="card kpi k18"><p>אימונים</p><div class="v"><bdi>1/6</bdi></div><small>17% מהמתוכנן</small></div><div class="card kpi k18"><p>תזונה</p><div class="v"><bdi>2/9</bdi></div><small>ימים עם תיעוד</small></div><div class="card kpi k18"><p>שיאים</p><div class="v">0</div></div></div></div><div class="c4-ovg mt12"><div class="stack"><div class="card c4-p"><h3>על מה לשים לב</h3><div class="w18"><span class="w18-i" style="color:#E11D2E;background:#E11D2E14"><svg class="i" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><div><b>לא התאמן 8 ימים</b></div></div></div></div>
- <div class="stack"><div class="card c4-p"><h3>משקל</h3><div class="crm-kv"><span>16.12.26</span><b><bdi>74</bdi> קילו</b></div><div class="crm-kv"><span>9.12.26</span><b><bdi>73.6</bdi> קילו</b></div></div>
-
- </div></div></template><template id="t3w"><div class="card c4-p p18"><div class="row18"><div><b>השבוע</b> <span class="s12 m40">· 13.12.26 – היום</span></div><div class="seg18" role="tablist" aria-label="תקופה"><button role="tab" aria-selected="true" class="on" data-act="ovPer18" data-arg="w">שבוע</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="m">חודש</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="p">מתחילת התוכנית</button></div></div><div class="kpis c4-k"><div class="card kpi k18"><p>משקל</p><div class="v"><bdi>75</bdi> קילו</div><small><bdi>-0.2</bdi> ק״ג השבוע</small></div><div class="card kpi k18"><p>אימונים</p><div class="v"><bdi>1/3</bdi></div><small>33% מהמתוכנן</small></div><div class="card kpi k18"><p>תזונה</p><div class="v"><bdi>1/4</bdi></div><small>ימים עם תיעוד</small></div><div class="card kpi k18"><p>שיאים</p><div class="v">0</div></div></div></div><div class="c4-ovg mt12"><div class="stack"><div class="card c4-p"><h3>על מה לשים לב</h3><p class="s13 m40">הכל במסלול. אין כרגע משהו שדורש טיפול.</p></div></div>
- <div class="stack"><div class="card c4-p"><h3>משקל</h3><div class="crm-kv"><span>16.12.26</span><b><bdi>75</bdi> קילו</b></div><div class="crm-kv"><span>9.12.26</span><b><bdi>75.2</bdi> קילו</b></div></div>
-
- </div></div></template><template id="t3m"><div class="card c4-p p18"><div class="row18"><div><b>החודש</b> <span class="s12 m40">· 1.12.26 – היום</span></div><div class="seg18" role="tablist" aria-label="תקופה"><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="w">שבוע</button><button role="tab" aria-selected="true" class="on" data-act="ovPer18" data-arg="m">חודש</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="p">מתחילת התוכנית</button></div></div><div class="kpis c4-k"><div class="card kpi k18"><p>משקל</p><div class="v"><bdi>75</bdi> קילו</div><small><bdi>-0.2</bdi> ק״ג החודש</small></div><div class="card kpi k18"><p>אימונים</p><div class="v"><bdi>1/9</bdi></div><small>11% מהמתוכנן</small></div><div class="card kpi k18"><p>תזונה</p><div class="v"><bdi>1/16</bdi></div><small>ימים עם תיעוד</small></div><div class="card kpi k18"><p>שיאים</p><div class="v">0</div></div></div></div><div class="c4-ovg mt12"><div class="stack"><div class="card c4-p"><h3>על מה לשים לב</h3><p class="s13 m40">הכל במסלול. אין כרגע משהו שדורש טיפול.</p></div></div>
- <div class="stack"><div class="card c4-p"><h3>משקל</h3><div class="crm-kv"><span>16.12.26</span><b><bdi>75</bdi> קילו</b></div><div class="crm-kv"><span>9.12.26</span><b><bdi>75.2</bdi> קילו</b></div></div>
-
- </div></div></template><template id="t3p"><div class="card c4-p p18"><div class="row18"><div><b>מתחילת התוכנית</b> <span class="s12 m40">· 16.12.26 – היום</span></div><div class="seg18" role="tablist" aria-label="תקופה"><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="w">שבוע</button><button role="tab" aria-selected="false" class="" data-act="ovPer18" data-arg="m">חודש</button><button role="tab" aria-selected="true" class="on" data-act="ovPer18" data-arg="p">מתחילת התוכנית</button></div></div><div class="kpis c4-k"><div class="card kpi k18"><p>משקל</p><div class="v"><bdi>75</bdi> קילו</div><small><bdi>-0.2</bdi> ק״ג מתחילת התוכנית</small></div><div class="card kpi k18"><p>אימונים</p><div class="v"><bdi>1/3</bdi></div><small>33% מהמתוכנן</small></div><div class="card kpi k18"><p>תזונה</p><div class="v"><bdi>1/1</bdi></div><small>ימים עם תיעוד</small></div><div class="card kpi k18"><p>שיאים</p><div class="v">0</div></div></div></div><div class="c4-ovg mt12"><div class="stack"><div class="card c4-p"><h3>על מה לשים לב</h3><p class="s13 m40">הכל במסלול. אין כרגע משהו שדורש טיפול.</p></div></div>
- <div class="stack"><div class="card c4-p"><h3>משקל</h3><div class="crm-kv"><span>16.12.26</span><b><bdi>75</bdi> קילו</b></div><div class="crm-kv"><span>9.12.26</span><b><bdi>75.2</bdi> קילו</b></div></div>
-
- </div></div></template></div></template></div></div></section>
-
-<section class="wrap block aiHero" id="assistant">
-<div><span class="label">עוזר AI אישי למאמנים</span>
-<h2 class="aiTitle">קל יותר לדעת מי צריך אתכם היום.</h2>
-<p>גם ביום עמוס, תדעו למי לפנות קודם ולמה. העוזר ירכז את מה שהשתנה מאז הבדיקה האחרונה ויציע פעולה אישית לכל מתאמן.</p>
-</div>
-<div class="agenda">
-<div class="agendaHead"><h2>המשימות להיום</h2><span>הדגמה</span></div>
-<p>בחרו משימה כדי לראות מה העוזר יציע.</p>
-<details open><summary><i>נ</i><span><b>לחזור לנועה רז</b><small>שאלה בצ׳אט מחכה מאתמול</small></span><strong>דחוף</strong></summary><div><p>נועה שאלה אם אפשר להזיז את האימון. העוזר יציע לפתוח את השיחה עם טיוטה שאפשר לערוך.</p><blockquote>״היי נועה, ראיתי שרצית להזיז את האימון. איזה יום מתאים לך השבוע?״</blockquote></div></details>
-<details><summary><i>א</i><span><b>לבדוק מה שלום איתי לוי</b><small>שמונה ימים בלי אימון מתועד</small></span><strong>היום</strong></summary><div><p>העוזר יציע לבדוק אם חסר דיווח לפני שמחליטים לשנות את התוכנית.</p><blockquote>״היי איתי, איך עבר השבוע? יצא לך להתאמן או שנחפש יחד מועד נוח יותר?״</blockquote></div></details>
-<details><summary><i>א</i><span><b>לפרגן לאורי דגן</b><small>שיא אישי חדש בחתירה</small></span><strong>לפרגן</strong></summary><div><p>העוזר יציג את השיא בהשוואה לאימונים קודמים ויציע הודעה אישית.</p><blockquote>״אורי, ראיתי את השיא החדש בחתירה. כל הכבוד על ההתמדה! איך הרגיש הסט האחרון?״</blockquote></div></details>
-<small>שמות ונתונים לדוגמה בלבד. ההדגמה אינה שולחת הודעות.</small></div>
+<section class="sec w" id="assistant">
+  <span class="label" data-r>עוזר AI אישי למאמנים</span>
+  <h2 class="big split">קל יותר לדעת מי צריך אתכם היום.</h2>
+  <p class="lead" data-r>גם ביום עמוס, תדעו למי לפנות קודם ולמה. העוזר ירכז את מה שהשתנה מאז הבדיקה האחרונה ויציע פעולה אישית לכל מתאמן.</p>
+  <div class="agenda" data-r>
+    <div class="agHead"><h3>המשימות להיום</h3><span class="pill">הדגמה</span></div>
+    <p>בחרו משימה כדי לראות מה העוזר יציע.</p>
+    <details open><summary><i>נ</i><span><b>לחזור לנועה רז</b><small>שאלה בצ׳אט מחכה מאתמול</small></span><strong class="u">דחוף</strong></summary><div><p>נועה שאלה אם אפשר להזיז את האימון. העוזר יציע לפתוח את השיחה עם טיוטה שאפשר לערוך.</p><blockquote>״היי נועה, ראיתי שרצית להזיז את האימון. איזה יום מתאים לך השבוע?״</blockquote></div></details>
+    <details><summary><i>א</i><span><b>לבדוק מה שלום איתי לוי</b><small>שמונה ימים בלי אימון מתועד</small></span><strong class="t">היום</strong></summary><div><p>העוזר יציע לבדוק אם חסר דיווח לפני שמחליטים לשנות את התוכנית.</p><blockquote>״היי איתי, איך עבר השבוע? יצא לך להתאמן או שנחפש יחד מועד נוח יותר?״</blockquote></div></details>
+    <details><summary><i>א</i><span><b>לפרגן לאורי דגן</b><small>שיא אישי חדש בחתירה</small></span><strong class="gr">לפרגן</strong></summary><div><p>העוזר יציג את השיא בהשוואה לאימונים קודמים ויציע הודעה אישית.</p><blockquote>״אורי, ראיתי את השיא החדש בחתירה. כל הכבוד על ההתמדה! איך הרגיש הסט האחרון?״</blockquote></div></details>
+    <small>שמות ונתונים לדוגמה בלבד. ההדגמה אינה שולחת הודעות.</small>
+  </div>
 </section>
-<section class="wrap block" id="abilities"><span class="label">יכולות מתוכננות</span><h2>מה העוזר יבדוק בשבילכם?</h2>
-<div class="aiList">
-<article><h3>סדר עדיפויות יומי</h3><p>חלוקה לדחוף, להיום ולפרגון, עם הסבר קצר לכל משימה.</p></article>
-<article><h3>התמדה באימונים</h3><p>השוואת האימונים שתועדו לתוכנית האישית וסימון פערים שצריך לברר.</p></article>
-<article><h3>הודעות ללא מענה</h3><p>ריכוז שיחות שממתינות לתשובתכם, כולל הזמן שחלף מאז ההודעה האחרונה.</p></article>
-<article><h3>בדיקת יומן התזונה</h3><p>הצגת ימים שחסר בהם תיעוד והפרדה בינם לבין נתונים שדווחו בפועל.</p></article>
-<article><h3>מדידות ומגמות</h3><p>השוואת מדידות לאורך זמן לקראת שיחת המעקב, עם התאריכים שעליהם מבוססת ההשוואה.</p></article>
-<article><h3>צ׳ק־אין שבועי</h3><p>הצפת שאלונים חדשים שמחכים לקריאה ותשובות שכדאי להעלות בשיחה.</p></article>
-<article><h3>שיאים אישיים</h3><p>זיהוי הישגים בתרגילים וברצף האימונים כדי שתוכלו לפרגן בזמן.</p></article>
-<article><h3>מעקב תשלומים</h3><p>סימון תשלומים שמועדיהם עברו ודיווחים שממתינים לאישור המאמן.</p></article>
-<article><h3>ניסוח הודעה אישית</h3><p>טיוטה לפי ההקשר שתוכלו לערוך. כל הודעה תחייב אישור שלכם לפני השליחה.</p></article>
-<article><h3>ניהול המשך הטיפול</h3><p>פתיחת כרטיס המתאמן, קביעת שיחה, דחייה למחר או סימון משימה שהושלמה.</p></article>
-</div></section>
 
-<section class="wrap block" id="demo">
-<span class="label">המערכת בפעולה</span>
-<h2>איך נראה הליווי משני הצדדים?</h2>
-<p>במקום לחפש בין הודעות, טבלאות וקבצים, פותחים את פרופיל המתאמן. בחרו נושא כדי לראות מה המאמן מנהל ומה המתאמן מקבל.</p>
-<div class="choices" role="group" aria-label="בחירת הדגמה">
-<button aria-pressed="true">אימונים</button><button aria-pressed="false">תזונה</button><button aria-pressed="false">התקדמות</button>
-</div>
-<div class="example">
-<div class="story" aria-live="polite" aria-atomic="true">
-<h3>מהתוכנית לאימון</h3>
-<b>אצל המאמן</b><p>בונים תוכנית אישית ומגדירים לכל תרגיל סטים וחזרות.</p>
-<b>אצל המתאמן</b><p>פותחים את האימון של היום, מתעדים כל סט ומפעילים טיימר מנוחה בין הסטים.</p>
-</div>
-<div class="preview"><img loading="lazy" src="img/session.webp?v=20261216" alt="אימון פעיל עם טיימר, סטים, משקל וחזרות"></div>
-</div>
-<small>צילומי מסך מתוך ProTrack עם נתוני הדגמה</small>
+<section class="sec w" id="start">
+  <span class="label" data-r>איך זה עובד?</span>
+  <h2 class="split">שלושה צעדים ואתם באוויר</h2>
+  <ol class="steps">
+    <li class="step" data-r><span class="n">1</span><h3>שולחים את התוכנית</h3></li>
+    <li class="step" data-r style="transition-delay:90ms"><span class="n">2</span><h3>המתאמן מתקין ונכנס</h3></li>
+    <li class="step" data-r style="transition-delay:180ms"><span class="n">3</span><h3>מתאמנים ומתקדמים</h3></li>
+  </ol>
 </section>
-<section class="wrap block start" id="start"><div id="how"><span class="label">איך זה עובד?</span><h2>שלושה צעדים ואתם באוויר</h2></div><ol><li><svg aria-hidden="true" viewBox="0 0 32 32" width="36" height="36"><path d="M3 14L29 3 19 29 14 18 3 14 M14 18L29 3"/></svg><h3>שולחים את התוכנית</h3>פותחים חשבון מאמן, מצרפים מתאמן ובונים לו תוכנית לפי ימים, קבוצות שרירים, תרגילים, סטים, חזרות וזמני מנוחה. לכל תרגיל אפשר לצרף סרטון.</li><li><svg aria-hidden="true" viewBox="0 0 32 32" width="36" height="36"><path d="M3 26v-3a8 6 0 0 1 16 0v3M11 14a5 5 0 1 1 0-10a5 5 0 1 1 0 10M25 10v10m-5-5h10"/></svg><h3>המתאמן מתקין ונכנס</h3>שולחים קישור ופרטי כניסה. המתאמן פותח את הקישור בטלפון, מוסיף את ProTrack למסך הבית ונכנס לתוכנית האישית שלו.</li><li><svg aria-hidden="true" viewBox="0 0 32 32" width="36" height="36"><path d="M16 29a13 13 0 1 1 0-26a13 13 0 1 1 0 26 M9 16l5 5 9-10"/></svg><h3>מתאמנים ומתקדמים</h3>המתאמן מתעד כל סט וריצה. אתם עוקבים אחרי הביצועים, ובשיחת המעקב מחליטים יחד מה לשנות בשבוע הבא.</li></ol>
-</section>
-<section class="wrap block" id="faq">
-<h2>שאלות נפוצות</h2>
-<details><summary>כמה עולה להשתמש ב־ProTrack?</summary><p>החודש הראשון בחינם. לאחר מכן המשך השימוש במערכת כרוך בתשלום.</p></details>
 
-<details><summary>מה המתאמן רואה באפליקציה?</summary><p>את תוכנית האימונים והתפריט ששויכו לו, את נתוני ההתקדמות האישיים ואת הצ׳אט עם המאמן.</p></details>
-<details><summary>אילו נתונים אפשר לתעד ביומן התזונה?</summary><p>אפשר לתעד ארוחות ולעקוב אחרי קלוריות וחלבון במהלך היום.</p></details>
-<details><summary>איך עובדות בקשות התשלום?</summary><p>המאמן שולח בקשה לתשלום בצ׳אט והמתאמן מסמן „שילמתי”.</p></details>
+<section class="sec w" id="faq">
+  <h2 class="split">שאלות נפוצות</h2>
+  <div class="faq">
+    <details data-r><summary>כמה עולה להשתמש ב־ProTrack?</summary><p>החודש הראשון בחינם. לאחר מכן המשך השימוש במערכת כרוך בתשלום.</p></details>
+    <details data-r><summary>מה המתאמן רואה באפליקציה?</summary><p>את תוכנית האימונים והתפריט ששויכו לו, את נתוני ההתקדמות האישיים ואת הצ׳אט עם המאמן.</p></details>
+    <details data-r><summary>אילו נתונים אפשר לתעד ביומן התזונה?</summary><p>אפשר לתעד ארוחות ולעקוב אחרי קלוריות וחלבון במהלך היום.</p></details>
+    <details data-r><summary>צריך להוריד אפליקציה מהחנות?</summary><p>לא. המתאמן פותח קישור בטלפון ומוסיף את ProTrack למסך הבית.</p></details>
+    <details data-r><summary>זה עובד גם באייפון וגם באנדרואיד?</summary><p>כן. ProTrack עובד מהדפדפן בכל טלפון, ואפשר להוסיף אותו למסך הבית.</p></details>
+    <details data-r><summary>איך המתאמן מקבל פרטי כניסה?</summary><p>המאמן יוצר לכל מתאמן שם משתמש וסיסמה ושולח לו אותם יחד עם הקישור.</p></details>
+    <details data-r><summary>אפשר לצרף סרטון הדרכה לכל תרגיל?</summary><p>כן. לכל תרגיל בתוכנית אפשר לצרף סרטון, והוא מחכה למתאמן במסך האימון.</p></details>
+  </div>
 </section>
-<section id="signup" class="wrap block">
-<span class="label">חודש ראשון חינם, לאחר מכן בתשלום</span>
-<h2>מוכנים לצרף את המתאמן הראשון?</h2>
 
-<p class="disclosure">ההרשמה נפתחת באפליקציה נפרדת. המחיר ותנאי החיוב והביטול לאחר החודש הראשון טרם נקבעו. <a href="info.html#terms">תנאי השימוש בדף</a></p><a referrerpolicy="no-referrer" rel="noopener noreferrer" href="https://dvircederboim.github.io/Protrack/" class="cta">להתחלת החודש הראשון ←</a>
+<section class="sec w" id="signup">
+  <div class="join" data-r>
+    <span class="label">חודש ראשון חינם, לאחר מכן בתשלום</span>
+    <h2>מוכנים לצרף את המתאמן הראשון?</h2>
+    <div class="btns"><a class="cta" href="#lead" data-lead-open>להתחלת החודש הראשון ←</a></div>
+  </div>
 </section>
 </main>
-<footer class="wrap"><a class="brand" href="#top"><img src="icons/icon-192.png" alt="" width="30" height="30">ProTrack</a><a href="#demo">הדגמה</a><a href="#assistant">עוזר AI אישי</a><a href="#faq">שאלות נפוצות</a><a referrerpolicy="no-referrer" rel="noopener noreferrer" href="https://dvircederboim.github.io/Protrack/">כניסה למערכת</a><div class="rights"><a href="info.html#access">הצהרת נגישות</a><a href="info.html#privacy">מדיניות פרטיות</a><a href="info.html#terms">תנאי שימוש</a><a href="info.html#contact">יצירת קשר ודיווח</a></div></footer>
 
-<script src="visual.js?v=4" defer></script></body></html>
+<footer>
+  <a class="brand" href="#top"><img src="icons/icon-192.png" alt="" width="28" height="28">ProTrack</a>
+  <div class="fl"><a href="#tour">הדגמה</a><a href="#assistant">עוזר AI אישי</a><a href="#faq">שאלות נפוצות</a></div>
+  <div class="fl s"><a href="info.html#access">הצהרת נגישות</a><a href="info.html#privacy">מדיניות פרטיות</a><a href="info.html#terms">תנאי שימוש</a><a href="info.html#contact">יצירת קשר ודיווח</a></div>
+</footer>
+
+<style>
+#lead{box-sizing:border-box;border:1px solid #92646d;background:#241016;color:#fff4f5;border-radius:28px;width:min(92vw,530px);max-height:92vh;padding:30px;box-shadow:0 25px 100px #000b;overflow:auto;font:18px/1.55 Heebo,Arial,sans-serif;margin:auto}#lead::backdrop{background:#080204bd;backdrop-filter:blur(10px)}#lead .lead-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}#lead .lead-eyebrow{color:#f4a6b0;font-size:14px;font-weight:700}#lead h2{font-size:32px;line-height:1.2;margin:5px 0 10px}#lead .lead-close{border:1px solid #76535b;background:#30171e;color:#fff;border-radius:50%;width:44px;height:44px;flex-shrink:0;font-size:26px;line-height:1;cursor:pointer}#lead .lead-intro{color:#dac9cc;margin:0 0 20px}#lead label{display:block;font-size:15px;font-weight:700;margin:14px 0 6px}#lead input,#lead select{box-sizing:border-box;display:block;width:100%;height:50px;border:1px solid #745259;border-radius:12px;background:#160a0d;color:#fff;padding:10px 14px;font:inherit;font-size:17px}#lead input:focus,#lead select:focus{outline:2px solid #f596a5;outline-offset:2px}#lead input::placeholder{color:#aa9197}#lead .lead-send{display:block;width:100%;margin-top:24px;background:#e91f3e;color:#fff;border:0;border-radius:60px;padding:15px 28px;font:inherit;font-weight:900;cursor:pointer}#lead .lead-privacy{font-size:13px;color:#ccb6bb;margin:13px 0 0}@media(max-width:760px){#lead{padding:22px;border-radius:22px}#lead h2{font-size:27px}}
+</style><dialog id="lead" dir="rtl" aria-labelledby="lead-title"><div class="lead-head"><div><span class="lead-eyebrow">חודש ראשון חינם</span><h2 id="lead-title">נתחיל בכמה פרטים קצרים</h2></div><button class="lead-close" type="button" aria-label="סגירה">×</button></div><p class="lead-intro">נחזור אליך כדי להכיר את הצרכים שלך ולהתחיל עם ProTrack.</p><form id="lead-form"><label for="lead-name">שם מלא</label><input id="lead-name" name="name" autocomplete="name" placeholder="איך קוראים לך?" required><label for="lead-phone">טלפון</label><input id="lead-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="050-000-0000" required><label for="lead-email">כתובת מייל</label><input id="lead-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required><label for="lead-trainees">כמה מתאמנים פעילים יש לך היום?</label><select id="lead-trainees" name="trainees" required><option value="" disabled selected>בחרו טווח</option><option>עד 5</option><option>6–15</option><option>16–30</option><option>31–60</option><option>יותר מ־60</option></select><button class="lead-send" type="submit">שליחת הפרטים ←</button><p class="lead-privacy">הפרטים נשמרים אצלנו באמצעות Google Forms ומשמשים רק ליצירת קשר לגבי ההתנסות. <a href="info.html#privacy">מדיניות פרטיות</a></p></form><div class="lead-done" hidden><h2>תודה, קיבלנו את הפרטים</h2><p class="lead-intro">נחזור אליך בקרוב לשיחה קצרה.</p><button class="lead-send lead-ok" type="button">סגירה</button></div></dialog>
+</body>
+</html>
