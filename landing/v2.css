@@ -156,3 +156,5 @@ footer{padding:36px var(--g) 44px;display:grid;gap:14px;justify-items:center;bor
   .chap article{display:none}.chap article.on{display:block}
 }
 #lead{text-align:right}
+#lead.sent .lead-head>div,#lead.sent>.lead-intro{display:none}
+#lead.sent .lead-head{justify-content:flex-end}
