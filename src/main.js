@@ -3252,6 +3252,7 @@ function rebrandSvg29(root){if(brand29().toUpperCase()===BR29)return;
  root.querySelectorAll('[stroke="#E11D2E" i],[fill="#E11D2E" i],[stop-color="#E11D2E" i]').forEach(e=>{["stroke","fill","stop-color"].forEach(a=>{if((e.getAttribute(a)||"").toUpperCase()===BR29)e.style.setProperty(a,"var(--red)")})});
  root.querySelectorAll('[style*="E11D2E" i]').forEach(e=>{e.setAttribute("style",e.getAttribute("style").replace(/#E11D2E/gi,"var(--red)"))});
  root.querySelectorAll('stop[stop-color="#8a1020" i]').forEach(e=>e.style.setProperty("stop-color","color-mix(in oklab,var(--red) 55%,#000)"));
+ root.querySelectorAll('[style*="225,29,46"]').forEach(e=>{e.setAttribute("style",e.getAttribute("style").replace(/rgba\(225,\s*29,\s*46,\s*([0-9.]+)\)/g,(m,x)=>`color-mix(in oklab,var(--red) ${Math.round(+x*100)}%,transparent)`))});
  root.querySelectorAll('stop[stop-color="#ffb3bc" i]').forEach(e=>e.style.setProperty("stop-color","color-mix(in oklab,var(--red) 35%,#fff)"))}
 
 /* ---------- overview widgets ---------- */
