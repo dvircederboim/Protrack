@@ -1,13 +1,13 @@
 # 02 — ארכיטקטורה
 
-סטטוס: **הצעה**. הטכנולוגיות הן ברירת מחדל מוצעת (§3), לא תשתית שנבדקה. בחירה סופית: D-02.
+סטטוס: **הצעה**. פלטפורמה הוחלטה: **Cloudflare** (D-02). מגבלות ומחירים של כל רכיב טרם אומתו.
 
 ## תרשים רכיבים
 
 ```mermaid
 flowchart TB
   Owner([בעלים])
-  subgraph UI[חדר בקרה — Next.js, RTL]
+  subgraph UI[חדר בקרה — RTL]
     Dash[דשבורד / מסכים]
     Chat[צ׳אט עם המנהל]
   end
@@ -18,7 +18,7 @@ flowchart TB
   Owner --> UI
   Owner -.-> Channels
 
-  subgraph API[שרת API]
+  subgraph API[Worker: protrack-control]
     Auth[אימות בעלים]
     Gate{{"Policy Gate\nכל קריאת כלי עוברת כאן"}}
     Appr[שירות אישורים]
@@ -30,7 +30,7 @@ flowchart TB
   Channels -.-> Auth
 
   subgraph Orchestr[מנוע תזמור]
-    Q[(תור עמיד\nBullMQ/Redis או pg-boss)]
+    Q[(תור עמיד\nQueues / Durable Object)]
     W[עובדי משימות\ncheckpoints]
     Mgr[מנהל ראשי]
     Agents[סוכני פיילוט]
@@ -52,7 +52,7 @@ flowchart TB
   end
   Gate -- "מאושר בלבד" --> Adapters
 
-  DB[(PostgreSQL\nמרחבים: אישי / עסקי / לקוחות)]
+  DB[(D1\nמרחבים: אישי / עסקי / לקוחות)]
   Audit[(יומן ביקורת\nappend-only + hash chain)]
   Store[(אחסון תוצרים\nchecksum + גרסה)]
   Vault[(כספת סודות)]
@@ -62,6 +62,23 @@ flowchart TB
   Adapters --- Vault
   Backup[גיבוי מוצפן + בדיקת שחזור] --- DB & Store & Audit
 ```
+
+## מיפוי לרכיבי Cloudflare
+| רכיב לוגי | רכיב Cloudflare | הערה |
+|---|---|---|
+| ממשק ניהול | Pages / Static Assets של Worker | RTL, נגיש לנייד |
+| שרת API + Policy Gate | Worker נפרד, למשל `protrack-control` | לא משתף קוד או bindings עם `protrack-push` |
+| מסד נתונים | D1 (SQLite) | מרחבים: אישי / עסקי / לקוחות (בסיסי נתונים נפרדים או הפרדה קשיחה) |
+| תקציב, עצירת חירום, נעילות | Durable Object אחד לכל תחום תקציב | Durable Object מעבד בקשות אחת-אחת, ולכן הזמנת תקציב אטומית בלי מרוץ (AT-06) |
+| תור משימות | Queues, או תור בתוך Durable Object אם Queues אינו זמין בתוכנית | טרם אומת |
+| זרימות ארוכות + checkpoints | Workflows או Durable Object עם alarms | טרם אומת |
+| תוצרים | R2 | checksum + גרסה |
+| דוחות מתוזמנים | Cron Triggers, שעה לפי Asia/Jerusalem מחושבת בקוד | AT-30 |
+| סודות | Worker Secrets (`wrangler secret`) | לא בקוד ולא בהנחיות מודל |
+| יומן ביקורת | טבלת D1, INSERT בלבד דרך ה-Gate + שרשרת hash | AT-22 |
+| גיבוי | D1 Time Travel + ייצוא מוצפן ל-R2 | נדרש לאמת שמירה ושחזור; D-09 |
+| סביבות | dev / staging / prod כ-environments נפרדים ב-wrangler, עם D1, R2 וסודות נפרדים | §15.6 |
+| מודלים | Claude API דרך שכבת מודלים, וספק דמה לבדיקות | Workers AI קיים בחשבון; לא יקבל נתונים ללא הרשאה (R-050) |
 
 ## עקרון מרכזי: Policy Gate
 המודל **מציע** פעולה; השרת **מחליט**. כל קריאת כלי (מודל, מתאם חיצוני, כתיבה למסד) נבנית כ-`ActionRequest` ועוברת בסדר קבוע:
@@ -80,17 +97,17 @@ flowchart TB
 | נושא | הצעה | נימוק |
 |---|---|---|
 | `action_hash` | SHA-256 על JSON קנוני של {פעולה, יעד, פרמטרים, גרסת תוצר, גרסת סוכן} | כל שינוי מהותי מבטל אישור אוטומטית (R-007) |
-| תור | התחלה עם `pg-boss` על PostgreSQL; מעבר ל-BullMQ אם נדרש | רכיב תשתית אחד פחות, טרנזקציה משותפת עם תקציב ו-idempotency |
+| תור | Cloudflare Queues או Durable Object; idempotency ב-D1 עם מפתח ייחודי | ללא Redis |
 | יומן | טבלת `events` עם `prev_hash`; הרשאת INSERT בלבד לתפקיד האפליקציה | עמידות לשינוי (R-012) |
 | פעולה חיצונית | רישום "יוצא" לפני שליחה, "הושלם/נכשל" אחרי; קריסה בין השניים → `unknown` → הסלמה, ללא retry | R-023 |
 | סימולציה | הסביבה בוחרת מתאם (registry); בסביבת test/sim מתאמים חיים אינם נרשמים כלל | הוכחה מבנית ש-sim לא יכול לפרסם (AT-26) |
 | שעון | שירות שעון מוזרק, להרצת דוחות ותזמונים בשעון מדומה | AT-15 |
 | n8n | רק לאוטומציות דטרמיניסטיות, וגם הן דרך ה-Gate | §3 |
 
-## מבנה מאגר מוצע (לאחר החלטה D-01)
+## מבנה מוצע בתוך `control-center/`
 ```
-apps/web          Next.js — חדר הבקרה
-apps/worker       עובדי תור
+apps/web          ממשק חדר הבקרה
+apps/worker       Worker: API, Gate, תור, cron
 packages/core     policy gate, approvals, budget, state machines (ללא תלות ב-IO)
 packages/db       סכמה + מיגרציות
 packages/models   שכבת מודלים + ספק דמה
