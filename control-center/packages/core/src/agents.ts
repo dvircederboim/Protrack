@@ -10,6 +10,7 @@ import type { AuditLog } from "./audit";
 import type { BudgetLedger, Limits } from "./budget";
 import { hashOf } from "./hash";
 import { EMPTY_POLICY, expandsPermissions, intersectPolicies, validatePolicy } from "./policy";
+import type { Sql, SqlValue } from "./sql";
 import { Forbidden, type Actor, type AgentMode, type Clock, type Policy } from "./types";
 
 export interface AgentConfig {
@@ -66,12 +67,75 @@ export interface RegistryConfig {
   changeApprovalTtlMs: number;
 }
 
-export class ControlState {
-  private kill = false;
-  constructor(private clock: Clock, private cfg: { stepUpWindowMs: number }, private audit: AuditLog) {}
+/** SQL-backed agent table with a Map-like surface. Versions are append-only. */
+class AgentTable {
+  constructor(private sql: Sql) {}
+  has(id: string) {
+    return this.sql.exec("SELECT 1 FROM agents WHERE id = ?", id).length > 0;
+  }
+  get(id: string): Agent | undefined {
+    const r = this.sql.exec("SELECT * FROM agents WHERE id = ?", id)[0];
+    return r ? this.build(r) : undefined;
+  }
+  values(): Agent[] {
+    return this.sql.exec("SELECT * FROM agents ORDER BY rowid").map((r) => this.build(r));
+  }
+  private build(r: Record<string, SqlValue>): Agent {
+    const versions = this.sql
+      .exec<{ data: string }>("SELECT data FROM agent_versions WHERE agent_id = ? ORDER BY version", String(r.id))
+      .map((v) => JSON.parse(String(v.data)) as AgentVersion);
+    return {
+      id: String(r.id),
+      role: String(r.role),
+      departmentId: String(r.department_id),
+      reportsTo: r.reports_to === null ? undefined : String(r.reports_to),
+      dependsOn: JSON.parse(String(r.depends_on)),
+      mode: r.mode as AgentMode,
+      lifecycle: r.lifecycle as Lifecycle,
+      pilot: Number(r.pilot) === 1,
+      versions,
+      simulatedVersions: JSON.parse(String(r.simulated_versions)),
+    };
+  }
+  /** Saves the agent's current state and appends any versions not stored yet. */
+  set(id: string, a: Agent) {
+    this.sql.transaction(() => {
+      this.sql.exec(
+        "INSERT INTO agents (id, role, department_id, reports_to, depends_on, mode, lifecycle, pilot, simulated_versions) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET role = excluded.role, department_id = excluded.department_id, reports_to = excluded.reports_to, depends_on = excluded.depends_on, mode = excluded.mode, lifecycle = excluded.lifecycle, pilot = excluded.pilot, simulated_versions = excluded.simulated_versions",
+        id, a.role, a.departmentId, a.reportsTo ?? null, JSON.stringify(a.dependsOn), a.mode, a.lifecycle, a.pilot ? 1 : 0, JSON.stringify(a.simulatedVersions),
+      );
+      for (const v of a.versions) {
+        this.sql.exec("INSERT INTO agent_versions (agent_id, version, data) VALUES (?,?,?) ON CONFLICT(agent_id, version) DO NOTHING", id, v.version, JSON.stringify(v));
+      }
+    });
+  }
+}
 
-  get killSwitch() {
-    return this.kill;
+class DepartmentTable {
+  constructor(private sql: Sql) {}
+  has(id: string) {
+    return this.sql.exec("SELECT 1 FROM departments WHERE id = ?", id).length > 0;
+  }
+  get(id: string): Department | undefined {
+    const r = this.sql.exec("SELECT * FROM departments WHERE id = ?", id)[0];
+    return r ? { id: String(r.id), name: String(r.name), managerAgentId: r.manager_agent_id === null ? undefined : String(r.manager_agent_id), budget: { daily: Number(r.daily), monthly: Number(r.monthly) } } : undefined;
+  }
+  values(): Department[] {
+    return this.sql.exec<{ id: string }>("SELECT id FROM departments ORDER BY rowid").map((r) => this.get(String(r.id))!);
+  }
+  set(id: string, d: Department) {
+    this.sql.exec("INSERT INTO departments (id, name, manager_agent_id, daily, monthly) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, manager_agent_id = excluded.manager_agent_id, daily = excluded.daily, monthly = excluded.monthly", id, d.name, d.managerAgentId ?? null, d.budget.daily, d.budget.monthly);
+  }
+}
+
+export class ControlState {
+  constructor(private sql: Sql, private clock: Clock, private cfg: { stepUpWindowMs: number }, private audit: AuditLog) {}
+
+  get killSwitch(): boolean {
+    return this.sql.exec<{ value: string }>("SELECT value FROM kv WHERE key = 'kill_switch'")[0]?.value === "1";
+  }
+  private set kill(on: boolean) {
+    this.sql.exec("INSERT INTO kv (key, value) VALUES ('kill_switch', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", on ? "1" : "0");
   }
 
   /** Anyone trusted (owner or system watchdog) may stop everything. */
@@ -94,26 +158,33 @@ export function actorName(a: Actor): string {
 }
 
 export class AgentRegistry {
-  private agents = new Map<string, Agent>();
-  private departments = new Map<string, Department>();
+  private agents: AgentTable;
+  private departments: DepartmentTable;
 
   constructor(
+    sql: Sql,
     private clock: Clock,
     private cfg: RegistryConfig,
     private approvals: ApprovalStore,
     private budget: BudgetLedger,
     private audit: AuditLog,
-  ) {}
+  ) {
+    this.agents = new AgentTable(sql);
+    this.departments = new DepartmentTable(sql);
+  }
 
   // ---------- reads ----------
   get(id: string): Agent | undefined {
     return this.agents.get(id);
   }
   list(): Agent[] {
-    return [...this.agents.values()];
+    return this.agents.values();
   }
   department(id: string): Department | undefined {
     return this.departments.get(id);
+  }
+  listDepartments(): Department[] {
+    return this.departments.values();
   }
   current(a: Agent): AgentVersion {
     const v = a.versions[a.versions.length - 1];
@@ -202,6 +273,7 @@ export class AgentRegistry {
     this.budget.setLimit(`agent:${a.id}`, next.budget);
     // A changed agent must pass simulation and be approved again before running live.
     if (a.mode === "active") a.mode = "paused";
+    this.agents.set(a.id, a);
     await this.audit.append({ actor: "owner", action: "agent.update_config", target: a.id, result: "ok", detail: { version: next.version, reason } });
     return next;
   }
@@ -213,6 +285,7 @@ export class AgentRegistry {
     this.assertStructure(draft);
     a.reportsTo = draft.reportsTo;
     a.dependsOn = draft.dependsOn;
+    this.agents.set(a.id, a);
   }
 
   /** off / paused: owner or system. simulation: owner, needs a valid config. active: only through an approved "activate" change. */
@@ -228,6 +301,7 @@ export class AgentRegistry {
     // without a fresh passkey step-up.
     if (a.lifecycle === "archived") throw new Forbidden("agent_archived");
     a.mode = mode;
+    this.agents.set(a.id, a);
     if (mode === "off") {
       const n = this.approvals.revokeForAgent(agentId);
       await this.audit.append({ actor: actorName(actor), action: "agent.mode", target: agentId, result: "ok", detail: { mode, revokedApprovals: n } });
@@ -241,6 +315,7 @@ export class AgentRegistry {
     const a = this.mustGet(agentId);
     a.mode = "off";
     a.lifecycle = "archived";
+    this.agents.set(a.id, a);
     this.approvals.revokeForAgent(agentId);
     await this.audit.append({ actor: "owner", action: "agent.archive", target: agentId, result: "ok" });
   }
@@ -250,6 +325,7 @@ export class AgentRegistry {
     if (actor.kind === "agent") throw new Forbidden("agent_cannot_mark_simulation");
     const a = this.mustGet(agentId);
     if (!a.simulatedVersions.includes(version)) a.simulatedVersions.push(version);
+    this.agents.set(a.id, a);
   }
 
   // ---------- changes that need an approval ----------
@@ -324,6 +400,7 @@ export class AgentRegistry {
       // A new version must be simulated again before it may run live.
       if (a.mode === "active") a.mode = "paused";
     }
+    this.agents.set(a.id, a);
     await this.audit.append({ actor: "owner", action: `agent.${change.type}.apply`, target: a.id, result: "ok", actionHash: h, detail: { version: this.current(a).version } });
     return a;
   }
@@ -372,7 +449,7 @@ export class AgentRegistry {
     if (dept) {
       let daily = 0;
       let monthly = 0;
-      for (const x of [...this.agents.values()].filter((x) => x.id !== a.id).concat(a)) {
+      for (const x of this.agents.values().filter((x) => x.id !== a.id).concat(a)) {
         if (x.departmentId !== dept.id || x.lifecycle === "archived") continue;
         const b = (x.id === a.id ? a : x).versions[(x.id === a.id ? a : x).versions.length - 1]!.budget;
         daily += b.daily;

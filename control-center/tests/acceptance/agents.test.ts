@@ -132,18 +132,17 @@ describe("AT-16 / AT-25 policy changes need approval; rollback never restores re
 });
 
 describe("AT-22 audit log is tamper-evident and holds no secrets", () => {
-  it("detects an edited or deleted row", async () => {
+  it("detects an edited or deleted row, even when changed directly in the database", async () => {
     const t = setup();
     await agentWithPolicy(t, "mkt", P.model, { mode: "active" });
     await t.core.gate.execute(req({ agentId: "mkt", action: "model.generate" }));
     expect(await t.core.audit.verify()).toBeNull();
-    const rows = t.core.audit.__unsafeRawRows();
-    rows[3] = { ...rows[3]!, result: "ok-edited" };
+    t.sql.exec("UPDATE audit SET result = 'ok-edited' WHERE seq = 4");
     expect(await t.core.audit.verify()).toBe(4);
     const t2 = setup();
     await agentWithPolicy(t2, "mkt", P.model);
-    t2.core.audit.__unsafeRawRows().splice(1, 1);
-    expect(await t2.core.audit.verify()).toBe(3);
+    t2.sql.exec("DELETE FROM audit WHERE seq = 2");
+    expect(await t2.core.audit.verify()).toBe(2);
   });
 
   it("rows are frozen and secrets are redacted", async () => {

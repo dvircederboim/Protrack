@@ -1,13 +1,16 @@
 // Test fixtures. All numbers here are test values, not proposed operational values.
 
 import { createCore, FakeClock, MockAdapter, type ActionRequest, type Actor, type Env, type Policy } from "../packages/core/src/index";
+import { nodeSql } from "../packages/core/src/sql-node";
 
 export const HOUR = 3_600_000;
 export const MIN = 60_000;
 
 export function setup(env: Env = "test") {
   const clock = new FakeClock();
+  const sql = nodeSql();
   const core = createCore({
+    sql,
     env,
     clock,
     stepUpWindowMs: 5 * MIN,
@@ -26,7 +29,7 @@ export function setup(env: Env = "test") {
     report: new MockAdapter("report", false),
   };
   for (const m of Object.values(mocks)) core.adapters.register(m);
-  return { clock, core, owner, mocks };
+  return { clock, core, owner, mocks, sql };
 }
 
 let n = 0;

@@ -2,6 +2,7 @@
 // any material change produces a different hash, so the old approval no longer matches.
 // One-time: consumed on use. Expired, rejected, revoked or consumed approvals never match.
 
+import { newId, type Sql, type SqlValue } from "./sql";
 import { Forbidden, type Actor, type Clock } from "./types";
 
 export type ApprovalStatus = "pending" | "approved" | "rejected" | "expired" | "consumed" | "revoked";
@@ -31,100 +32,102 @@ export interface Approval {
 }
 
 export interface ApprovalConfig {
-  /** How long the owner has a passkey step-up before deciding again (D-03). */
+  /** How long the owner's passkey step-up stays fresh (D-03, operational value D-12). */
   stepUpWindowMs: number;
 }
 
 export function assertFreshOwner(actor: Actor, now: number, windowMs: number): void {
   if (actor.kind !== "owner") throw new Forbidden("owner_only", "רק הבעלים רשאי לבצע פעולה זו");
   if (actor.stepUpAt === undefined || now - actor.stepUpAt > windowMs || actor.stepUpAt > now) {
-    throw new Forbidden("step_up_required", "נדרש אימות Passkey מחדש");
+    throw new Forbidden("step_up_required", "נדרש אימות מפתח גישה מחדש");
   }
 }
 
+function fromRow(r: Record<string, SqlValue>): Approval {
+  return {
+    id: String(r.id),
+    agentId: String(r.agent_id),
+    actionHash: String(r.action_hash),
+    details: JSON.parse(String(r.details)),
+    status: r.status as ApprovalStatus,
+    createdAt: Number(r.created_at),
+    expiresAt: Number(r.expires_at),
+    decidedAt: r.decided_at === null ? undefined : Number(r.decided_at),
+    decidedBy: r.decided_by === null ? undefined : "owner",
+  };
+}
+
 export class ApprovalStore {
-  private items = new Map<string, Approval>();
-  private seq = 0;
+  constructor(private sql: Sql, private clock: Clock, private cfg: ApprovalConfig) {}
 
-  constructor(private clock: Clock, private cfg: ApprovalConfig) {}
-
-  private refresh(a: Approval): Approval {
-    if ((a.status === "pending" || a.status === "approved") && this.clock.now() >= a.expiresAt) {
-      a.status = "expired";
-    }
-    return a;
+  private expireDue() {
+    this.sql.exec("UPDATE approvals SET status = 'expired' WHERE status IN ('pending','approved') AND expires_at <= ?", this.clock.now());
   }
 
   get(id: string): Approval | undefined {
-    const a = this.items.get(id);
-    return a ? { ...this.refresh(a) } : undefined;
+    this.expireDue();
+    const r = this.sql.exec("SELECT * FROM approvals WHERE id = ?", id)[0];
+    return r ? fromRow(r) : undefined;
   }
 
-  list(): Approval[] {
-    return [...this.items.values()].map((a) => ({ ...this.refresh(a) }));
+  list(limit = 200): Approval[] {
+    this.expireDue();
+    return this.sql.exec("SELECT * FROM approvals ORDER BY created_at DESC LIMIT ?", limit).map(fromRow);
   }
 
   /** Returns the open pending request for this hash, or creates one. */
   request(agentId: string, actionHash: string, details: ApprovalDetails, ttlMs: number): Approval {
-    for (const a of this.items.values()) {
-      if (a.actionHash === actionHash && this.refresh(a).status === "pending") return { ...a };
-    }
+    this.expireDue();
+    const open = this.sql.exec("SELECT * FROM approvals WHERE action_hash = ? AND status = 'pending' LIMIT 1", actionHash)[0];
+    if (open) return fromRow(open);
     const now = this.clock.now();
-    const a: Approval = {
-      id: `apr_${++this.seq}`,
+    const id = newId("apr");
+    this.sql.exec(
+      "INSERT INTO approvals (id, agent_id, action_hash, details, status, created_at, expires_at) VALUES (?,?,?,?, 'pending', ?, ?)",
+      id,
       agentId,
       actionHash,
-      details,
-      status: "pending",
-      createdAt: now,
-      expiresAt: now + ttlMs,
-    };
-    this.items.set(a.id, a);
-    return { ...a };
+      JSON.stringify(details),
+      now,
+      now + ttlMs,
+    );
+    return this.get(id)!;
   }
 
   decide(actor: Actor, id: string, decision: "approve" | "reject"): Approval {
     const now = this.clock.now();
     assertFreshOwner(actor, now, this.cfg.stepUpWindowMs);
-    const a = this.items.get(id);
+    const a = this.get(id);
     if (!a) throw new Forbidden("approval_not_found");
-    if (this.refresh(a).status !== "pending") throw new Forbidden("approval_not_pending", `status=${a.status}`);
-    a.status = decision === "approve" ? "approved" : "rejected";
-    a.decidedAt = now;
-    a.decidedBy = "owner";
-    return { ...a };
+    if (a.status !== "pending") throw new Forbidden("approval_not_pending", `status=${a.status}`);
+    this.sql.exec(
+      "UPDATE approvals SET status = ?, decided_at = ?, decided_by = 'owner' WHERE id = ? AND status = 'pending'",
+      decision === "approve" ? "approved" : "rejected",
+      now,
+      id,
+    );
+    return this.get(id)!;
   }
 
   /** An approved, unexpired, unconsumed approval for exactly this hash. */
   findUsable(actionHash: string): Approval | undefined {
-    for (const a of this.items.values()) {
-      if (a.actionHash === actionHash && this.refresh(a).status === "approved") return { ...a };
-    }
-    return undefined;
+    this.expireDue();
+    const r = this.sql.exec("SELECT * FROM approvals WHERE action_hash = ? AND status = 'approved' LIMIT 1", actionHash)[0];
+    return r ? fromRow(r) : undefined;
   }
 
   isRejected(actionHash: string): boolean {
-    for (const a of this.items.values()) if (a.actionHash === actionHash && a.status === "rejected") return true;
-    return false;
+    return this.sql.exec("SELECT 1 FROM approvals WHERE action_hash = ? AND status = 'rejected' LIMIT 1", actionHash).length > 0;
   }
 
   /** Atomic: true only for the one caller that turns approved → consumed. */
   consume(id: string): boolean {
-    const a = this.items.get(id);
-    if (!a || this.refresh(a).status !== "approved") return false;
-    a.status = "consumed";
-    return true;
+    this.expireDue();
+    return this.sql.exec("UPDATE approvals SET status = 'consumed' WHERE id = ? AND status = 'approved' RETURNING id", id).length === 1;
   }
 
   /** §6: turning an agent off voids its open approvals; turning it back on does not restore them. */
   revokeForAgent(agentId: string): number {
-    let n = 0;
-    for (const a of this.items.values()) {
-      if (a.agentId === agentId && (a.status === "pending" || a.status === "approved")) {
-        a.status = "revoked";
-        n++;
-      }
-    }
-    return n;
+    return this.sql.exec("UPDATE approvals SET status = 'revoked' WHERE agent_id = ? AND status IN ('pending','approved') RETURNING id", agentId).length;
   }
 }
