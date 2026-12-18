@@ -166,6 +166,13 @@ export class ControlPlane extends DurableObject<Env> {
         await this.core.audit.append({ actor: "owner", action: "assistant.revoke", target: m[1]!, result: "ok", detail: { tokens: n } });
         return json({ ok: true, revoked: n });
       }
+      if (route === "POST /api/assistants/key") {
+        this.needStepUp(session);
+        const b = await body<{ name?: string }>(req);
+        const k = await this.oauth.personalKey(String(b.name ?? "מפתח אישי"));
+        await this.core.audit.append({ actor: "owner", action: "assistant.key_created", target: k.clientId, result: "ok" });
+        return json(k);
+      }
       if (route === "POST /oauth/approve" || route === "POST /oauth/deny") {
         const b = await body<Record<string, string>>(req);
         const ar = this.oauth.parseAuthorize(b);
@@ -196,6 +203,38 @@ export class ControlPlane extends DurableObject<Env> {
 
   /** Public endpoints for MCP clients. Returns undefined when the path is not one of them. */
   private async assistantRoutes(req: Request, url: URL): Promise<Response | undefined> {
+    const p = url.pathname;
+    const isPublic = p.startsWith("/.well-known/") || p === "/oauth/register" || p === "/oauth/token" || p === "/oauth/authorize" || p === "/mcp";
+    if (!isPublic) return this.assistantRoutesInner(req, url);
+    // Some assistants run parts of the connection from a browser: allow cross-origin calls
+    // to these endpoints. They need no cookies (bearer tokens and PKCE only).
+    const cors = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-headers": "authorization, content-type, mcp-protocol-version, mcp-session-id, last-event-id",
+      "access-control-expose-headers": "www-authenticate, mcp-session-id",
+      "access-control-max-age": "86400",
+    };
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    let res: Response | undefined;
+    try {
+      res = await this.assistantRoutesInner(req, url);
+    } catch (e) {
+      if (!(e instanceof OAuthError)) throw e;
+      this.oauth.log("error", `${p} ${e.error}: ${e.description} · ${this.ua(req)}`);
+      res = json({ error: e.error, error_description: e.description }, e.status);
+    }
+    if (!res) return undefined;
+    const h = new Headers(res.headers);
+    for (const [k, v] of Object.entries(cors)) h.set(k, v);
+    return new Response(res.body, { status: res.status, headers: h });
+  }
+
+  private ua(req: Request) {
+    return (req.headers.get("user-agent") ?? "no user-agent").slice(0, 120);
+  }
+
+  private async assistantRoutesInner(req: Request, url: URL): Promise<Response | undefined> {
     const origin = this.env.ORIGIN;
     const p = url.pathname;
     if (req.method === "GET" && (p === "/.well-known/oauth-authorization-server" || p.startsWith("/.well-known/oauth-authorization-server/"))) return json(this.oauth.metadata(origin));
@@ -205,13 +244,20 @@ export class ControlPlane extends DurableObject<Env> {
       this.checkPost(req);
       return json({ redirect: this.oauth.deny(this.oauth.parseAuthorize(await body(req))) });
     }
-    if (req.method === "POST" && p === "/oauth/register") return json(this.oauth.register(await body(req)), 201);
+    if (req.method === "POST" && p === "/oauth/register") {
+      const r = this.oauth.register(await body(req));
+      this.oauth.log("register", `${r.client_name} · ${r.redirect_uris.join(" ")} · ${this.ua(req)}`);
+      return json(r, 201);
+    }
     if (req.method === "POST" && p === "/oauth/token") {
       const form = new URLSearchParams(await req.text());
-      return json(await this.oauth.token(form));
+      const t = await this.oauth.token(form);
+      this.oauth.log("token", `${form.get("grant_type")} · ${this.ua(req)}`);
+      return json(t);
     }
     if (req.method === "GET" && p === "/oauth/authorize") {
       const ar = this.oauth.parseAuthorize(url.searchParams);
+      this.oauth.log("authorize", ar.clientName);
       const nonce = crypto.randomUUID().replace(/-/g, "");
       return new Response(consentPage(nonce, ar.clientName, Object.fromEntries(url.searchParams)), {
         headers: {
@@ -225,11 +271,15 @@ export class ControlPlane extends DurableObject<Env> {
     }
     if (p === "/mcp") {
       const client = await this.oauth.verify(req.headers.get("authorization"));
-      if (!client)
+      if (!client) {
+        const auth = req.headers.get("authorization");
+        this.oauth.log("unauthorized", `${req.method} · ${auth ? "token not valid" : "no authorization header"} · ${this.ua(req)}`);
         return new Response(JSON.stringify({ error: "invalid_token" }), {
           status: 401,
           headers: { "content-type": "application/json", "www-authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"` },
         });
+      }
+      this.oauth.log("call", client.name);
       return this.mcp.handle(req, client);
     }
     return undefined;
@@ -266,6 +316,7 @@ export class ControlPlane extends DurableObject<Env> {
       presets: Object.entries(PRESETS).map(([id, p]) => ({ id, label: p.label })),
       recoveryCodesLeft: this.auth.recoveryCodesLeft(),
       assistants: this.oauth.connected(),
+      assistantEvents: this.oauth.events(8),
       liveAdapters: c.adapters.liveCount(),
       systemUsage: c.budget.usage("system"),
       systemLimit: c.budget.getLimit("system") ?? null,

@@ -275,6 +275,21 @@ async function main() {
   check("after disconnect from the HUD, the token stops working", after.status === 401);
   const ref = await raw("/oauth/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form({ grant_type: "refresh_token", refresh_token: tok.refresh_token, client_id: reg.client_id }) });
   check("and the refresh token is revoked too", ref.status === 400);
+  // personal key (for assistants without OAuth login)
+  await page.click('[data-act="newkey"]');
+  await page.waitForFunction(() => /pcc_/.test(document.querySelector("#assistants")?.innerText || ""));
+  const pkey = (await page.locator("#assistants .ap .url").innerText()).trim();
+  const pk = await (await raw("/mcp", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + pkey }, body: JSON.stringify({ jsonrpc: "2.0", id: 5, method: "tools/list" }) })).json();
+  check("a personal key created in the HUD works for MCP", (pk.result?.tools || []).length === 7);
+  const pre = await raw("/mcp", { method: "OPTIONS", headers: { origin: "https://assistant.example", "access-control-request-method": "POST", "access-control-request-headers": "authorization, content-type" } });
+  check("browser-based assistants pass CORS preflight", pre.status === 204 && pre.headers.get("access-control-allow-origin") === "*");
+  await page.click('[data-act="hidekey"]');
+  await page.waitForFunction(() => document.querySelector("#assistants")?.innerText.includes("פנייה בלי הרשאה תקפה"));
+  check("the HUD shows recent connection attempts, including unauthorized ones", true);
+  await page.click('[data-act="revoke"]');
+  await page.waitForFunction(() => document.querySelector("#assistants")?.innerText.includes("אין עוזרים מחוברים"));
+  const pk2 = await raw("/mcp", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + pkey }, body: JSON.stringify({ jsonrpc: "2.0", id: 6, method: "tools/list" }) });
+  check("a disconnected personal key stops working", pk2.status === 401);
   await page.locator('#sector').waitFor();
   await page.click("#node-prod");
   await page.waitForSelector('#sector [data-id="bug_investigator"][data-mode="simulation"]');

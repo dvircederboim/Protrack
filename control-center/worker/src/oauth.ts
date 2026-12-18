@@ -10,11 +10,12 @@ import type { Sql } from "../../packages/core/src/sql";
 export const OAUTH_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS oauth_clients (client_id TEXT PRIMARY KEY, name TEXT NOT NULL, redirect_uris TEXT NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS oauth_codes (code_hash TEXT PRIMARY KEY, client_id TEXT NOT NULL, redirect_uri TEXT NOT NULL, challenge TEXT NOT NULL, expires_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS oauth_events (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, kind TEXT NOT NULL, detail TEXT)`,
   `CREATE TABLE IF NOT EXISTS oauth_tokens (token_hash TEXT PRIMARY KEY, kind TEXT NOT NULL, client_id TEXT NOT NULL, expires_at INTEGER NOT NULL, revoked INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, last_used INTEGER)`,
 ];
 
 /** Development values (operational decision D-12). */
-export const OAUTH_TTL = { codeMs: 5 * 60_000, accessMs: 60 * 60_000, refreshMs: 30 * 24 * 3_600_000, maxClients: 50 };
+export const OAUTH_TTL = { codeMs: 5 * 60_000, accessMs: 60 * 60_000, refreshMs: 30 * 24 * 3_600_000, personalKeyMs: 90 * 24 * 3_600_000, maxClients: 50 };
 
 export class OAuthError extends Error {
   constructor(public status: number, public error: string, public description: string) {
@@ -188,6 +189,27 @@ export class OAuth {
         this.now(),
       )
       .map((r) => ({ clientId: String(r.client_id), name: String(r.name), createdAt: Number(r.created_at), lastUsed: r.last_used === null ? null : Number(r.last_used), activeTokens: Number(r.n) }));
+  }
+
+  /** Connection attempts, for diagnosing a client that fails to connect. Keeps the last 100. */
+  log(kind: string, detail?: string) {
+    this.sql.exec("INSERT INTO oauth_events (at, kind, detail) VALUES (?,?,?)", this.now(), kind, detail ? detail.slice(0, 300) : null);
+    this.sql.exec("DELETE FROM oauth_events WHERE id <= (SELECT MAX(id) - 100 FROM oauth_events)");
+  }
+
+  events(limit = 10): { at: number; kind: string; detail: string | null }[] {
+    return this.sql.exec<{ at: number; kind: string; detail: string | null }>("SELECT at, kind, detail FROM oauth_events ORDER BY id DESC LIMIT ?", limit).map((r) => ({ at: Number(r.at), kind: String(r.kind), detail: r.detail === null ? null : String(r.detail) }));
+  }
+
+  /** A personal key for an assistant that cannot do the OAuth login. Shown once; revocable like any token. */
+  async personalKey(name: string): Promise<{ key: string; clientId: string; expiresAt: number }> {
+    const clientId = "pk_" + rand(12);
+    const now = this.now();
+    this.sql.exec("INSERT INTO oauth_clients (client_id, name, redirect_uris, created_at) VALUES (?,?, '[]', ?)", clientId, name.slice(0, 80) || "מפתח אישי", now);
+    const key = "pcc_" + rand(32);
+    const expiresAt = now + OAUTH_TTL.personalKeyMs;
+    this.sql.exec("INSERT INTO oauth_tokens (token_hash, kind, client_id, expires_at, created_at) VALUES (?, 'access', ?, ?, ?)", await sha256Hex(key), clientId, expiresAt, now);
+    return { key, clientId, expiresAt };
   }
 
   revoke(clientId: string): number {

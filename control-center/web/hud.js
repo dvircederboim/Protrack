@@ -14,7 +14,7 @@ const ACTION = {
   "analytics.read": "קריאת נתוני אתר", "memory.read": "קריאה מהזיכרון", "payment.send": "תשלום", "message.send": "שליחת הודעה", "code.push": "שינוי קוד",
   "kill_switch.engage": "עצירת חירום", "kill_switch.release": "חידוש פעילות", "agent.mode": "שינוי מצב סוכן", "agent.create": "יצירת סוכן",
   "department.create": "יצירת מחלקה", "agent.policy.request": "בקשת הרשאות", "agent.policy.apply": "החלת הרשאות", "agent.policy": "שינוי הרשאות",
-  "agent.activate": "הפעלת סוכן", "assistant.connect": "חיבור עוזר חיצוני", "assistant.revoke": "ניתוק עוזר חיצוני", "assistant.get_status": "עוזר: קריאת מצב", "assistant.list_agents": "עוזר: רשימת סוכנים", "assistant.list_pending_approvals": "עוזר: בקשות ממתינות", "assistant.recent_activity": "עוזר: יומן פעילות", "assistant.send_goal_to_manager": "עוזר: מטרה למנהל", "assistant.set_agent_mode": "עוזר: שינוי מצב סוכן", "assistant.emergency_stop": "עוזר: עצירת חירום", "agent.rollback": "שחזור גרסה", "agent.update_config": "עדכון הגדרות", "agent.archive": "ארכוב סוכן",
+  "agent.activate": "הפעלת סוכן", "assistant.connect": "חיבור עוזר חיצוני", "assistant.revoke": "ניתוק עוזר חיצוני", "assistant.key_created": "יצירת מפתח אישי לעוזר", "assistant.get_status": "עוזר: קריאת מצב", "assistant.list_agents": "עוזר: רשימת סוכנים", "assistant.list_pending_approvals": "עוזר: בקשות ממתינות", "assistant.recent_activity": "עוזר: יומן פעילות", "assistant.send_goal_to_manager": "עוזר: מטרה למנהל", "assistant.set_agent_mode": "עוזר: שינוי מצב סוכן", "assistant.emergency_stop": "עוזר: עצירת חירום", "agent.rollback": "שחזור גרסה", "agent.update_config": "עדכון הגדרות", "agent.archive": "ארכוב סוכן",
   "approval.approve": "אישור", "approval.reject": "דחייה", "auth.login": "כניסה", "auth.passkey_registered": "רישום מפתח גישה",
   "auth.recovery_code_used": "כניסה עם קוד שחזור", recover: "שחזור אחרי קריסה",
 };
@@ -311,8 +311,13 @@ function renderAssistants() {
   const url = location.origin + "/mcp";
   $("#assistants").innerHTML = `<div class="dim">כתובת לחיבור עוזר חיצוני, למשל מיוז של מטא:</div><div class="url" dir="ltr">${esc(url)}</div>
     <div class="list">${list.map((a) => `<div><span>${esc(a.name)}<span class="dim"> · ${a.lastUsed ? "פעיל לאחרונה " + time(a.lastUsed) : "עוד לא פעל"}</span></span><button class="btn sm" data-act="revoke" data-id="${esc(a.clientId)}">נתק</button></div>`).join("") || '<div><span class="muted">אין עוזרים מחוברים.</span></div>'}</div>
-    <div class="dim">העוזר יכול לקרוא מצב, לשלוח מטרה למנהל, להשהות סוכן ולהפעיל עצירת חירום. אישורים נשארים רק אצלך.</div>`;
+    <div class="dim">העוזר יכול לקרוא מצב, לשלוח מטרה למנהל, להשהות סוכן ולהפעיל עצירת חירום. אישורים נשארים רק אצלך.</div>
+    <div class="row"><button class="btn sm" data-act="newkey">צור מפתח אישי לעוזר</button></div>
+    ${S.newKey ? `<div class="ap"><b>המפתח מוצג פעם אחת. העתק אותו עכשיו:</b><div class="url" dir="ltr">${esc(S.newKey)}</div><div class="dim">בעוזר: כותרת הרשאה מסוג נושא (Bearer) עם המפתח הזה. תוקף: 90 יום. אפשר לנתק בכל רגע.</div><button class="btn sm" data-act="hidekey">הסתר</button></div>` : ""}
+    <div class="dim">ניסיונות חיבור אחרונים</div>
+    <div class="list">${(S.st.assistantEvents || []).map((e) => `<div><span>${esc(EVENT[e.kind] || e.kind)}<span class="dim"> · ${time(e.at)}</span>${e.detail ? `<details><summary class="dim">פרטים טכניים</summary><div class="url" dir="ltr">${esc(e.detail)}</div></details>` : ""}</span></div>`).join("") || '<div><span class="muted">עדיין לא היו ניסיונות.</span></div>'}</div>`;
 }
+const EVENT = { register: "עוזר נרשם", authorize: "נפתח דף אישור", token: "העוזר קיבל אישור גישה", unauthorized: "פנייה בלי הרשאה תקפה", error: "שגיאה בתהליך החיבור", call: "קריאה מעוזר מחובר" };
 
 function renderGauge() {
   const st = S.st; const used = st.systemUsage?.spentDay ?? 0; const lim = st.systemLimit?.daily ?? 0;
@@ -441,6 +446,8 @@ async function onClick(ev) {
       case "apply": await act(`/api/approvals/${id}/apply`, {}); say("השינוי הוחל כגרסה חדשה."); break;
       case "mode": await act(`/api/agents/${id}/mode`, { mode: b.dataset.mode }); say("המצב עודכן."); break;
       case "revoke": await api(`/api/assistants/${id}/revoke`, {}); say("העוזר נותק."); break;
+      case "newkey": { const k = await act("/api/assistants/key", { name: "מפתח אישי" }); S.newKey = k.key; say("נוצר מפתח אישי."); break; }
+      case "hidekey": S.newKey = null; return render();
       default: return;
     }
     await refresh(); render(); poll();
