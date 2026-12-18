@@ -166,7 +166,7 @@ function buildHud() {
     <aside class="side">
       <section class="panel" aria-labelledby="sec-h"><div class="hd"><h2 id="sec-h">מחלקה</h2><span class="tag">מחלקה נבחרת</span></div><div id="sector"></div></section>
       <section class="panel" aria-labelledby="bud-h"><div class="hd"><h2 id="bud-h">עלות היום</h2><span class="tag">תקציב</span></div><div class="gauge" id="gauge"></div></section>
-      <section class="panel" aria-labelledby="voice-h"><div class="hd"><h2 id="voice-h">ערוץ קול למנהל</h2><span class="tag">קול</span></div><div class="bars" id="bars" aria-hidden="true"></div><div class="dim">תצוגה בלבד · ספק קול וטלפוניה טרם נבחר (החלטה 6)</div></section>
+      <section class="panel" aria-labelledby="voice-h"><div class="hd"><h2 id="voice-h">דיבור עם המנהל</h2><span class="tag">קול</span></div><div class="bars" id="bars" aria-hidden="true"></div><div id="voice"></div></section>
     </aside>
     <div class="center">
       <div class="mapbox"><div class="map" id="map"></div></div>
@@ -253,7 +253,7 @@ function render() {
     kpi("יומן ביקורת", st.audit.brokenAt === null ? "תקין" : "שבור", `${st.audit.count} רשומות`);
 
   $("#ringtext").textContent = `ליבת הבקרה של פרוטרק · מצב ${st.killSwitch ? "עצירה" : "סימולציה"} · סוכני פיילוט ${pilots.filter((a) => a.mode === "simulation").length} מתוך ${pilots.length} · מתאמים חיים 0 · יומן ביקורת ${st.audit.brokenAt === null ? "תקין" : "שבור"} · `;
-  renderNodes(); renderSector(); renderApprovals(); renderAlerts(); renderAssistants(); renderGauge(); renderLog(); renderTicker();
+  renderNodes(); renderSector(); renderApprovals(); renderAlerts(); renderAssistants(); if (!VOICE.listening) renderVoice(); renderGauge(); renderLog(); renderTicker();
   if (S.tab === "approvals") renderApprovalsTab();
   if (S.tab === "agents") renderAgentsTab();
   if (S.tab === "audit") renderAuditTab();
@@ -332,6 +332,85 @@ function renderGauge() {
     <div><div class="num kpi-v">${used}</div><div class="dim">מתוך ${lim || "—"} יחידות סימולציה היום. תקציב אמיתי בשקלים טרם נקבע (החלטה 8).</div></div>`;
   $("#gauge svg").style.color = "var(--a)";
   $("#garc").setAttribute("stroke-dasharray", `${Math.max(2, 188 * ratio)} 251`);
+}
+
+// ---------- voice (browser speech, free) ----------
+// Spoken text -> the manager repeats what it understood -> the owner confirms -> action.
+// Read-only questions are answered at once. Approvals are never done by voice.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const VOICE = { listening: false, rec: null, heard: "", pending: null, speak: localStorage.getItem("cc_speak") !== "0", note: "" };
+function hebrewVoice() { return (window.speechSynthesis?.getVoices() || []).find((v) => /^he|^iw/i.test(v.lang)); }
+function speak(text) {
+  logLine("המנהל: " + text);
+  if (!VOICE.speak || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "he-IL";
+  const v = hebrewVoice(); if (v) u.voice = v;
+  u.onstart = () => $("#bars")?.classList.add("talk");
+  u.onend = () => $("#bars")?.classList.remove("talk");
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(u);
+}
+function logLine(text, bad) { S.log.push({ t: time(Date.now()), text, shown: text, bad }); if (S.log.length > 30) S.log.shift(); renderLog(); }
+function renderVoice() {
+  const box = $("#voice"); if (!box) return;
+  if (!SR) { box.innerHTML = '<p class="muted">הדפדפן הזה לא תומך בזיהוי דיבור. אפשר להקליד למנהל בתיבה שמתחת למפה. זיהוי דיבור עובד בכרום ובספארי.</p>'; return; }
+  const p = VOICE.pending;
+  box.innerHTML = `<div class="row"><button class="btn ${VOICE.listening ? "" : "primary"}" data-act="voice-toggle" aria-pressed="${VOICE.listening}">${VOICE.listening ? "מקשיב… לחץ לעצירה" : "לחץ ודבר"}</button>
+    <label class="row dim"><input type="checkbox" data-act="voice-speak" ${VOICE.speak ? "checked" : ""}> הקראת תשובות</label></div>
+    ${VOICE.heard ? `<div class="dim">שמעתי: ${esc(VOICE.heard)}</div>` : ""}
+    ${p ? `<div class="ap"><b>${esc(p.question)}</b><div class="row"><button class="btn primary sm" data-act="voice-confirm">כן, בצע</button><button class="btn sm" data-act="voice-cancel">לא, בטל</button></div></div>` : ""}
+    ${VOICE.note ? `<div class="dim">${esc(VOICE.note)}</div>` : ""}
+    <div class="dim">הדיבור מעובד בשרתים של יצרן הדפדפן (גוגל בכרום, אפל בספארי). אישורים לא נעשים בקול, רק במסך עם מפתח גישה.</div>`;
+}
+function voiceToggle() {
+  if (VOICE.listening) { VOICE.rec?.stop(); return; }
+  const rec = new SR();
+  rec.lang = "he-IL"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  let final = "", conf = 1;
+  rec.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) { final += r[0].transcript; conf = r[0].confidence; } else interim += r[0].transcript;
+    }
+    VOICE.heard = (final || interim).trim(); renderVoice();
+  };
+  rec.onerror = (e) => { VOICE.note = e.error === "not-allowed" ? "אין הרשאה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן." : "שגיאה בזיהוי הדיבור. נסה שוב."; };
+  rec.onend = () => { VOICE.listening = false; $("#bars")?.classList.remove("talk"); renderVoice(); if (final.trim()) interpret(final.trim(), conf); };
+  VOICE.rec = rec; VOICE.listening = true; VOICE.heard = ""; VOICE.note = ""; VOICE.pending = null;
+  $("#bars")?.classList.add("talk");
+  renderVoice();
+  try { rec.start(); } catch { VOICE.listening = false; renderVoice(); }
+}
+/** Decides what was asked. Anything that acts needs a click to confirm first. */
+function interpret(text, confidence) {
+  const t = text.replace(/[.,!?״"]/g, " ").replace(/\s+/g, " ").trim();
+  logLine("אמרת: " + t);
+  if (t.length < 3 || (confidence > 0 && confidence < 0.5)) return speak("לא הבנתי בוודאות. אפשר לחזור על זה?");
+  const st = S.st;
+  if (/(^|\s)(תאשר|אשר|לאשר|תדחה|דחה)(\s|$)/.test(t)) return speak("אישורים לא נעשים בקול. אפשר לאשר במסך, עם מפתח גישה.");
+  if (/מה (ה)?מצב|סטטוס|מה קורה/.test(t)) {
+    const pilots = st.agents.filter((a) => a.pilot), on = pilots.filter((a) => a.mode === "simulation" || a.mode === "active").length;
+    const pend = st.approvals.filter((a) => a.status === "pending").length;
+    return speak(`${st.killSwitch ? "עצירת חירום פעילה." : "המערכת פועלת במצב סימולציה."} ${on} מתוך ${pilots.length} סוכני פיילוט פועלים. ${pend ? pend + " בקשות ממתינות לאישורך." : "אין בקשות שממתינות לאישורך."}`);
+  }
+  if (/ממתין|מחכה לאישור|מה לאשר/.test(t)) {
+    const pend = st.approvals.filter((a) => a.status === "pending");
+    return speak(pend.length ? `יש ${pend.length} בקשות שממתינות לאישורך. הראשונה: ${ACTION[pend[0].action] || "פעולה"} של ${agentName(pend[0].agentId)}. אפשר לאשר במסך.` : "אין בקשות שממתינות לאישורך.");
+  }
+  if (/עצור הכל|עצירת חירום|תעצור את כולם/.test(t)) { VOICE.pending = { kind: "stop", question: "להפעיל עצירת חירום? כל הסוכנים ייחסמו." }; renderVoice(); return speak(VOICE.pending.question); }
+  VOICE.pending = { kind: "goal", text: t, question: `הבנתי שהמטרה היא: ${t}. לשלוח למנהל הראשי?` };
+  renderVoice();
+  speak(VOICE.pending.question);
+}
+async function voiceConfirm() {
+  const p = VOICE.pending; VOICE.pending = null; renderVoice();
+  if (!p) return;
+  if (p.kind === "stop") { await api("/api/kill", {}); speak("עצירת חירום הופעלה. חידוש רק במסך עם מפתח גישה."); return; }
+  const r = await act("/api/manager/goal", { text: p.text });
+  const ok = r.results.filter((x) => x.status === "executed").length, blocked = r.results.filter((x) => x.status === "blocked").length, wait = r.results.filter((x) => x.status === "approval_required").length;
+  speak(`קיבלתי. ${ok} צעדים בוצעו בסימולציה${blocked ? ", " + blocked + " נחסמו" : ""}${wait ? ", " + wait + " ממתינים לאישורך" : ""}.`);
 }
 
 function renderLog() {
@@ -439,6 +518,10 @@ async function onClick(ev) {
   const id = b.dataset.id;
   try {
     switch (b.dataset.act) {
+      case "voice-toggle": return voiceToggle();
+      case "voice-speak": VOICE.speak = b.checked; localStorage.setItem("cc_speak", VOICE.speak ? "1" : "0"); if (!VOICE.speak) window.speechSynthesis?.cancel(); return;
+      case "voice-confirm": await voiceConfirm(); break;
+      case "voice-cancel": VOICE.pending = null; renderVoice(); speak("בוטל."); return;
       case "login": { const o = await api("/auth/login/options", {}); await api("/auth/login/verify", { response: await getPasskey(o) }); say(""); return route(); }
       case "codes-done": return route();
       case "logout": await api("/auth/logout", {}); S.built = false; S.st = null; say("יצאת."); return route();

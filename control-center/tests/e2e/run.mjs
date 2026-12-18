@@ -214,6 +214,51 @@ async function main() {
   await page.goto(ORIGIN + "/basic");
   await page.waitForSelector("#logout");
 
+  // ---------- voice (browser speech; recognition and synthesis are simulated here) ----------
+  const vpage = await ctx.newPage();
+  await vpage.addInitScript(() => {
+    window.__said = [];
+    window.__next = "";
+    const synth = { speak: (u) => window.__said.push(u.text), cancel: () => {}, getVoices: () => [] };
+    Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
+    class FakeRec {
+      start() {
+        setTimeout(() => {
+          const alt = { transcript: window.__next, confidence: 0.92 };
+          const res = Object.assign([alt], { isFinal: true });
+          this.onresult?.({ resultIndex: 0, results: [res] });
+          this.onend?.();
+        }, 60);
+      }
+      stop() { this.onend?.(); }
+    }
+    window.SpeechRecognition = FakeRec;
+  });
+  await vpage.goto(ORIGIN + "/");
+  await vpage.waitForSelector('[data-act="voice-toggle"]');
+  const talk = async (phrase) => {
+    await vpage.evaluate((p) => { window.__said = []; window.__next = p; }, phrase);
+    await vpage.click('[data-act="voice-toggle"]');
+    await vpage.waitForFunction(() => window.__said.length > 0, null, { timeout: 10000 });
+    return vpage.evaluate(() => window.__said.join(" | "));
+  };
+  let said = await talk("מה המצב");
+  check("voice: a status question gets a spoken answer", said.includes("סוכני פיילוט"), said);
+  said = await talk("תאשר את הבקשה");
+  check("voice: approvals by voice are refused", said.includes("אישורים לא נעשים בקול"), said);
+  said = await talk("אה");
+  check("voice: unclear speech asks to repeat", said.includes("לא הבנתי"), said);
+  said = await talk("להכין סיכום חודשי");
+  check("voice: a goal is repeated back and waits for confirmation", said.includes("הבנתי שהמטרה היא") && (await vpage.locator('[data-act="voice-confirm"]').count()) === 1);
+  await vpage.evaluate(() => { window.__said = []; });
+  await vpage.click('[data-act="voice-confirm"]');
+  await vpage.waitForFunction(() => window.__said.some((x) => x.includes("קיבלתי")), null, { timeout: 15000 });
+  check("voice: after confirmation the goal runs and the manager answers", true, (await vpage.evaluate(() => window.__said.join(" "))).slice(0, 80));
+  const vtext = (await vpage.locator("#voice").innerText()).replace(/https?:\/\/\S+/g, "");
+  const vl = vtext.match(/[A-Za-z]{2,}/g) || [];
+  check("voice panel is Hebrew only", vl.length === 0, vl.join(","));
+  await vpage.close();
+
   // ---------- external assistant (OAuth 2.1 + MCP), as Meta Muse would connect ----------
   const prm = await (await raw("/.well-known/oauth-protected-resource")).json();
   const asm = await (await raw("/.well-known/oauth-authorization-server")).json();
