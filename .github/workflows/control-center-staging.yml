@@ -1,0 +1,64 @@
+name: Control center staging (Cloudflare)
+
+# Deploys ONLY the separate control-center Worker (protrack-control-staging), in simulation.
+# Runs only on pushes to the control-center branch that touch control-center/.
+# Never touches the Protrack site or the protrack-push worker.
+on:
+  push:
+    branches: [claude/control-center-docs]
+    paths: ["control-center/**", ".github/workflows/control-center-staging.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: control-center-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: control-center
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit and acceptance tests
+        run: npm test
+      - name: Check required secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CONTROL_SETUP_TOKEN: ${{ secrets.CONTROL_SETUP_TOKEN }}
+        run: |
+          missing=""
+          [ -z "$CLOUDFLARE_API_TOKEN" ] && missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -z "$CLOUDFLARE_ACCOUNT_ID" ] && missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -z "$CONTROL_SETUP_TOKEN" ] && missing="$missing CONTROL_SETUP_TOKEN"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing. Nothing was deployed."
+            exit 1
+          fi
+          if [ ${#CONTROL_SETUP_TOKEN} -lt 24 ]; then
+            echo "::error::CONTROL_SETUP_TOKEN must be at least 24 characters. Nothing was deployed."
+            exit 1
+          fi
+      - name: Deploy (staging, simulation only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npx wrangler deploy --env staging
+      - name: Set the setup token (value never printed)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CONTROL_SETUP_TOKEN: ${{ secrets.CONTROL_SETUP_TOKEN }}
+          WRANGLER_SEND_METRICS: "false"
+        run: printf '%s' "$CONTROL_SETUP_TOKEN" | npx wrangler secret put SETUP_TOKEN --env staging

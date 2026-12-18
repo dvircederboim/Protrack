@@ -25,3 +25,29 @@ new_sqlite_classes = ["ControlPlane"]
 ENV = "dev"
 RP_ID = "localhost"
 ORIGIN = "http://localhost:8787"
+
+# ---------- staging (simulation only, owner passkey) ----------
+# Deployed by .github/workflows/control-center-staging.yml. ENV is not "prod", so live
+# adapters cannot even be registered: every action runs against mock adapters.
+[env.staging]
+name = "protrack-control-staging"
+workers_dev = true
+preview_urls = false
+
+[env.staging.vars]
+ENV = "staging"
+RP_ID = "protrack-control-staging.dvirphoto3.workers.dev"
+ORIGIN = "https://protrack-control-staging.dvirphoto3.workers.dev"
+
+[env.staging.assets]
+directory = "./web"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/auth/*", "/basic"]
+
+[[env.staging.durable_objects.bindings]]
+name = "CONTROL"
+class_name = "ControlPlane"
+
+[[env.staging.migrations]]
+tag = "v1"
+new_sqlite_classes = ["ControlPlane"]
