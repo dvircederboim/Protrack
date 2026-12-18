@@ -21,6 +21,9 @@
 | [05-acceptance-tests.md](docs/05-acceptance-tests.md) | בדיקות קבלה (§12, §15.8) בפורמט Given/When/Then |
 | [06-open-decisions.md](docs/06-open-decisions.md) | רשימת החלטות פתוחות לבעלים, עם מה חוסם מה |
 | [07-stage-b-core-report.md](docs/07-stage-b-core-report.md) | דוח שלב ב׳ חלק 1: מה נבנה, תוצאות בדיקות, מגבלות |
+| [08-department-manager-role.md](docs/08-department-manager-role.md) | מבנה המחלקות ותפקיד מנהל מחלקה |
+
+סקיצות: https://claude.ai/artifact/3Zi3SxvxRuhwoy7CjuczNo
 
 ## מה לא נעשה, במכוון
 - מקוד Protrack נקראו רק `AGENTS.md` ו-`CLAUDE.md` (כללי עבודה במאגר). קוד האפליקציה (`src/`) ונתוניה לא נותחו — גישת קריאה לגילוי (D-15) עדיין ממתינה לאישור.
