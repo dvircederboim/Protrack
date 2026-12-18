@@ -4,7 +4,7 @@
   "description": "ProTrack – יומן אימונים (PWA + Firebase)",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/check-palette.mjs && vite build",
+    "build": "node check-palette.mjs && vite build",
     "preview": "vite preview"
   },
   "dependencies": {

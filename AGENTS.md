@@ -81,8 +81,8 @@ in Hebrew RTL. No console errors.
 The app uses one palette: the coach's brand colour plus neutral darks. Never hard-code red, pink,
 orange, purple or blue in `src/style.css` or `src/main.js`. Use `var(--red)` (the brand), `var(--redt)`
 (brand for small text), `var(--selected-bg|edge|fg)` and `color-mix(in oklab, var(--red) 20%, #0c0608)`
-for tints and surfaces. `npm run build` runs `scripts/check-palette.mjs` and fails when a new
+for tints and surfaces. `npm run build` runs `check-palette.mjs` and fails when a new
 off-palette colour appears. A colour that is truly intentional (a logo, a status) is added with
-`node scripts/check-palette.mjs --update` and explained in the pull request.
+`node check-palette.mjs --update` and explained in the pull request.
 Before sending a visual change, test it with a non-red brand colour (for example yellow `#F2B705`):
 every accent must follow it.
