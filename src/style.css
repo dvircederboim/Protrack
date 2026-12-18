@@ -1466,3 +1466,64 @@ body:has(.demo14) #app,body:has(.demo14) main{padding-top:44px}
 .crm-tag.ok{background:color-mix(in oklab,#57d39a 16%,transparent);color:#8fe6bd}
 .tag.k{background:rgba(255,255,255,.08);color:var(--ink)}
 .mini.ink{background:transparent;border-color:var(--line);color:var(--ink)}
+/* v38 · meal sheet: picked products */
+.mi38-l{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.mi38{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03)}
+.mi38-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mi38-b b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mi38-b small{font-size:12px;color:var(--t2)}
+.mi38-g{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.mi38-g .field{width:72px;height:42px;text-align:center;padding:0 6px;font-size:15px}
+.mi38-g small{font-size:12px;color:var(--t3)}
+.mi38-x{flex-shrink:0;width:36px;height:36px}
+.mi38-e{text-align:center;padding:14px 0}
+/* v39 · weekly summary, at-risk list, weight-up hint, desktop gaps, small red text */
+.red,.wk7-d.t,.c4-lnk,.c7-row.new .c7-l1 time,.lb18-n.top{color:var(--redt)}
+.w29g{align-items:stretch}
+.ban39{width:100%;display:flex;align-items:center;gap:12px;text-align:start;margin-top:16px;padding:14px 16px;border-radius:22px;border:1px solid color-mix(in oklab,var(--red) 45%,transparent);background:linear-gradient(135deg,color-mix(in oklab,var(--red) 30%,transparent),rgba(255,255,255,.04));color:var(--ink);transition:transform .12s}
+.ban39:active{transform:scale(.98)}
+.ban39-i{flex:none;width:44px;height:44px;border-radius:14px;background:var(--red);color:var(--onbrand,#fff);display:grid;place-items:center}
+.ban39-t{flex:1;min-width:0}.ban39-t b{display:block;font-size:15.5px}.ban39-t small{color:var(--t2);font-size:13px}
+.ban39-d{flex:none;width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px color-mix(in oklab,var(--red) 25%,transparent)}
+.wk39-top{border-radius:26px;padding:20px 18px;border:1px solid var(--line);background:radial-gradient(120% 90% at 100% 0,color-mix(in oklab,var(--red) 40%,transparent),transparent 70%)}
+.wk39-top h3{margin:2px 0 0;font-size:24px;line-height:1.15}
+.lbl39{font-size:12.5px;color:var(--t3);font-weight:700}
+.wk39-ring{display:flex;align-items:center;gap:14px;margin-top:14px}
+.wk39-ring svg{width:84px;height:84px;flex:none;transform:rotate(-90deg)}
+.wk39-ring b{font-size:28px;font-weight:300;display:block;line-height:1.1}.wk39-ring small{color:var(--t2);font-size:13.5px}
+.wk39-c{margin-top:12px;padding:16px}.grid2 .wk39-c{margin-top:0}
+.wk39-big{font-size:28px;font-weight:300;line-height:1.15}.wk39-big small{font-size:14px;color:var(--t3)}
+.wk39-d{font-size:13px;font-weight:700}.wk39-d.dn,.wk39-d.up{color:#8fe6bd}
+.wk39-pr{display:flex;align-items:center;gap:12px}.wk39-pr b{display:block}
+.wk39-ic{flex:none;width:40px;height:40px;border-radius:12px;background:color-mix(in oklab,#57d39a 16%,transparent);color:#8fe6bd;display:grid;place-items:center}
+.wk39-nx{margin:4px 0 0;font-size:14.5px;color:var(--ink)}
+.rk39{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.rk39:first-of-type{border-top:0}
+.rk39-m{flex:1;min-width:0;text-align:start}.rk39-m b{display:block;font-size:14px}.rk39-m small{display:block;font-size:12px;color:var(--t2);line-height:1.4}
+.c38-r{padding:16px 18px}
+.ol39{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:16px;border:1px solid color-mix(in oklab,#57d39a 40%,transparent);background:color-mix(in oklab,#57d39a 8%,transparent)}
+.ol39-i{flex:none;width:32px;height:32px;border-radius:10px;background:color-mix(in oklab,#57d39a 18%,transparent);color:#8fe6bd;display:grid;place-items:center}
+.ol39-t{flex:1;min-width:0}.ol39-t b{display:block;font-size:14px}.ol39-t small{display:block;font-size:12px;color:var(--t2)}
+.ol39-t{text-align:start}
+.ol39 .mini{flex:none}
+.ol39-t{align-items:center;gap:12px}.ol39-t input{width:22px;height:22px;accent-color:var(--red);flex:none}
+/* v40 · brand colour everywhere: selected states, progress fills, done marks and avatars follow the coach's colour */
+:root{--redt:color-mix(in oklab,var(--red) 68%,#fff);--selected-bg:color-mix(in oklab,var(--red) 26%,#140a0d);--selected-edge:color-mix(in oklab,var(--red) 55%,#fff);--selected-fg:color-mix(in oklab,var(--red) 8%,#fff)}
+.c4-bar>i>i,.c4-prog i,.c4-tgt i i,.z18-bar i,.bars i.on,.wk7-c.p i,.ws-prog i.d{background:var(--red)}
+.c4-ar>i,.c4-al.ok i{background:var(--red);color:var(--onbrand,#fff)}
+.c4-avs span{background:rgba(255,255,255,.08);color:var(--ink)}
+/* v40 · banner size bar: text only, hairline, glass; appears near the top edge only */
+.w29t{top:0;left:0;right:0;height:34px;padding:0 14px;border:0;border-bottom:1px solid rgba(255,255,255,.14);border-radius:22px 22px 0 0;background:rgba(16,7,10,.72);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);gap:4px;align-items:center;transform:translateY(-100%);opacity:0;pointer-events:none;transition:transform .16s cubic-bezier(.2,.8,.2,1),opacity .16s;font-size:12.5px}
+.w29:hover .w29t,.w29:focus-within .w29t,.edit29 .w29t{opacity:0;pointer-events:none;transform:translateY(-100%)}
+.w29 .w29t.on,.w29:hover .w29t.on,.w29:focus-within .w29t.on{opacity:1;pointer-events:auto;transform:none}
+.w29t .ttl{color:var(--t3);margin-inline-end:auto;letter-spacing:.01em}
+.w29t button{width:auto;height:100%;padding:0 9px;border-radius:0;background:none;font:400 12.5px/1 inherit;color:var(--t2);position:relative;display:block}
+.w29t button:hover{background:none;color:var(--ink)}
+.w29t button[aria-pressed=true]{background:none;color:var(--ink)}
+.w29t button[aria-pressed=true]::after{content:"";position:absolute;left:9px;right:9px;bottom:5px;height:1px;background:var(--ink)}
+.w29t .sep{width:1px;height:12px;background:rgba(255,255,255,.14);margin:0 6px}
+.w29t .x29:hover{background:none;color:var(--ink)}
+/* v41 · the ProTrack logo keeps its own red whatever brand colour the coach picks */
+.dk-brand i,.spl-l i,.auth-logo i{background:#E11D2E;box-shadow:0 0 12px rgba(225,29,46,.5)}
+/* v42 · meal sheet: all five meal types on one row */
+.chips.m5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.chips.m5 .chip{padding:0 4px;font-size:13px;justify-content:center;text-align:center;white-space:nowrap;min-width:0}
