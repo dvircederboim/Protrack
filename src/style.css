@@ -1527,3 +1527,100 @@ body:has(.demo14) #app,body:has(.demo14) main{padding-top:44px}
 /* v42 · meal sheet: all five meal types on one row */
 .chips.m5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .chips.m5 .chip{padding:0 4px;font-size:13px;justify-content:center;text-align:center;white-space:nowrap;min-width:0}
+/* v43 · one palette: brand colour + neutral dark. Sheets, selection, buttons and rings follow the coach's brand */
+:root{--surf-a:color-mix(in oklab,var(--red) 9%,#0c0608);--surf-b:color-mix(in oklab,var(--red) 3%,#090406)}
+.sheet>div{background:linear-gradient(180deg,var(--surf-a),var(--surf-b))!important}
+.sh43{position:absolute;top:0;left:0;right:0;height:40px;z-index:5;touch-action:none;cursor:grab}
+.sh43:active{cursor:grabbing}
+.sheet>div{will-change:transform}
+body:not(.desk) nav::after{background:color-mix(in oklab,var(--red) 7%,#0c0608)}
+.ds .ds-d.t,[data-wheel27=r] .chosen{background:var(--selected-bg);border-color:var(--selected-edge);color:var(--selected-fg)}
+.ds .ds-d.t small{color:var(--selected-fg)}
+.wa27{background:var(--selected-bg)}
+.meal27{background:var(--red);color:var(--onbrand,#fff);box-shadow:0 5px 20px color-mix(in oklab,var(--red) 40%,#000)}
+body :is(button,a,input,select,textarea,[tabindex]):focus-visible{outline-color:var(--redt)}
+.fs22-p,.pill24.r,.t31-u{color:var(--redt)}
+.ck20-c{border-color:var(--red)}.ck20-i{background:color-mix(in oklab,var(--red) 10%,transparent);color:var(--red)}
+[data-wheel27=w]:after{box-shadow:0 0 0 3px color-mix(in oklab,var(--red) 19%,transparent)}
+.c8-att span{background:rgba(255,255,255,.07)!important;color:var(--ink);border:1px solid rgba(255,255,255,.14)}
+.c8-att button{color:var(--t2)}
+.c8 .c6-qr,.c8 #c6pre,.c8-in,.c8 .c6-th{background-color:color-mix(in oklab,var(--red) 5%,#0b0608)}
+/* v44 · remaining fixed tints follow the brand */
+.a28 .btn,.sheet .a28-d .btn{color:var(--redt)}
+body .btn2.g21{background:color-mix(in oklab,var(--red) 13%,#0c0608)!important;border-color:color-mix(in oklab,var(--red) 38%,#444)!important}
+body :is(.c4-wt,.c4-days,.pal20-l,.p18-r,.ck20-o) .on small,body .p18-r.on small,body .c19-d.t small,.pal20-in button{color:var(--selected-fg)}
+.pal20{background:color-mix(in oklab,var(--red) 8%,#0c0608);border-color:color-mix(in oklab,var(--red) 32%,#3a3a3a);color:var(--selected-fg)}
+.w18-i{color:var(--red)!important;background:color-mix(in oklab,var(--red) 10%,transparent)!important}
+body:not(.desk) nav::after{border-color:color-mix(in oklab,var(--red) 22%,#3a3a3a)}
+/* v45 · overview: income and adherence by period; water and nutrition as liquid banners; completed workout without the green frame */
+.k45{align-items:stretch!important;text-align:start!important;gap:6px!important;padding:16px 18px!important;justify-content:flex-start!important}
+.k45-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pt45{display:flex}
+.pt45 button{font:400 12px/1 inherit;color:var(--t3);background:none;border:0;padding:8px;position:relative;cursor:pointer;transition:color .12s}
+.pt45 button:hover,.pt45 button[aria-pressed=true]{color:var(--ink)}
+.pt45 button[aria-pressed=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:3px;height:1px;background:var(--ink)}
+.k45-v{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.k45 .k15-v{margin:0}
+.ch45{width:100%;height:72px;display:block;margin-top:6px}
+.k45-l{display:flex;justify-content:space-between;font-size:11px;color:var(--t3)}
+.k45 .k15-rs{margin-top:6px}
+.k45-c{font:400 12px/1.3 inherit;color:var(--t3);background:none;border:0;align-self:center;padding:6px 8px;cursor:pointer}
+.k45-c[aria-pressed=true]{color:var(--t2)}
+.h17-hs2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wtr45{position:relative;overflow:hidden;border-radius:24px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.03));min-height:132px;padding:16px 18px;margin-top:10px}
+.wtr45-f{position:absolute;left:0;right:0;bottom:0;height:var(--lv,0%);background:linear-gradient(180deg,rgba(165,228,255,.66),rgba(120,200,248,.48));transition:height .5s cubic-bezier(.2,.8,.2,1);pointer-events:none;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24'%3E%3Cpath d='M0 12Q25 5 50 12T100 12V24H0Z'/%3E%3C/svg%3E") 0 0/100px 24px repeat-x,linear-gradient(#000,#000) 0 12px/100% 100% no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24'%3E%3Cpath d='M0 12Q25 5 50 12T100 12V24H0Z'/%3E%3C/svg%3E") 0 0/100px 24px repeat-x,linear-gradient(#000,#000) 0 12px/100% 100% no-repeat;
+ animation:mk45 4.5s linear infinite}
+@keyframes mk45{from{-webkit-mask-position:0 0,0 12px;mask-position:0 0,0 12px}to{-webkit-mask-position:100px 0,0 12px;mask-position:100px 0,0 12px}}
+.wtr45.drag .wtr45-f{transition:none}
+.wtr45-f[data-e="1"] .wtr45-c{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-height:92px}
+.wtr45-t small{display:block;font-size:12.5px;color:var(--t2);font-weight:600}
+.wtr45-t b{font-size:34px;font-weight:300;line-height:1.1;display:block}.wtr45-t i{font-size:14px;font-style:normal;color:var(--t2)}
+.wtr45-b{display:flex;gap:8px}
+.wtr45-btn{min-width:64px;height:40px;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:rgba(10,20,28,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);font:500 14px/1 inherit;padding:0 14px;cursor:pointer}
+.wtr45-btn:active{transform:scale(.96)}
+.wtr45-h{position:relative;font-size:11.5px;color:var(--t3);margin:8px 0 0}
+.wtr45:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+.card.h17-w.done,.h24-g .card.h17-w.done{border:1px solid var(--line)!important;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.03))!important}
+@media(prefers-reduced-motion:reduce){.wtr45-f{animation:none}}
+/* v46 · calories and protein as two analog gauges with a needle each; period + trend for active trainees */
+.k45-of{font-size:.45em;color:var(--t3);font-weight:300}
+.br45{padding:16px 14px 14px!important;margin-top:12px}
+.br45-r{position:relative;width:100%;max-width:268px;margin:0 auto;aspect-ratio:1}
+.br45-r svg{width:100%;height:100%;display:block;overflow:visible}
+.br45 .tr{fill:none;stroke:rgba(255,255,255,.07)}
+.br45 .pg{fill:none;stroke-linecap:round;filter:drop-shadow(0 0 7px color-mix(in oklab,var(--red) 55%,transparent));transform:rotate(-90deg);transform-origin:50% 50%;animation:br45d 1.4s cubic-bezier(.2,.8,.2,1) both}
+.br45 .pg.p{filter:none}
+@keyframes br45d{from{stroke-dashoffset:var(--len)}}
+.br45-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+.br45-c small{font-size:12.5px;color:var(--t2)}
+.br45-c b{font-size:clamp(44px,17vw,64px);font-weight:300;letter-spacing:-.02em}
+.br45-c span{font-size:13px;color:var(--t2);margin-top:4px}
+.br45-t{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.br45-t div{padding:10px 8px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03);text-align:center;min-width:0}
+.br45-t small{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--t2)}
+.br45-t i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.br45-t i.k{background:var(--red)}.br45-t i.p{background:#F7F2F3}
+.br45-t b{display:block;font-size:24px;font-weight:300;line-height:1.2;margin-top:2px}
+.br45-t em{display:block;font-style:normal;font-size:12px;color:var(--t3)}
+.br45-t u{display:block;text-decoration:none;font-size:12px;color:#8fe6bd;margin-top:2px}
+@media(prefers-reduced-motion:reduce){.br45 .pg{animation:none}}
+
+/* v47 · home nutrition card: mini double ring */
+.nh45{display:grid;grid-template-columns:112px 1fr;gap:16px;align-items:center;width:100%;text-align:start;color:inherit;cursor:pointer;padding:16px 18px}
+.nh45-r{position:relative;width:112px;aspect-ratio:1}
+.nh45-r svg{width:100%;height:100%;display:block;overflow:visible}
+.nh45 .tr{fill:none;stroke:rgba(255,255,255,.07)}
+.nh45 .pg{fill:none;stroke-linecap:round;filter:drop-shadow(0 0 4px color-mix(in oklab,var(--red) 50%,transparent));transform:rotate(-90deg);transform-origin:50% 50%;animation:br45d 1.3s cubic-bezier(.2,.8,.2,1) both}
+.nh45 .pg.p{filter:none}
+.nh45-c{position:absolute;inset:0;display:grid;place-items:center}
+.nh45-c b{font-size:19px;font-weight:300}
+.nh45-t small{display:block;font-size:12.5px;color:var(--t2);font-weight:600}
+.nh45-v{display:flex;align-items:baseline;gap:6px;margin-top:2px}
+.nh45-v span{font-size:13px;color:var(--t2)}
+@media(prefers-reduced-motion:reduce){.nh45 .pg{animation:none}}
+
+.nh45-b{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.nh45-b>i{width:8px;height:8px;border-radius:50%;margin-top:9px}.nh45-b>i.k{background:var(--red)}.nh45-b>i.p{background:#F7F2F3}
+.nh45-v b{font-size:34px;font-weight:200;line-height:1.05}
