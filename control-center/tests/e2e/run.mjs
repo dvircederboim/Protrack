@@ -288,8 +288,8 @@ async function main() {
   await appPage.waitForFunction(() => /\d{3} \d{3}/.test(document.querySelector("#code")?.textContent || ""));
   const shownCode = (await appPage.locator("#code").innerText()).trim();
   await shot("09-consent-remote");
-  await page.waitForFunction((c) => (document.querySelector("#assistants")?.innerText || "").includes(c), shownCode, { timeout: 15000 });
-  check("the HUD shows the pending connection with the same code", true, shownCode);
+  await page.waitForFunction((c) => (document.querySelector("#pendingbar")?.innerText || "").includes(c), shownCode, { timeout: 15000 });
+  check("the HUD shows the pending connection at the top, with the same code", !(await page.locator("#pendingbar").isHidden()), shownCode);
   await shot("10-hud-pending");
   await page.click('[data-act="pending-approve"]');
   await appPage.waitForFunction(() => location.hostname === "assistant.example", null, { timeout: 20000 }).catch(() => {});

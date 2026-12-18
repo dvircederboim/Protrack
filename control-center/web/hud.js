@@ -234,6 +234,10 @@ function render() {
   const st = S.st; if (!st || !S.built) return;
   document.body.classList.toggle("halt", st.killSwitch);
   $("#haltbar").hidden = !st.killSwitch;
+  const pc = st.pendingConnections || [];
+  $("#pendingbar").hidden = !pc.length;
+  $("#pendingbar").innerHTML = pc.map((r) => `<div class="pbar"><span><b>בקשת חיבור מעוזר: ${esc(r.clientName)}</b> · ודא שהקוד זהה לקוד אצל העוזר</span><span class="code num">${esc(r.code.slice(0, 3) + " " + r.code.slice(3))}</span>
+    <span class="row"><button class="btn primary sm" data-act="pending-approve" data-id="${esc(r.id)}">אשר עם מפתח גישה</button><button class="btn sm" data-act="pending-deny" data-id="${esc(r.id)}">דחה</button></span></div>`).join("");
   $("#topchips").innerHTML = `<span class="chip">סביבה: ${esc(ENV[st.env] || st.env)}</span><span class="chip"><span class="dot"></span>מצב: ${st.killSwitch ? "עצירה" : "סימולציה"}</span>
     ${st.killSwitch ? '<button class="btn kill" data-act="resume">חידוש פעילות · מפתח גישה</button>' : '<button class="btn kill" data-act="kill">עצירת חירום</button>'}<button class="btn sm" data-act="logout">יציאה</button>`;
   const tabs = [["hud", "מרכז השליטה"], ["approvals", "אישורים"], ["agents", "סוכנים"], ["audit", "יומן ביקורת"]];
@@ -310,9 +314,7 @@ function renderAssistants() {
   const list = S.st.assistants || [];
   const url = location.origin + "/mcp";
   const pend = S.st.pendingConnections || [];
-  $("#assistants").innerHTML = pend.map((r) => `<div class="ap pending"><b>בקשת חיבור: ${esc(r.clientName)}</b>
-    <div class="dim">ודא שהקוד זהה לקוד שמוצג אצל העוזר:</div><div class="code num">${esc(r.code.slice(0, 3) + " " + r.code.slice(3))}</div>
-    <div class="row"><button class="btn primary sm" data-act="pending-approve" data-id="${esc(r.id)}">אשר עם מפתח גישה</button><button class="btn sm" data-act="pending-deny" data-id="${esc(r.id)}">דחה</button></div></div>`).join("") +
+  $("#assistants").innerHTML = (pend.length ? `<div class="dim">יש בקשת חיבור ממתינה: ראה את הפס בראש המסך.</div>` : "") +
     `<div class="dim">כתובת לחיבור עוזר חיצוני, למשל מיוז של מטא:</div><div class="url" dir="ltr">${esc(url)}</div>
     <div class="list">${list.map((a) => `<div><span>${esc(a.name)}<span class="dim"> · ${a.lastUsed ? "פעיל לאחרונה " + time(a.lastUsed) : "עוד לא פעל"}</span></span><button class="btn sm" data-act="revoke" data-id="${esc(a.clientId)}">נתק</button></div>`).join("") || '<div><span class="muted">אין עוזרים מחוברים.</span></div>'}</div>
     <div class="dim">העוזר יכול לקרוא מצב, לשלוח מטרה למנהל, להשהות סוכן ולהפעיל עצירת חירום. אישורים נשארים רק אצלך.</div>
