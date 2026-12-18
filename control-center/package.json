@@ -5,8 +5,7 @@
   "description": "Protrack AI Control Center (separate from the Protrack app; not part of the site build)",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "demo": "tsx scripts/demo.ts"
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "tsx": "^4.23.16",
