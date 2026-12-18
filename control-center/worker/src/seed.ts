@@ -113,3 +113,17 @@ export const GOAL_PLAN: { label: string; agentId: string; action: string; target
   { label: "מנתח האתר קורא נתוני תנועה", agentId: "site_analyst", action: "analytics.read", target: "site-traffic", params: {} },
   { label: "המנהל הראשי כותב סיכום", agentId: "manager", action: "report.write", target: "goal-summary", params: {} },
 ];
+
+/** Runs the fake manager's plan for a goal. Every step goes through the real gate. */
+export async function runGoal(core: Core, text: string) {
+  const taskId = `goal_${Date.now()}`;
+  const results: { step: string; agentId: string; status: string; reason?: string }[] = [];
+  for (const st of GOAL_PLAN) {
+    const r = await core.gate.execute(
+      { taskId, agentId: st.agentId, action: st.action, target: st.target, params: { ...st.params, goal: text }, space: "business", estimatedCost: 0, idempotencyKey: crypto.randomUUID() },
+      { reason: st.label, risk: "", alternatives: [] },
+    );
+    results.push({ step: st.label, agentId: st.agentId, status: r.status, reason: r.status === "blocked" ? r.reason : undefined });
+  }
+  return { taskId, results };
+}

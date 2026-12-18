@@ -9,7 +9,10 @@ import { Auth, AuthError, type Session } from "./auth";
 import { DEV } from "./dev-config";
 import { doSql } from "./do-sql";
 import { page } from "./page";
-import { GOAL_PLAN, PRESETS, seedOrganization } from "./seed";
+import { PRESETS, runGoal, seedOrganization } from "./seed";
+import { OAuth, OAuthError } from "./oauth";
+import { McpServer } from "./mcp";
+import { consentPage } from "./consent-page";
 
 export interface Env {
   CONTROL: DurableObjectNamespace<ControlPlane>;
@@ -25,6 +28,8 @@ const COOKIE = "cc_session";
 export class ControlPlane extends DurableObject<Env> {
   private core: Core;
   private auth: Auth;
+  private oauth: OAuth;
+  private mcp: McpServer;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -43,12 +48,17 @@ export class ControlPlane extends DurableObject<Env> {
       this.core.adapters.register(new MockAdapter(name, external, (r) => ({ output: { simulated: true, action: r.action, target: r.target }, actualCost: 0 })));
     }
     this.auth = new Auth(sql, env, () => Date.now());
+    this.oauth = new OAuth(sql, () => Date.now());
+    this.mcp = new McpServer(this.core);
   }
 
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
     try {
       if (req.method === "GET" && url.pathname === "/basic") return this.html();
+      // ---------- external assistants: OAuth 2.1 + MCP (server-to-server, no cookies) ----------
+      const pub = await this.assistantRoutes(req, url);
+      if (pub) return pub;
       if (req.method === "POST") this.checkPost(req);
       const token = cookie(req, COOKIE);
       const session = await this.auth.session(token);
@@ -111,16 +121,7 @@ export class ControlPlane extends DurableObject<Env> {
         const b = await body<{ text?: string }>(req);
         const text = String(b.text ?? "").trim();
         if (!text || text.length > 300) throw new Forbidden("bad_goal", "המטרה צריכה להיות בין 1 ל-300 תווים");
-        const taskId = `goal_${Date.now()}`;
-        const results = [];
-        for (const st of GOAL_PLAN) {
-          const r = await this.core.gate.execute(
-            { taskId, agentId: st.agentId, action: st.action, target: st.target, params: { ...st.params, goal: text }, space: "business", estimatedCost: 0, idempotencyKey: crypto.randomUUID() },
-            { reason: st.label, risk: "", alternatives: [] },
-          );
-          results.push({ step: st.label, agentId: st.agentId, status: r.status, reason: r.status === "blocked" ? r.reason : undefined });
-        }
-        return json({ taskId, results });
+        return json(await runGoal(this.core, text));
       }
       if (route === "POST /api/bootstrap") {
         this.needStepUp(session);
@@ -158,6 +159,21 @@ export class ControlPlane extends DurableObject<Env> {
         await this.core.agents.applyChange(owner, ap.id, ap.details.data as unknown as ChangeRequest);
         return json({ ok: true });
       }
+      m = url.pathname.match(/^\/api\/assistants\/([A-Za-z0-9_-]+)\/revoke$/);
+      if (req.method === "POST" && m) {
+        // Disconnecting is a safety action: no step-up needed.
+        const n = this.oauth.revoke(m[1]!);
+        await this.core.audit.append({ actor: "owner", action: "assistant.revoke", target: m[1]!, result: "ok", detail: { tokens: n } });
+        return json({ ok: true, revoked: n });
+      }
+      if (route === "POST /oauth/approve" || route === "POST /oauth/deny") {
+        const b = await body<Record<string, string>>(req);
+        const ar = this.oauth.parseAuthorize(b);
+        if (route === "POST /oauth/deny") return json({ redirect: this.oauth.deny(ar) });
+        this.needStepUp(session);
+        await this.core.audit.append({ actor: "owner", action: "assistant.connect", target: ar.clientId, result: "ok", detail: { client: ar.clientName } });
+        return json({ redirect: await this.oauth.approve(ar) });
+      }
       m = url.pathname.match(/^\/api\/simulate\/([a-z_]+)$/);
       if (req.method === "POST" && m) {
         const p = PRESETS[m[1]!];
@@ -170,11 +186,53 @@ export class ControlPlane extends DurableObject<Env> {
       }
       return json({ error: "not_found" }, 404);
     } catch (e) {
+      if (e instanceof OAuthError) return json({ error: e.error, error_description: e.description }, e.status);
       if (e instanceof AuthError) return json({ error: e.code, message: e.message }, e.status);
       if (e instanceof Forbidden) return json({ error: e.code, message: e.message }, e.code === "step_up_required" ? 401 : 403);
       console.error(e);
       return json({ error: "server_error", message: "שגיאת שרת" }, 500);
     }
+  }
+
+  /** Public endpoints for MCP clients. Returns undefined when the path is not one of them. */
+  private async assistantRoutes(req: Request, url: URL): Promise<Response | undefined> {
+    const origin = this.env.ORIGIN;
+    const p = url.pathname;
+    if (req.method === "GET" && (p === "/.well-known/oauth-authorization-server" || p.startsWith("/.well-known/oauth-authorization-server/"))) return json(this.oauth.metadata(origin));
+    if (req.method === "GET" && (p === "/.well-known/oauth-protected-resource" || p.startsWith("/.well-known/oauth-protected-resource/")))
+      return json({ resource: `${origin}/mcp`, authorization_servers: [origin], scopes_supported: ["control"], bearer_methods_supported: ["header"] });
+    if (req.method === "POST" && p === "/oauth/deny") {
+      this.checkPost(req);
+      return json({ redirect: this.oauth.deny(this.oauth.parseAuthorize(await body(req))) });
+    }
+    if (req.method === "POST" && p === "/oauth/register") return json(this.oauth.register(await body(req)), 201);
+    if (req.method === "POST" && p === "/oauth/token") {
+      const form = new URLSearchParams(await req.text());
+      return json(await this.oauth.token(form));
+    }
+    if (req.method === "GET" && p === "/oauth/authorize") {
+      const ar = this.oauth.parseAuthorize(url.searchParams);
+      const nonce = crypto.randomUUID().replace(/-/g, "");
+      return new Response(consentPage(nonce, ar.clientName, Object.fromEntries(url.searchParams)), {
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer",
+          "cache-control": "no-store",
+        },
+      });
+    }
+    if (p === "/mcp") {
+      const client = await this.oauth.verify(req.headers.get("authorization"));
+      if (!client)
+        return new Response(JSON.stringify({ error: "invalid_token" }), {
+          status: 401,
+          headers: { "content-type": "application/json", "www-authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"` },
+        });
+      return this.mcp.handle(req, client);
+    }
+    return undefined;
   }
 
   private needStepUp(s: Session) {
@@ -207,6 +265,7 @@ export class ControlPlane extends DurableObject<Env> {
       audit: { count: c.audit.count(), brokenAt: await c.audit.verify(), recent: c.audit.list(25).reverse() },
       presets: Object.entries(PRESETS).map(([id, p]) => ({ id, label: p.label })),
       recoveryCodesLeft: this.auth.recoveryCodesLeft(),
+      assistants: this.oauth.connected(),
       liveAdapters: c.adapters.liveCount(),
       systemUsage: c.budget.usage("system"),
       systemLimit: c.budget.getLimit("system") ?? null,

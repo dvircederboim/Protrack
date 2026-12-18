@@ -14,7 +14,7 @@ const ACTION = {
   "analytics.read": "קריאת נתוני אתר", "memory.read": "קריאה מהזיכרון", "payment.send": "תשלום", "message.send": "שליחת הודעה", "code.push": "שינוי קוד",
   "kill_switch.engage": "עצירת חירום", "kill_switch.release": "חידוש פעילות", "agent.mode": "שינוי מצב סוכן", "agent.create": "יצירת סוכן",
   "department.create": "יצירת מחלקה", "agent.policy.request": "בקשת הרשאות", "agent.policy.apply": "החלת הרשאות", "agent.policy": "שינוי הרשאות",
-  "agent.activate": "הפעלת סוכן", "agent.rollback": "שחזור גרסה", "agent.update_config": "עדכון הגדרות", "agent.archive": "ארכוב סוכן",
+  "agent.activate": "הפעלת סוכן", "assistant.connect": "חיבור עוזר חיצוני", "assistant.revoke": "ניתוק עוזר חיצוני", "assistant.get_status": "עוזר: קריאת מצב", "assistant.list_agents": "עוזר: רשימת סוכנים", "assistant.list_pending_approvals": "עוזר: בקשות ממתינות", "assistant.recent_activity": "עוזר: יומן פעילות", "assistant.send_goal_to_manager": "עוזר: מטרה למנהל", "assistant.set_agent_mode": "עוזר: שינוי מצב סוכן", "assistant.emergency_stop": "עוזר: עצירת חירום", "agent.rollback": "שחזור גרסה", "agent.update_config": "עדכון הגדרות", "agent.archive": "ארכוב סוכן",
   "approval.approve": "אישור", "approval.reject": "דחייה", "auth.login": "כניסה", "auth.passkey_registered": "רישום מפתח גישה",
   "auth.recovery_code_used": "כניסה עם קוד שחזור", recover: "שחזור אחרי קריסה",
 };
@@ -24,7 +24,7 @@ const REASON = {
   approval_rejected: "נדחה על ידך", approval_race: "האישור כבר נוצל", budget: "אין תקציב", no_adapter: "אין חיבור", idempotency_conflict: "התנגשות בקשות",
   in_progress: "כבר בביצוע", agent_cannot_create_agent: "סוכן לא יוצר סוכן", owner_only: "רק הבעלים", no_matching_approval: "אין אישור מתאים",
 };
-const RESULT = { ok: "בוצע", dispatched: "נשלח לביצוע", succeeded: "בוצע בסימולציה", approval_required: "ממתין לאישורך", duplicate: "כבר בוצע, לא חוזר", pending: "ממתין לאישור", unknown: "תוצאה לא ידועה", "failed:transient": "נכשל זמנית", "failed:permanent": "נכשל" };
+const RESULT = { ok: "בוצע", blocked: "נחסם", dispatched: "נשלח לביצוע", succeeded: "בוצע בסימולציה", approval_required: "ממתין לאישורך", duplicate: "כבר בוצע, לא חוזר", pending: "ממתין לאישור", unknown: "תוצאה לא ידועה", "failed:transient": "נכשל זמנית", "failed:permanent": "נכשל" };
 const TARGET = { instagram: "אינסטגרם", "daily-report": "דוח יומי", trainees: "נתוני מתאמנים", vendor: "ספק", plan: "תוכנית", draft: "טיוטה", "site-traffic": "נתוני תנועה", "goal-summary": "סיכום מטרה", system: "המערכת", owner: "הבעלים", "owner-notes": "הערות אישיות" };
 const MODE = { off: "כבוי", paused: "מושהה", simulation: "סימולציה", active: "פעיל" };
 const STATUS = { pending: "ממתין", approved: "אושר", rejected: "נדחה", expired: "פג תוקף", consumed: "נוצל", revoked: "בוטל" };
@@ -69,12 +69,17 @@ function say(t, bad) { const m = $("#msg"); m.textContent = t || ""; m.classList
 
 // ---------- labels ----------
 function agentName(id) { return (S.st?.agents.find((a) => a.id === id) || {}).role || id; }
-function actorHe(a) { return a === "owner" ? "אתה" : a.startsWith("agent:") ? agentName(a.slice(6)) : "המערכת"; }
+function actorHe(a) { return a === "owner" ? "אתה" : a.startsWith("agent:") ? agentName(a.slice(6)) : a.startsWith("system:assistant:") ? "עוזר חיצוני" : "המערכת"; }
 const SPACE = { business: "המרחב העסקי", customers: "מרחב הלקוחות", personal: "המרחב האישי" };
 function targetHe(t) {
   if (S.st?.agents.some((a) => a.id === t)) return agentName(t);
   const d = S.st?.departments.find((x) => x.id === t); if (d) return "מחלקת " + d.name;
   if (/^apr_/.test(t)) return "בקשת אישור";
+  if (/^cl_/.test(t)) return "עוזר חיצוני";
+  if (t === "manager") return "המנהל הראשי";
+  if (t === "agents") return "רשימת הסוכנים";
+  if (t === "approvals") return "הבקשות הממתינות";
+  if (t === "audit") return "יומן הביקורת";
   return TARGET[t] || SPACE[t] || t;
 }
 /** Server alert texts embed technical ids; show them in Hebrew. */
@@ -172,6 +177,7 @@ function buildHud() {
     <aside class="side">
       <section class="panel" aria-labelledby="ap-h"><div class="hd"><h2 id="ap-h">ממתין לאישורך</h2><span class="tag">אבטחה</span></div><div id="aplist"></div></section>
       <section class="panel" aria-labelledby="al-h"><div class="hd"><h2 id="al-h">התראות והחלטות</h2><span class="tag">מקובץ</span></div><div id="alerts"></div></section>
+      <section class="panel" aria-labelledby="as-h"><div class="hd"><h2 id="as-h">עוזרים חיצוניים</h2><span class="tag">חיבור</span></div><div id="assistants"></div></section>
     </aside>
   </div>
   <div id="tab-approvals" hidden></div>
@@ -243,7 +249,7 @@ function render() {
     kpi("יומן ביקורת", st.audit.brokenAt === null ? "תקין" : "שבור", `${st.audit.count} רשומות`);
 
   $("#ringtext").textContent = `ליבת הבקרה של פרוטרק · מצב ${st.killSwitch ? "עצירה" : "סימולציה"} · סוכני פיילוט ${pilots.filter((a) => a.mode === "simulation").length} מתוך ${pilots.length} · מתאמים חיים 0 · יומן ביקורת ${st.audit.brokenAt === null ? "תקין" : "שבור"} · `;
-  renderNodes(); renderSector(); renderApprovals(); renderAlerts(); renderGauge(); renderLog(); renderTicker();
+  renderNodes(); renderSector(); renderApprovals(); renderAlerts(); renderAssistants(); renderGauge(); renderLog(); renderTicker();
   if (S.tab === "approvals") renderApprovalsTab();
   if (S.tab === "agents") renderAgentsTab();
   if (S.tab === "audit") renderAuditTab();
@@ -298,6 +304,14 @@ function renderAlerts() {
   const a = st.alerts.slice(0, 3).map((x) => `<div><span>${esc(heFix(x.message))}</span><span class="dim">${time(x.at)}</span></div>`).join("");
   $("#alerts").innerHTML = `<div class="list">${a || '<div><span class="muted">אין התראות</span></div>'}</div>
     <div class="dim">החלטות פתוחות</div><div class="list"><div><span>אין מקור נתוני אתר</span><span class="tag">החלטה 18</span></div><div><span>תקציבים ושעת דוח יומי</span><span class="tag">החלטות 8, 10</span></div><div><span>מודל לכל סוכן</span><span class="tag">החלטה 4</span></div></div>`;
+}
+
+function renderAssistants() {
+  const list = S.st.assistants || [];
+  const url = location.origin + "/mcp";
+  $("#assistants").innerHTML = `<div class="dim">כתובת לחיבור עוזר חיצוני, למשל מיוז של מטא:</div><div class="url" dir="ltr">${esc(url)}</div>
+    <div class="list">${list.map((a) => `<div><span>${esc(a.name)}<span class="dim"> · ${a.lastUsed ? "פעיל לאחרונה " + time(a.lastUsed) : "עוד לא פעל"}</span></span><button class="btn sm" data-act="revoke" data-id="${esc(a.clientId)}">נתק</button></div>`).join("") || '<div><span class="muted">אין עוזרים מחוברים.</span></div>'}</div>
+    <div class="dim">העוזר יכול לקרוא מצב, לשלוח מטרה למנהל, להשהות סוכן ולהפעיל עצירת חירום. אישורים נשארים רק אצלך.</div>`;
 }
 
 function renderGauge() {
@@ -426,6 +440,7 @@ async function onClick(ev) {
       case "reject": await act(`/api/approvals/${id}/decide`, { decision: "reject" }); say("נדחה."); break;
       case "apply": await act(`/api/approvals/${id}/apply`, {}); say("השינוי הוחל כגרסה חדשה."); break;
       case "mode": await act(`/api/agents/${id}/mode`, { mode: b.dataset.mode }); say("המצב עודכן."); break;
+      case "revoke": await api(`/api/assistants/${id}/revoke`, {}); say("העוזר נותק."); break;
       default: return;
     }
     await refresh(); render(); poll();

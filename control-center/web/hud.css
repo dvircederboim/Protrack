@@ -140,3 +140,4 @@ body.halt .spin, body.halt .spinr, body.halt .spin2, body.halt .sweep, body.halt
   .packet.stop { animation: none; offset-distance: 50%; }
 }
 .kpi-v { font-size: 26px; font-weight: 800; color: var(--a); line-height: 1.2; }
+.url { font-size: 13px; padding: 6px 8px; border: 1px dashed color-mix(in srgb, var(--a) 40%, transparent); word-break: break-all; text-align: left; user-select: all; }
