@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חדר הבקרה · פרוטרק</title>
+<link rel="stylesheet" href="hud.css">
+<script src="hud.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo" aria-hidden="true">פ</div><div><b>פרוטרק // מרכז הבקרה</b><div class="muted" id="today"></div></div></div>
+    <div class="chips" id="topchips"></div>
+  </header>
+  <div id="haltbar" class="halt-bar" role="status" hidden>עצירת חירום פעילה: כל הסוכנים חסומים בשרת. חידוש באימות מפתח גישה.</div>
+  <div id="msg" role="status" aria-live="polite" class="muted"></div>
+  <nav class="tabs" id="tabs" aria-label="מסכים" hidden></nav>
+  <main id="view"><p class="muted">טוען…</p></main>
+</div>
+</body>
+</html>

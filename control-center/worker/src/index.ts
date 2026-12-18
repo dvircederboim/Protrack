@@ -3,8 +3,11 @@ import { ControlPlane, type Env } from "./control-plane";
 export { ControlPlane };
 
 export default {
-  // Every request goes to the single control-plane object, which serializes them.
+  // API, auth and the basic page go to the single control-plane object, which
+  // serializes them. Anything else is a static file of the HUD (web/).
   async fetch(req: Request, env: Env): Promise<Response> {
-    return env.CONTROL.get(env.CONTROL.idFromName("main")).fetch(req);
+    const p = new URL(req.url).pathname;
+    if (p.startsWith("/api/") || p.startsWith("/auth/") || p === "/basic") return env.CONTROL.get(env.CONTROL.idFromName("main")).fetch(req);
+    return env.ASSETS.fetch(req);
   },
 } satisfies ExportedHandler<Env>;

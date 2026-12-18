@@ -9,7 +9,7 @@ import { Auth, AuthError, type Session } from "./auth";
 import { DEV } from "./dev-config";
 import { doSql } from "./do-sql";
 import { page } from "./page";
-import { PRESETS, seedOrganization } from "./seed";
+import { GOAL_PLAN, PRESETS, seedOrganization } from "./seed";
 
 export interface Env {
   CONTROL: DurableObjectNamespace<ControlPlane>;
@@ -17,6 +17,7 @@ export interface Env {
   RP_ID: string;
   ORIGIN: string;
   SETUP_TOKEN?: string;
+  ASSETS: Fetcher;
 }
 
 const COOKIE = "cc_session";
@@ -47,7 +48,7 @@ export class ControlPlane extends DurableObject<Env> {
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
     try {
-      if (req.method === "GET" && url.pathname === "/") return this.html();
+      if (req.method === "GET" && url.pathname === "/basic") return this.html();
       if (req.method === "POST") this.checkPost(req);
       const token = cookie(req, COOKIE);
       const session = await this.auth.session(token);
@@ -99,6 +100,28 @@ export class ControlPlane extends DurableObject<Env> {
 
       const owner: Actor = { kind: "owner", stepUpAt: session.stepUpAt };
       if (route === "GET /api/state") return json(await this.state());
+      if (route === "GET /api/events") {
+        const after = Math.max(0, Number(url.searchParams.get("after") ?? 0) || 0);
+        return json({ events: this.core.audit.since(after, 200), last: this.core.audit.count() });
+      }
+      if (route === "POST /api/manager/goal") {
+        // The main manager on a deterministic fake model: it splits the goal into fixed
+        // steps, and every step goes through the real policy gate. The goal text is
+        // passed as a parameter, so the audit log keeps only its hash.
+        const b = await body<{ text?: string }>(req);
+        const text = String(b.text ?? "").trim();
+        if (!text || text.length > 300) throw new Forbidden("bad_goal", "המטרה צריכה להיות בין 1 ל-300 תווים");
+        const taskId = `goal_${Date.now()}`;
+        const results = [];
+        for (const st of GOAL_PLAN) {
+          const r = await this.core.gate.execute(
+            { taskId, agentId: st.agentId, action: st.action, target: st.target, params: { ...st.params, goal: text }, space: "business", estimatedCost: 0, idempotencyKey: crypto.randomUUID() },
+            { reason: st.label, risk: "", alternatives: [] },
+          );
+          results.push({ step: st.label, agentId: st.agentId, status: r.status, reason: r.status === "blocked" ? r.reason : undefined });
+        }
+        return json({ taskId, results });
+      }
       if (route === "POST /api/bootstrap") {
         this.needStepUp(session);
         return json(await seedOrganization(this.core, owner));
@@ -184,6 +207,9 @@ export class ControlPlane extends DurableObject<Env> {
       audit: { count: c.audit.count(), brokenAt: await c.audit.verify(), recent: c.audit.list(25).reverse() },
       presets: Object.entries(PRESETS).map(([id, p]) => ({ id, label: p.label })),
       recoveryCodesLeft: this.auth.recoveryCodesLeft(),
+      liveAdapters: c.adapters.liveCount(),
+      systemUsage: c.budget.usage("system"),
+      systemLimit: c.budget.getLimit("system") ?? null,
     };
   }
 

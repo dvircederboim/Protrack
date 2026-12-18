@@ -50,7 +50,7 @@ const raw = (path, init = {}) => fetch(`http://127.0.0.1:${PORT}${path}`, init);
 async function main() {
   await startServer();
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ deviceScaleFactor: shots ? 2 : 1, viewport: { width: 1100, height: 900 } });
+  const ctx = await browser.newContext({ deviceScaleFactor: shots ? 2 : 1, viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send("WebAuthn.enable");
@@ -74,11 +74,11 @@ async function main() {
   check("state without session is refused", (await raw("/api/state")).status === 401);
   check("POST from a foreign origin is refused", (await raw("/api/kill", { method: "POST", headers: { origin: "https://evil.example", "content-type": "application/json" }, body: "{}" })).status === 403);
   check("POST that is not JSON is refused", (await raw("/api/kill", { method: "POST", headers: { origin: ORIGIN, "content-type": "text/plain" }, body: "{}" })).status === 415);
-  const csp = (await raw("/")).headers.get("content-security-policy") || "";
+  const csp = (await raw("/basic")).headers.get("content-security-policy") || "";
   check("page sends a strict CSP", csp.includes("default-src 'none'") && csp.includes("frame-ancestors 'none'"));
 
   // ---------- first-time setup ----------
-  await page.goto(ORIGIN + "/");
+  await page.goto(ORIGIN + "/basic");
   await page.waitForSelector("#reg");
   await page.fill("#tok", "wrong-token");
   await page.click("#reg");
@@ -153,12 +153,66 @@ async function main() {
   // ---------- restart: state must survive ----------
   await stopServer();
   await startServer();
-  await page.goto(ORIGIN + "/");
+  await page.goto(ORIGIN + "/basic");
   await page.waitForSelector("#kill");
   check("after server restart: still logged in, state kept", (await page.locator("td", { hasText: /^סימולציה$/ }).count()) === 4);
   check("after restart: audit chain still intact", (await page.locator("text=השרשרת תקינה").count()) === 1);
   r = await sim("mkt_publish");
   check("after restart: the published post is still not repeated", r.status === "duplicate");
+
+  // ---------- the HUD (stage C) ----------
+  const hudHeaders = (await raw("/")).headers;
+  check("HUD is served with a strict CSP (no inline scripts or styles)", (hudHeaders.get("content-security-policy") || "").includes("script-src 'self'") && !(hudHeaders.get("content-security-policy") || "").includes("unsafe"));
+  const cspErrors = [];
+  page.on("console", (m) => { if (m.type() === "error" && /Content Security Policy|Refused/.test(m.text())) cspErrors.push(m.text()); });
+  await page.goto(ORIGIN + "/");
+  await page.waitForSelector("#node-mkt .nm");
+  check("HUD shows the 6 department slots and the core", (await page.locator(".node").count()) === 6 && (await page.locator("#core").count()) === 1);
+  check("HUD shows real state: 4/4 pilots in simulation", (await page.locator("#kpis").innerText()).includes("4/4"));
+  await page.fill("#goaltext", "להכין קמפיין לחנוכה");
+  await page.click("#goal button");
+  await page.waitForSelector("#hot line", { timeout: 10000 });
+  check("a goal to the manager lights a transfer line", true);
+  await page.waitForFunction(() => document.querySelector("#log").innerText.includes("כתיבת דוח"), null, { timeout: 30000 });
+  const logText = await page.locator("#log").innerText();
+  check("manager log shows the real steps in Hebrew", logText.includes("הקצאת משימה") && logText.includes("מנהל שיווק"), logText.slice(0, 120));
+  await shot("05-hud-goal");
+  await page.click("#node-data");
+  await page.waitForFunction(() => document.querySelector("#sector").innerText.includes("מנתח אתר"));
+  check("selecting a department shows its agents", true);
+  await page.locator('#sector [data-id="site_analyst"][data-mode="off"]').click();
+  await page.waitForFunction(() => document.querySelector('#sector [data-id="site_analyst"][data-mode="off"]')?.getAttribute("aria-pressed") === "true");
+  await page.fill("#goaltext", "בדיקה עם מנתח כבוי");
+  await page.click("#goal button");
+  await page.waitForFunction(() => document.querySelector("#log").innerText.includes("נחסם: הסוכן כבוי"), null, { timeout: 30000 });
+  check("an agent that is off shows as blocked in the HUD", true);
+  await page.waitForTimeout(1600);
+  await page.waitForFunction(() => window.__hudIdle(), null, { timeout: 40000 });
+  await page.locator('#sector [data-id="site_analyst"][data-mode="simulation"]').click();
+  await page.waitForFunction(() => document.querySelector('#sector [data-id="site_analyst"][data-mode="simulation"]')?.getAttribute("aria-pressed") === "true");
+  await page.click('[data-act="kill"]');
+  await page.waitForFunction(() => document.body.classList.contains("halt"));
+  check("emergency stop from the HUD turns the whole screen to halt", !(await page.locator("#haltbar").isHidden()));
+  await shot("06-hud-halt");
+  await page.click('[data-act="resume"]');
+  await page.waitForFunction(() => !document.body.classList.contains("halt"));
+  check("resume from the HUD", true);
+  await page.waitForTimeout(1500);
+  const visible = await page.evaluate(() => document.querySelector(".wrap").innerText);
+  const latin = (visible.match(/[A-Za-z]{2,}/g) || []);
+  check("HUD text is Hebrew only (no English words)", latin.length === 0, latin.slice(0, 8).join(","));
+  for (const tab of ["approvals", "agents", "audit"]) {
+    await page.click(`[data-act="tab"][data-id="${tab}"]`);
+    await page.waitForSelector(`#tab-${tab} table`);
+    const tt = await page.locator(`#tab-${tab}`).innerText();
+    const l2 = tt.match(/[A-Za-z]{2,}/g) || [];
+    check(`tab "${tab}" opens and is Hebrew only`, l2.length === 0, l2.slice(0, 5).join(","));
+  }
+  await page.click('[data-act="tab"][data-id="hud"]');
+  check("no CSP violations in the HUD", cspErrors.length === 0, cspErrors[0] || "");
+  await shot("07-hud");
+  await page.goto(ORIGIN + "/basic");
+  await page.waitForSelector("#logout");
 
   // ---------- logout, passkey login, recovery code ----------
   await page.click("#logout");

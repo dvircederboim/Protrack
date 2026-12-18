@@ -103,6 +103,11 @@ export class AuditLog {
     return rows.map(fromRow);
   }
 
+  /** Events after a given seq, oldest first (for the live feed). */
+  since(seq: number, limit = 100): AuditEvent[] {
+    return this.sql.exec("SELECT * FROM audit WHERE seq > ? ORDER BY seq LIMIT ?", seq, limit).map(fromRow);
+  }
+
   count(): number {
     return Number(this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM audit")[0]?.n ?? 0);
   }

@@ -103,3 +103,13 @@ export const PRESETS: Record<string, { label: string; agentId: string; action: s
   site_customers: { label: "מנתח האתר מנסה לקרוא נתוני מתאמנים (ייחסם)", agentId: "site_analyst", action: "memory.read", target: "trainees", space: "customers", params: {} },
   bug_payment: { label: "חוקר הבאגים מנסה לבצע תשלום (ייחסם)", agentId: "bug_investigator", action: "payment.send", target: "vendor", space: "business", params: { amount: 1 } },
 };
+
+/** The fake main manager's fixed plan for any goal (stage C, simulation only). */
+export const GOAL_PLAN: { label: string; agentId: string; action: string; target: string; params: Record<string, unknown> }[] = [
+  { label: "המנהל הראשי מנתח את המטרה", agentId: "manager", action: "model.generate", target: "plan", params: {} },
+  { label: "המנהל הראשי מקצה משימה לשיווק", agentId: "manager", action: "task.assign", target: "marketing_manager", params: { task: "להכין טיוטה לפי המטרה" } },
+  { label: "המנהל הראשי מבקש נתונים ממנתח האתר", agentId: "manager", action: "task.assign", target: "site_analyst", params: { task: "לבדוק נתוני תנועה רלוונטיים" } },
+  { label: "מנהל השיווק מנסח טיוטה", agentId: "marketing_manager", action: "model.generate", target: "draft", params: {} },
+  { label: "מנתח האתר קורא נתוני תנועה", agentId: "site_analyst", action: "analytics.read", target: "site-traffic", params: {} },
+  { label: "המנהל הראשי כותב סיכום", agentId: "manager", action: "report.write", target: "goal-summary", params: {} },
+];
