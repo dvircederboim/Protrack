@@ -36,8 +36,8 @@ preview_urls = false
 
 [env.staging.vars]
 ENV = "staging"
-RP_ID = "protrack-control-staging.dvirphoto3.workers.dev"
-ORIGIN = "https://protrack-control-staging.dvirphoto3.workers.dev"
+RP_ID = "protrack-control-staging.dvircederboim.workers.dev"
+ORIGIN = "https://protrack-control-staging.dvircederboim.workers.dev"
 
 [env.staging.assets]
 directory = "./web"
