@@ -1,0 +1,21 @@
+# Protrack AI Control Center — separate Worker. Not connected to the protrack-push worker.
+# Local only for now: `npm run dev`. Deploying needs the owner's explicit approval.
+name = "protrack-control"
+main = "worker/src/index.ts"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+
+[[durable_objects.bindings]]
+name = "CONTROL"
+class_name = "ControlPlane"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ControlPlane"]
+
+# Local development values. SETUP_TOKEN lives in .dev.vars (not committed).
+[vars]
+ENV = "dev"
+RP_ID = "localhost"
+ORIGIN = "http://localhost:8787"

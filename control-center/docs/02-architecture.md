@@ -68,7 +68,7 @@ flowchart TB
 |---|---|---|
 | ממשק ניהול | Pages / Static Assets של Worker | RTL, נגיש לנייד |
 | שרת API + Policy Gate | Worker נפרד, למשל `protrack-control` | לא משתף קוד או bindings עם `protrack-push` |
-| מסד נתונים | D1 (SQLite) | מרחבים: אישי / עסקי / לקוחות (בסיסי נתונים נפרדים או הפרדה קשיחה) |
+| מסד נתונים | SQLite של ה-Durable Object (במקום D1, ראו מסמך 09) | ממשק סינכרוני ששומר על אטומיות; D1 אפשרי לגיבוי ודוחות |
 | תקציב, עצירת חירום, נעילות | Durable Object אחד לכל תחום תקציב | Durable Object מעבד בקשות אחת-אחת, ולכן הזמנת תקציב אטומית בלי מרוץ (AT-06) |
 | תור משימות | Queues, או תור בתוך Durable Object אם Queues אינו זמין בתוכנית | טרם אומת |
 | זרימות ארוכות + checkpoints | Workflows או Durable Object עם alarms | טרם אומת |

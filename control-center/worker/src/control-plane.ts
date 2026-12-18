@@ -1,0 +1,231 @@
+// One Durable Object holds the whole control plane. It handles requests one at a time,
+// so the core's check-and-set steps stay atomic, and its SQLite storage persists state.
+
+import { DurableObject } from "cloudflare:workers";
+import { createCore, MockAdapter, systemClock, type Core } from "../../packages/core/src/index";
+import { Forbidden, type Actor, type Env as CoreEnv } from "../../packages/core/src/types";
+import type { ChangeRequest } from "../../packages/core/src/agents";
+import { Auth, AuthError, type Session } from "./auth";
+import { DEV } from "./dev-config";
+import { doSql } from "./do-sql";
+import { page } from "./page";
+import { PRESETS, seedOrganization } from "./seed";
+
+export interface Env {
+  CONTROL: DurableObjectNamespace<ControlPlane>;
+  ENV: CoreEnv;
+  RP_ID: string;
+  ORIGIN: string;
+  SETUP_TOKEN?: string;
+}
+
+const COOKIE = "cc_session";
+
+export class ControlPlane extends DurableObject<Env> {
+  private core: Core;
+  private auth: Auth;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    const sql = doSql(ctx.storage);
+    this.core = createCore({
+      sql,
+      env: env.ENV,
+      clock: systemClock,
+      stepUpWindowMs: DEV.stepUpWindowMs,
+      actionApprovalTtlMs: DEV.actionApprovalTtlMs,
+      changeApprovalTtlMs: DEV.changeApprovalTtlMs,
+      budgetWarnAt: DEV.budgetWarnAt,
+    });
+    // Mock adapters only. No live adapter exists yet, in any environment.
+    for (const [name, external] of [["model", true], ["social", true], ["message", true], ["payment", true], ["code", true], ["memory", false], ["report", false], ["task", false], ["analytics", false]] as const) {
+      this.core.adapters.register(new MockAdapter(name, external, (r) => ({ output: { simulated: true, action: r.action, target: r.target }, actualCost: 0 })));
+    }
+    this.auth = new Auth(sql, env, () => Date.now());
+  }
+
+  async fetch(req: Request): Promise<Response> {
+    const url = new URL(req.url);
+    try {
+      if (req.method === "GET" && url.pathname === "/") return this.html();
+      if (req.method === "POST") this.checkPost(req);
+      const token = cookie(req, COOKIE);
+      const session = await this.auth.session(token);
+      const route = `${req.method} ${url.pathname}`;
+
+      // ---------- public auth endpoints ----------
+      if (route === "GET /api/session") {
+        return json({ registered: this.auth.hasOwner(), loggedIn: !!session, stepUpFresh: !!session?.stepUpAt && Date.now() - session.stepUpAt < DEV.stepUpWindowMs, env: this.env.ENV });
+      }
+      if (route === "POST /auth/register/options") {
+        const b = await body<{ setupToken?: string }>(req);
+        return json(await this.auth.registrationOptions({ setupToken: b.setupToken, session }));
+      }
+      if (route === "POST /auth/register/verify") {
+        const b = await body<{ setupToken?: string; response: never }>(req);
+        const first = !this.auth.hasOwner();
+        const r = await this.auth.registrationVerify({ setupToken: b.setupToken, session, response: b.response });
+        await this.core.audit.append({ actor: "owner", action: "auth.passkey_registered", target: "owner", result: "ok", detail: { first } });
+        if (first) return withSession(json({ ok: true, recoveryCodes: r.recoveryCodes }), await this.auth.createSession(true), this.secure());
+        return json({ ok: true });
+      }
+      if (route === "POST /auth/login/options") return json(await this.auth.assertionOptions("login"));
+      if (route === "POST /auth/login/verify") {
+        const b = await body<{ response: never }>(req);
+        await this.auth.assertionVerify("login", b.response);
+        await this.core.audit.append({ actor: "owner", action: "auth.login", target: "owner", result: "ok" });
+        return withSession(json({ ok: true }), await this.auth.createSession(true), this.secure());
+      }
+      if (route === "POST /auth/recover") {
+        const b = await body<{ code: string }>(req);
+        await this.auth.recover(String(b.code ?? ""));
+        await this.core.audit.append({ actor: "owner", action: "auth.recovery_code_used", target: "owner", result: "ok", detail: { left: this.auth.recoveryCodesLeft() } });
+        return withSession(json({ ok: true, left: this.auth.recoveryCodesLeft() }), await this.auth.createSession(true), this.secure());
+      }
+
+      // ---------- everything below needs a session ----------
+      if (!session) throw new AuthError(401, "login_required", "יש להתחבר.");
+      if (route === "POST /auth/logout") {
+        this.auth.logout(session);
+        return new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json", "set-cookie": `${COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict${this.secure() ? "; Secure" : ""}` } });
+      }
+      if (route === "POST /auth/stepup/options") return json(await this.auth.assertionOptions("stepup"));
+      if (route === "POST /auth/stepup/verify") {
+        const b = await body<{ response: never }>(req);
+        await this.auth.assertionVerify("stepup", b.response);
+        this.auth.markStepUp(session);
+        return json({ ok: true });
+      }
+
+      const owner: Actor = { kind: "owner", stepUpAt: session.stepUpAt };
+      if (route === "GET /api/state") return json(await this.state());
+      if (route === "POST /api/bootstrap") {
+        this.needStepUp(session);
+        return json(await seedOrganization(this.core, owner));
+      }
+      if (route === "POST /api/kill") {
+        // Stopping never needs a step-up.
+        await this.core.control.engage(owner, "עצירת חירום מהממשק");
+        return json({ ok: true });
+      }
+      if (route === "POST /api/resume") {
+        await this.core.control.release(owner);
+        return json({ ok: true });
+      }
+      let m = url.pathname.match(/^\/api\/agents\/([a-z_]+)\/mode$/);
+      if (req.method === "POST" && m) {
+        const b = await body<{ mode: "off" | "paused" | "simulation" }>(req);
+        if (!["off", "paused", "simulation"].includes(b.mode)) throw new Forbidden("bad_mode");
+        await this.core.agents.setMode(owner, m[1]!, b.mode);
+        return json({ ok: true });
+      }
+      m = url.pathname.match(/^\/api\/approvals\/([a-z0-9_]+)\/decide$/);
+      if (req.method === "POST" && m) {
+        const b = await body<{ decision: "approve" | "reject" }>(req);
+        if (b.decision !== "approve" && b.decision !== "reject") throw new Forbidden("bad_decision");
+        const ap = this.core.approvals.decide(owner, m[1]!, b.decision);
+        await this.core.audit.append({ actor: "owner", action: `approval.${b.decision}`, target: ap.id, result: "ok", actionHash: ap.actionHash });
+        return json(ap);
+      }
+      m = url.pathname.match(/^\/api\/approvals\/([a-z0-9_]+)\/apply$/);
+      if (req.method === "POST" && m) {
+        const ap = this.core.approvals.get(m[1]!);
+        if (!ap || !ap.details.action.startsWith("agent.")) throw new Forbidden("not_a_change_request");
+        // The change is the exact payload that was approved; applyChange re-hashes it.
+        await this.core.agents.applyChange(owner, ap.id, ap.details.data as unknown as ChangeRequest);
+        return json({ ok: true });
+      }
+      m = url.pathname.match(/^\/api\/simulate\/([a-z_]+)$/);
+      if (req.method === "POST" && m) {
+        const p = PRESETS[m[1]!];
+        if (!p) throw new Forbidden("unknown_preset");
+        const result = await this.core.gate.execute(
+          { taskId: `sim_${Date.now()}`, agentId: p.agentId, action: p.action, target: p.target, params: p.params, space: p.space, estimatedCost: 0, idempotencyKey: p.fixedKey ?? crypto.randomUUID() },
+          { reason: p.label, risk: p.action === "social.publish" ? "פרסום ציבורי (בסימולציה: מתאם דמה)" : "", alternatives: ["לא לבצע"] },
+        );
+        return json(result);
+      }
+      return json({ error: "not_found" }, 404);
+    } catch (e) {
+      if (e instanceof AuthError) return json({ error: e.code, message: e.message }, e.status);
+      if (e instanceof Forbidden) return json({ error: e.code, message: e.message }, e.code === "step_up_required" ? 401 : 403);
+      console.error(e);
+      return json({ error: "server_error", message: "שגיאת שרת" }, 500);
+    }
+  }
+
+  private needStepUp(s: Session) {
+    if (!s.stepUpAt || Date.now() - s.stepUpAt > DEV.stepUpWindowMs) throw new Forbidden("step_up_required", "נדרש אימות מפתח גישה מחדש");
+  }
+
+  private secure() {
+    return this.env.ORIGIN.startsWith("https://");
+  }
+
+  /** CSRF defence: state-changing requests must be JSON from our own origin. */
+  private checkPost(req: Request) {
+    if (req.headers.get("origin") !== this.env.ORIGIN) throw new AuthError(403, "bad_origin", "בקשה ממקור לא מורשה.");
+    if (!(req.headers.get("content-type") ?? "").startsWith("application/json")) throw new AuthError(415, "json_only", "נדרש JSON.");
+  }
+
+  private async state() {
+    const c = this.core;
+    const agents = c.agents.list().map((a) => {
+      const v = c.agents.current(a);
+      return { id: a.id, role: a.role, departmentId: a.departmentId, reportsTo: a.reportsTo ?? null, mode: a.mode, lifecycle: a.lifecycle, pilot: a.pilot, version: v.version, rules: v.policy.rules.map((r) => `${r.action}:${r.decision}`), usage: c.budget.usage(`agent:${a.id}`) };
+    });
+    return {
+      env: this.env.ENV,
+      killSwitch: c.control.killSwitch,
+      departments: c.agents.listDepartments(),
+      agents,
+      approvals: c.approvals.list(50).map((a) => ({ id: a.id, agentId: a.agentId, status: a.status, action: a.details.action, target: a.details.target, reason: a.details.reason, risk: a.details.risk, cost: a.details.cost, expiresAt: a.expiresAt, isChange: a.details.action.startsWith("agent.") })),
+      alerts: c.alerts.list(20),
+      audit: { count: c.audit.count(), brokenAt: await c.audit.verify(), recent: c.audit.list(25).reverse() },
+      presets: Object.entries(PRESETS).map(([id, p]) => ({ id, label: p.label })),
+      recoveryCodesLeft: this.auth.recoveryCodesLeft(),
+    };
+  }
+
+  private html(): Response {
+    const nonce = crypto.randomUUID().replace(/-/g, "");
+    return new Response(page(nonce), {
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+      },
+    });
+  }
+}
+
+function json(v: unknown, status = 200): Response {
+  return new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+}
+
+function withSession(res: Response, token: string, secure: boolean): Response {
+  const h = new Headers(res.headers);
+  h.append("set-cookie", `${COOKIE}=${token}; Max-Age=${Math.floor(DEV.sessionTtlMs / 1000)}; Path=/; HttpOnly; SameSite=Strict${secure ? "; Secure" : ""}`);
+  return new Response(res.body, { status: res.status, headers: h });
+}
+
+function cookie(req: Request, name: string): string | undefined {
+  const raw = req.headers.get("cookie") ?? "";
+  for (const part of raw.split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === name) return v.join("=");
+  }
+  return undefined;
+}
+
+async function body<T>(req: Request): Promise<T> {
+  const text = await req.text();
+  if (text.length > 64_000) throw new AuthError(413, "too_large", "בקשה גדולה מדי.");
+  try {
+    return JSON.parse(text || "{}") as T;
+  } catch {
+    throw new AuthError(400, "bad_json", "JSON לא תקין.");
+  }
+}

@@ -1,8 +1,8 @@
 # Protrack AI Control Center — שלב א׳ (גילוי ותכנון)
 
-סטטוס: **שלב א׳ הוגש; שלב ב׳ בעבודה — ליבת האכיפה בנויה ונבדקה מקומית (43/43). אין ממשק, אין פריסה, לא חובר שום שירות.**
+סטטוס: **שלב ב׳ כמעט הושלם — ליבה, שמירת נתונים, שרת ו-כניסה עם מפתח גישה רצים מקומית. 44 בדיקות יחידה ו-27 בדיקות מקצה לקצה עוברות. אין פריסה, לא חובר שום שירות.**
 
-הרצה: `cd control-center && npm install && npm test`
+הרצה: `cd control-center && npm install && npm test` · שרת מקומי: `npm run dev` · בדיקה מקצה לקצה: `npm run e2e`
 מסמך מקור: "מסמך דרישות והנחיות ל-Claude Code", גרסה 1.1, 17.12.2026.
 
 ## מיקום
@@ -21,6 +21,7 @@
 | [05-acceptance-tests.md](docs/05-acceptance-tests.md) | בדיקות קבלה (§12, §15.8) בפורמט Given/When/Then |
 | [06-open-decisions.md](docs/06-open-decisions.md) | רשימת החלטות פתוחות לבעלים, עם מה חוסם מה |
 | [07-stage-b-core-report.md](docs/07-stage-b-core-report.md) | דוח שלב ב׳ חלק 1: מה נבנה, תוצאות בדיקות, מגבלות |
+| [09-stage-b-server-report.md](docs/09-stage-b-server-report.md) | דוח שלב ב׳: שמירת נתונים, שרת, כניסה, בדיקות מקצה לקצה |
 | [08-department-manager-role.md](docs/08-department-manager-role.md) | מבנה המחלקות ותפקיד מנהל מחלקה |
 
 סקיצות: https://claude.ai/artifact/3Zi3SxvxRuhwoy7CjuczNo
