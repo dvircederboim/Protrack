@@ -275,6 +275,34 @@ async function main() {
   check("after disconnect from the HUD, the token stops working", after.status === 401);
   const ref = await raw("/oauth/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form({ grant_type: "refresh_token", refresh_token: tok.refresh_token, client_id: reg.client_id }) });
   check("and the refresh token is revoked too", ref.status === 400);
+  // approve from the control center (in-app browsers without passkeys)
+  const reg2 = await (await raw("/oauth/register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: "עוזר בתוך אפליקציה", redirect_uris: [REDIR] }) })).json();
+  const v2 = crypto.randomBytes(32).toString("base64url");
+  const c2 = crypto.createHash("sha256").update(v2).digest("base64url");
+  const appCtx = await browser.newContext(); // no passkey, no session: like a webview inside another app
+  const appPage = await appCtx.newPage();
+  let landed2 = null;
+  await appPage.route("https://assistant.example/**", (route) => { landed2 = route.request().url(); return route.fulfill({ status: 200, body: "ok" }); });
+  await appPage.goto(`${ORIGIN}/oauth/authorize?response_type=code&client_id=${reg2.client_id}&redirect_uri=${encodeURIComponent(REDIR)}&code_challenge=${c2}&code_challenge_method=S256&state=app`);
+  await appPage.click("#remote-btn");
+  await appPage.waitForFunction(() => /\d{3} \d{3}/.test(document.querySelector("#code")?.textContent || ""));
+  const shownCode = (await appPage.locator("#code").innerText()).trim();
+  await shot("09-consent-remote");
+  await page.waitForFunction((c) => (document.querySelector("#assistants")?.innerText || "").includes(c), shownCode, { timeout: 15000 });
+  check("the HUD shows the pending connection with the same code", true, shownCode);
+  await shot("10-hud-pending");
+  await page.click('[data-act="pending-approve"]');
+  await appPage.waitForFunction(() => location.hostname === "assistant.example", null, { timeout: 20000 }).catch(() => {});
+  const back2 = new URL(landed2 || "https://x/");
+  const tok2r = await raw("/oauth/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form({ grant_type: "authorization_code", code: back2.searchParams.get("code") || "", redirect_uri: REDIR, client_id: reg2.client_id, code_verifier: v2 }) });
+  check("approving in the HUD lets the in-app page continue; the assistant gets a token", tok2r.status === 200 && back2.searchParams.get("state") === "app");
+  const stale = (await raw("/oauth/pending/status", { method: "POST", headers: { origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ id: "pr_nope", secret: "x" }) })).status;
+  check("a pending request cannot be read without its secret", stale === 404);
+  await appCtx.close();
+  await page.waitForFunction(() => (document.querySelector("#assistants")?.innerText || "").includes("עוזר בתוך אפליקציה"));
+  await page.click('[data-act="revoke"]');
+  await page.waitForFunction(() => !(document.querySelector("#assistants")?.innerText || "").includes("עוזר בתוך אפליקציה"));
+
   // personal key (for assistants without OAuth login)
   await page.click('[data-act="newkey"]');
   await page.waitForFunction(() => /pcc_/.test(document.querySelector("#assistants")?.innerText || ""));

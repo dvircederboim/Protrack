@@ -14,7 +14,7 @@ const ACTION = {
   "analytics.read": "קריאת נתוני אתר", "memory.read": "קריאה מהזיכרון", "payment.send": "תשלום", "message.send": "שליחת הודעה", "code.push": "שינוי קוד",
   "kill_switch.engage": "עצירת חירום", "kill_switch.release": "חידוש פעילות", "agent.mode": "שינוי מצב סוכן", "agent.create": "יצירת סוכן",
   "department.create": "יצירת מחלקה", "agent.policy.request": "בקשת הרשאות", "agent.policy.apply": "החלת הרשאות", "agent.policy": "שינוי הרשאות",
-  "agent.activate": "הפעלת סוכן", "assistant.connect": "חיבור עוזר חיצוני", "assistant.revoke": "ניתוק עוזר חיצוני", "assistant.key_created": "יצירת מפתח אישי לעוזר", "assistant.get_status": "עוזר: קריאת מצב", "assistant.list_agents": "עוזר: רשימת סוכנים", "assistant.list_pending_approvals": "עוזר: בקשות ממתינות", "assistant.recent_activity": "עוזר: יומן פעילות", "assistant.send_goal_to_manager": "עוזר: מטרה למנהל", "assistant.set_agent_mode": "עוזר: שינוי מצב סוכן", "assistant.emergency_stop": "עוזר: עצירת חירום", "agent.rollback": "שחזור גרסה", "agent.update_config": "עדכון הגדרות", "agent.archive": "ארכוב סוכן",
+  "agent.activate": "הפעלת סוכן", "assistant.connect": "חיבור עוזר חיצוני", "assistant.revoke": "ניתוק עוזר חיצוני", "assistant.key_created": "יצירת מפתח אישי לעוזר", "assistant.deny": "דחיית חיבור עוזר", "assistant.get_status": "עוזר: קריאת מצב", "assistant.list_agents": "עוזר: רשימת סוכנים", "assistant.list_pending_approvals": "עוזר: בקשות ממתינות", "assistant.recent_activity": "עוזר: יומן פעילות", "assistant.send_goal_to_manager": "עוזר: מטרה למנהל", "assistant.set_agent_mode": "עוזר: שינוי מצב סוכן", "assistant.emergency_stop": "עוזר: עצירת חירום", "agent.rollback": "שחזור גרסה", "agent.update_config": "עדכון הגדרות", "agent.archive": "ארכוב סוכן",
   "approval.approve": "אישור", "approval.reject": "דחייה", "auth.login": "כניסה", "auth.passkey_registered": "רישום מפתח גישה",
   "auth.recovery_code_used": "כניסה עם קוד שחזור", recover: "שחזור אחרי קריסה",
 };
@@ -133,7 +133,7 @@ async function route() {
   S.lastSeq = S.st.audit.count;
   S.log = S.st.audit.recent.filter((e) => e.result !== "dispatched").slice(0, 6).reverse().map((e) => ({ t: time(e.ts), text: eventText(e), bad: e.result.startsWith("blocked") }));
   render();
-  S.timers.push(setInterval(poll, 1500), setInterval(() => refresh().then(render).catch(() => {}), 5000));
+  S.timers.push(setInterval(poll, 1500), setInterval(() => refresh().then(render).catch(() => {}), 3000));
 }
 function stopTimers() { S.timers.forEach(clearInterval); S.timers = []; }
 async function refresh() { S.st = await api("/api/state"); }
@@ -309,7 +309,11 @@ function renderAlerts() {
 function renderAssistants() {
   const list = S.st.assistants || [];
   const url = location.origin + "/mcp";
-  $("#assistants").innerHTML = `<div class="dim">כתובת לחיבור עוזר חיצוני, למשל מיוז של מטא:</div><div class="url" dir="ltr">${esc(url)}</div>
+  const pend = S.st.pendingConnections || [];
+  $("#assistants").innerHTML = pend.map((r) => `<div class="ap pending"><b>בקשת חיבור: ${esc(r.clientName)}</b>
+    <div class="dim">ודא שהקוד זהה לקוד שמוצג אצל העוזר:</div><div class="code num">${esc(r.code.slice(0, 3) + " " + r.code.slice(3))}</div>
+    <div class="row"><button class="btn primary sm" data-act="pending-approve" data-id="${esc(r.id)}">אשר עם מפתח גישה</button><button class="btn sm" data-act="pending-deny" data-id="${esc(r.id)}">דחה</button></div></div>`).join("") +
+    `<div class="dim">כתובת לחיבור עוזר חיצוני, למשל מיוז של מטא:</div><div class="url" dir="ltr">${esc(url)}</div>
     <div class="list">${list.map((a) => `<div><span>${esc(a.name)}<span class="dim"> · ${a.lastUsed ? "פעיל לאחרונה " + time(a.lastUsed) : "עוד לא פעל"}</span></span><button class="btn sm" data-act="revoke" data-id="${esc(a.clientId)}">נתק</button></div>`).join("") || '<div><span class="muted">אין עוזרים מחוברים.</span></div>'}</div>
     <div class="dim">העוזר יכול לקרוא מצב, לשלוח מטרה למנהל, להשהות סוכן ולהפעיל עצירת חירום. אישורים נשארים רק אצלך.</div>
     <div class="row"><button class="btn sm" data-act="newkey">צור מפתח אישי לעוזר</button></div>
@@ -317,7 +321,7 @@ function renderAssistants() {
     <div class="dim">ניסיונות חיבור אחרונים</div>
     <div class="list">${(S.st.assistantEvents || []).map((e) => `<div><span>${esc(EVENT[e.kind] || e.kind)}<span class="dim"> · ${time(e.at)}</span>${e.detail ? `<details><summary class="dim">פרטים טכניים</summary><div class="url" dir="ltr">${esc(e.detail)}</div></details>` : ""}</span></div>`).join("") || '<div><span class="muted">עדיין לא היו ניסיונות.</span></div>'}</div>`;
 }
-const EVENT = { register: "עוזר נרשם", authorize: "נפתח דף אישור", token: "העוזר קיבל אישור גישה", unauthorized: "פנייה בלי הרשאה תקפה", error: "שגיאה בתהליך החיבור", call: "קריאה מעוזר מחובר" };
+const EVENT = { pending: "בקשת חיבור ממתינה לאישורך", register: "עוזר נרשם", authorize: "נפתח דף אישור", token: "העוזר קיבל אישור גישה", unauthorized: "פנייה בלי הרשאה תקפה", error: "שגיאה בתהליך החיבור", call: "קריאה מעוזר מחובר" };
 
 function renderGauge() {
   const st = S.st; const used = st.systemUsage?.spentDay ?? 0; const lim = st.systemLimit?.daily ?? 0;
@@ -446,6 +450,8 @@ async function onClick(ev) {
       case "apply": await act(`/api/approvals/${id}/apply`, {}); say("השינוי הוחל כגרסה חדשה."); break;
       case "mode": await act(`/api/agents/${id}/mode`, { mode: b.dataset.mode }); say("המצב עודכן."); break;
       case "revoke": await api(`/api/assistants/${id}/revoke`, {}); say("העוזר נותק."); break;
+      case "pending-approve": await act(`/api/assistants/pending/${id}/approve`, {}); say("החיבור אושר. העוזר ימשיך לבד."); break;
+      case "pending-deny": await api(`/api/assistants/pending/${id}/deny`, {}); say("בקשת החיבור נדחתה."); break;
       case "newkey": { const k = await act("/api/assistants/key", { name: "מפתח אישי" }); S.newKey = k.key; say("נוצר מפתח אישי."); break; }
       case "hidekey": S.newKey = null; return render();
       default: return;

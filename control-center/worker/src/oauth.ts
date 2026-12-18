@@ -10,12 +10,13 @@ import type { Sql } from "../../packages/core/src/sql";
 export const OAUTH_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS oauth_clients (client_id TEXT PRIMARY KEY, name TEXT NOT NULL, redirect_uris TEXT NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS oauth_codes (code_hash TEXT PRIMARY KEY, client_id TEXT NOT NULL, redirect_uri TEXT NOT NULL, challenge TEXT NOT NULL, expires_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS oauth_pending (id TEXT PRIMARY KEY, secret_hash TEXT NOT NULL, code TEXT NOT NULL, client_id TEXT NOT NULL, params TEXT NOT NULL, status TEXT NOT NULL, redirect TEXT, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS oauth_events (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, kind TEXT NOT NULL, detail TEXT)`,
   `CREATE TABLE IF NOT EXISTS oauth_tokens (token_hash TEXT PRIMARY KEY, kind TEXT NOT NULL, client_id TEXT NOT NULL, expires_at INTEGER NOT NULL, revoked INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, last_used INTEGER)`,
 ];
 
 /** Development values (operational decision D-12). */
-export const OAUTH_TTL = { codeMs: 5 * 60_000, accessMs: 60 * 60_000, refreshMs: 30 * 24 * 3_600_000, personalKeyMs: 90 * 24 * 3_600_000, maxClients: 50 };
+export const OAUTH_TTL = { codeMs: 5 * 60_000, accessMs: 60 * 60_000, refreshMs: 30 * 24 * 3_600_000, personalKeyMs: 90 * 24 * 3_600_000, pendingMs: 10 * 60_000, maxPending: 5, maxClients: 50 };
 
 export class OAuthError extends Error {
   constructor(public status: number, public error: string, public description: string) {
@@ -210,6 +211,55 @@ export class OAuth {
     const expiresAt = now + OAUTH_TTL.personalKeyMs;
     this.sql.exec("INSERT INTO oauth_tokens (token_hash, kind, client_id, expires_at, created_at) VALUES (?, 'access', ?, ?, ?)", await sha256Hex(key), clientId, expiresAt, now);
     return { key, clientId, expiresAt };
+  }
+
+  // ---------- approve from the control center (for in-app browsers without passkeys) ----------
+
+  /** The consent page asks the owner to approve from the HUD. Returns a code to show and a secret to poll with. */
+  async createPending(params: Record<string, string>): Promise<{ id: string; secret: string; code: string; expiresAt: number }> {
+    const ar = this.parseAuthorize(params);
+    const now = this.now();
+    this.sql.exec("UPDATE oauth_pending SET status = 'expired' WHERE status = 'pending' AND expires_at <= ?", now);
+    const open = Number(this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM oauth_pending WHERE status = 'pending'")[0]?.n ?? 0);
+    if (open >= OAUTH_TTL.maxPending) throw new OAuthError(429, "slow_down", "too many pending requests");
+    const id = "pr_" + rand(9);
+    const secret = rand(24);
+    const n = new Uint32Array(1);
+    crypto.getRandomValues(n);
+    const code = String(n[0]! % 1_000_000).padStart(6, "0");
+    const expiresAt = now + OAUTH_TTL.pendingMs;
+    const keep = { client_id: ar.clientId, redirect_uri: ar.redirectUri, code_challenge: ar.codeChallenge, code_challenge_method: "S256", response_type: "code", state: ar.state ?? "" };
+    this.sql.exec("INSERT INTO oauth_pending (id, secret_hash, code, client_id, params, status, created_at, expires_at) VALUES (?,?,?,?,?, 'pending', ?, ?)", id, await sha256Hex(secret), code, ar.clientId, JSON.stringify(keep), now, expiresAt);
+    return { id, secret, code, expiresAt };
+  }
+
+  /** Polled by the consent page. Only the holder of the secret learns the redirect (which carries the code). */
+  async pendingStatus(id: string, secret: string): Promise<{ status: string; redirect?: string }> {
+    const r = this.sql.exec<{ secret_hash: string; status: string; redirect: string | null; expires_at: number }>("SELECT secret_hash, status, redirect, expires_at FROM oauth_pending WHERE id = ?", id)[0];
+    if (!r || r.secret_hash !== (await sha256Hex(secret))) throw new OAuthError(404, "not_found", "unknown request");
+    if (r.status === "pending" && Number(r.expires_at) <= this.now()) return { status: "expired" };
+    if (r.status === "approved" || r.status === "denied") {
+      this.sql.exec("UPDATE oauth_pending SET status = 'done', redirect = NULL WHERE id = ?", id);
+      return { status: r.status, redirect: r.redirect ?? undefined };
+    }
+    return { status: r.status };
+  }
+
+  listPending(): { id: string; code: string; clientName: string; createdAt: number; expiresAt: number }[] {
+    return this.sql
+      .exec<{ id: string; code: string; client_id: string; created_at: number; expires_at: number }>("SELECT id, code, client_id, created_at, expires_at FROM oauth_pending WHERE status = 'pending' AND expires_at > ? ORDER BY created_at", this.now())
+      .map((r) => ({ id: String(r.id), code: String(r.code), clientName: this.client(String(r.client_id))?.name ?? "עוזר חיצוני", createdAt: Number(r.created_at), expiresAt: Number(r.expires_at) }));
+  }
+
+  /** Owner decision from the HUD (the caller checks the passkey step-up for approval). */
+  async decidePending(id: string, approve: boolean): Promise<{ clientId: string; clientName: string }> {
+    const r = this.sql.exec<{ params: string; expires_at: number }>("SELECT params, expires_at FROM oauth_pending WHERE id = ? AND status = 'pending'", id)[0];
+    if (!r || Number(r.expires_at) <= this.now()) throw new OAuthError(404, "not_found", "הבקשה לא קיימת או שפג תוקפה");
+    const ar = this.parseAuthorize(JSON.parse(String(r.params)));
+    const redirect = approve ? await this.approve(ar) : this.deny(ar);
+    const done = this.sql.exec("UPDATE oauth_pending SET status = ?, redirect = ? WHERE id = ? AND status = 'pending' RETURNING id", approve ? "approved" : "denied", redirect, id);
+    if (!done.length) throw new OAuthError(409, "conflict", "הבקשה כבר טופלה");
+    return { clientId: ar.clientId, clientName: ar.clientName };
   }
 
   revoke(clientId: string): number {

@@ -141,3 +141,5 @@ body.halt .spin, body.halt .spinr, body.halt .spin2, body.halt .sweep, body.halt
 }
 .kpi-v { font-size: 26px; font-weight: 800; color: var(--a); line-height: 1.2; }
 .url { font-size: 13px; padding: 6px 8px; border: 1px dashed color-mix(in srgb, var(--a) 40%, transparent); word-break: break-all; text-align: left; user-select: all; }
+.ap.pending { border-color: var(--warn); box-shadow: inset 0 0 20px rgba(255,181,71,.15); }
+.ap .code { font-size: 28px; font-weight: 800; letter-spacing: .15em; text-align: center; color: var(--a); direction: ltr; }

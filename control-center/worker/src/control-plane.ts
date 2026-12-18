@@ -166,6 +166,14 @@ export class ControlPlane extends DurableObject<Env> {
         await this.core.audit.append({ actor: "owner", action: "assistant.revoke", target: m[1]!, result: "ok", detail: { tokens: n } });
         return json({ ok: true, revoked: n });
       }
+      m = url.pathname.match(/^\/api\/assistants\/pending\/([A-Za-z0-9_-]+)\/(approve|deny)$/);
+      if (req.method === "POST" && m) {
+        const approve = m[2] === "approve";
+        if (approve) this.needStepUp(session);
+        const r = await this.oauth.decidePending(m[1]!, approve);
+        await this.core.audit.append({ actor: "owner", action: approve ? "assistant.connect" : "assistant.deny", target: r.clientId, result: "ok", detail: { client: r.clientName, via: "control-center" } });
+        return json({ ok: true });
+      }
       if (route === "POST /api/assistants/key") {
         this.needStepUp(session);
         const b = await body<{ name?: string }>(req);
@@ -204,7 +212,7 @@ export class ControlPlane extends DurableObject<Env> {
   /** Public endpoints for MCP clients. Returns undefined when the path is not one of them. */
   private async assistantRoutes(req: Request, url: URL): Promise<Response | undefined> {
     const p = url.pathname;
-    const isPublic = p.startsWith("/.well-known/") || p === "/oauth/register" || p === "/oauth/token" || p === "/oauth/authorize" || p === "/mcp";
+    const isPublic = p.startsWith("/.well-known/") || p === "/oauth/register" || p === "/oauth/token" || p === "/oauth/authorize" || p === "/oauth/pending" || p === "/oauth/pending/status" || p === "/mcp";
     if (!isPublic) return this.assistantRoutesInner(req, url);
     // Some assistants run parts of the connection from a browser: allow cross-origin calls
     // to these endpoints. They need no cookies (bearer tokens and PKCE only).
@@ -244,6 +252,17 @@ export class ControlPlane extends DurableObject<Env> {
       this.checkPost(req);
       return json({ redirect: this.oauth.deny(this.oauth.parseAuthorize(await body(req))) });
     }
+    if (req.method === "POST" && p === "/oauth/pending") {
+      this.checkPost(req);
+      const r = await this.oauth.createPending(await body<Record<string, string>>(req));
+      this.oauth.log("pending", `code ${r.code}`);
+      return json(r);
+    }
+    if (req.method === "POST" && p === "/oauth/pending/status") {
+      this.checkPost(req);
+      const b = await body<{ id?: string; secret?: string }>(req);
+      return json(await this.oauth.pendingStatus(String(b.id ?? ""), String(b.secret ?? "")));
+    }
     if (req.method === "POST" && p === "/oauth/register") {
       const r = this.oauth.register(await body(req));
       this.oauth.log("register", `${r.client_name} · ${r.redirect_uris.join(" ")} · ${this.ua(req)}`);
@@ -279,7 +298,6 @@ export class ControlPlane extends DurableObject<Env> {
           headers: { "content-type": "application/json", "www-authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"` },
         });
       }
-      this.oauth.log("call", client.name);
       return this.mcp.handle(req, client);
     }
     return undefined;
@@ -317,6 +335,7 @@ export class ControlPlane extends DurableObject<Env> {
       recoveryCodesLeft: this.auth.recoveryCodesLeft(),
       assistants: this.oauth.connected(),
       assistantEvents: this.oauth.events(8),
+      pendingConnections: this.oauth.listPending(),
       liveAdapters: c.adapters.liveCount(),
       systemUsage: c.budget.usage("system"),
       systemLimit: c.budget.getLimit("system") ?? null,

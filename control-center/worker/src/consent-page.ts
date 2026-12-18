@@ -15,7 +15,7 @@ export function consentPage(nonce: string, clientName: string, params: Record<st
 <style nonce="${nonce}">
 :root{color-scheme:dark}*{box-sizing:border-box}
 body{margin:0;background:#02060c;color:#e6f6fb;font:16px/1.6 system-ui,"Segoe UI",Arial,sans-serif}
-main{max-width:560px;margin:40px auto;padding:24px;border:1px solid rgba(63,224,255,.4);background:#050d16}
+[hidden]{display:none!important}main{max-width:560px;margin:40px auto;padding:24px;border:1px solid rgba(63,224,255,.4);background:#050d16}
 h1{font-size:21px;margin:0 0 8px}.muted{color:#9dbbc7;font-size:14px}
 ul{padding-inline-start:20px}li{margin:4px 0}.no li{color:#ffb4b4}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
@@ -23,6 +23,8 @@ button{font:inherit;min-height:48px;padding:0 20px;border:1px solid rgba(63,224,
 button.primary{background:#3fe0ff;color:#02060c;border:0;font-weight:800}
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #msg{min-height:24px;margin-top:12px}#msg.bad{color:#ff8b8b}
+.code{font-size:34px;font-weight:800;letter-spacing:.15em;direction:ltr;text-align:center;color:#3fe0ff;margin:10px 0}
+#remote{margin-top:16px;padding:14px;border:1px dashed rgba(63,224,255,.5)}
 </style>
 </head>
 <body>
@@ -35,7 +37,9 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <p>העוזר לא יוכל:</p>
 <ul class="no"><li>לאשר או לדחות בקשות</li><li>לשנות הרשאות, להפעיל סוכן או לחדש אחרי עצירה</li><li>לראות סודות או מידע אישי</li></ul>
 <p class="muted">אפשר לנתק אותו בכל רגע מחדר הבקרה. כל מה שהוא עושה נרשם ביומן הביקורת.</p>
-<div class="row"><button class="primary" id="ok">אשר עם מפתח גישה</button><button id="no">דחה</button></div>
+<div class="row"><button class="primary" id="ok">אשר עם מפתח גישה</button><button id="remote-btn">אשר מחדר הבקרה</button><button id="no">דחה</button></div>
+<p class="muted">אם מפתח הגישה לא עובד כאן (למשל בתוך אפליקציה), לחץ "אשר מחדר הבקרה" ואשר מהדפדפן הרגיל.</p>
+<div id="remote" hidden><p>פתח את חדר הבקרה בדפדפן הרגיל ואשר את הבקשה. ודא שהקוד שם זהה לקוד הזה:</p><div class="code" id="code"></div><p class="muted" id="wait">ממתין לאישור שלך…</p></div>
 <div id="msg" role="status" aria-live="polite"></div>
 </main>
 <script nonce="${nonce}">
@@ -64,6 +68,26 @@ $("#ok").onclick = async () => {
     const r = await api("/oauth/approve", P);
     say("החיבור אושר. חוזרים לעוזר…");
     location.href = r.redirect;
+  } catch (e) { say(e.message + " · אפשר לאשר מחדר הבקרה במקום.", true); }
+};
+$("#remote-btn").onclick = async () => {
+  try {
+    const r = await api("/oauth/pending", P);
+    $("#code").textContent = r.code.slice(0, 3) + " " + r.code.slice(3);
+    $("#remote").hidden = false;
+    $("#remote-btn").disabled = true;
+    say("");
+    const until = r.expiresAt;
+    const tick = async () => {
+      if (Date.now() > until) { $("#wait").textContent = "פג תוקף הבקשה. אפשר לנסות שוב."; $("#remote-btn").disabled = false; return; }
+      try {
+        const st = await api("/oauth/pending/status", { id: r.id, secret: r.secret });
+        if (st.redirect) { $("#wait").textContent = st.status === "approved" ? "אושר. חוזרים לעוזר…" : "נדחה."; location.href = st.redirect; return; }
+        if (st.status === "expired") { $("#wait").textContent = "פג תוקף הבקשה. אפשר לנסות שוב."; $("#remote-btn").disabled = false; return; }
+      } catch (e) { say(e.message, true); }
+      setTimeout(tick, 2000);
+    };
+    setTimeout(tick, 2000);
   } catch (e) { say(e.message, true); }
 };
 $("#no").onclick = async () => {
