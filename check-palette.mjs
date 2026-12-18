@@ -6,15 +6,15 @@
 // Use instead:  var(--red) (brand), var(--redt) (brand text), var(--selected-bg|edge|fg),
 //               color-mix(in oklab, var(--red) 20%, #0c0608) for tints and surfaces.
 // If a colour is truly intentional (a logo, a semantic status), run
-//     node scripts/check-palette.mjs --update
+//     node check-palette.mjs --update
 // and say why in the pull request.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const root = dirname(fileURLToPath(import.meta.url));
 const files = ["src/style.css", "src/main.js"];
-const baselinePath = join(root, "scripts/palette-baseline.json");
+const baselinePath = join(root, "palette-baseline.json");
 
 function toRgb(c) {
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(c);
@@ -59,7 +59,7 @@ for (const [f, cs] of Object.entries(found))
   for (const [c, n] of Object.entries(cs)) if (n > ((base[f] || {})[c] || 0)) bad.push(`${f}: ${c} used ${n}x (allowed ${(base[f] || {})[c] || 0}x)`);
 if (bad.length) {
   console.error("\nPalette check failed. New hard-coded off-palette colours:\n  " + bad.join("\n  "));
-  console.error("\nUse the brand tokens instead (var(--red), var(--redt), var(--selected-*), color-mix(...)).\nIf it is intentional, run: node scripts/check-palette.mjs --update\n");
+  console.error("\nUse the brand tokens instead (var(--red), var(--redt), var(--selected-*), color-mix(...)).\nIf it is intentional, run: node check-palette.mjs --update\n");
   process.exit(1);
 }
 console.log("palette check ok");

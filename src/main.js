@@ -3647,8 +3647,6 @@ function risk39(){const today=dayISO(),out=[],st=weekStart().getTime();
  return out.sort((a,b)=>b.sc-a.sc||b.idle-a.idle)}
 function riskCard39(){const l=risk39();return`<div class="card c38-r"><div class="row"><h3 style="flex:1">מתאמנים בסיכון</h3>${l.length?`<span class="chip15 dn">${l.length}</span>`:""}</div>${l.slice(0,4).map(x=>`<div class="rk39"><button class="rk39-m" data-act="go" data-arg="tr:${esc(x.t.email)}"><b>${esc(x.t.name)}</b><small>${esc(x.r.join(" · "))}</small></button><button class="mini" data-act="rk39Msg" data-arg="${esc(x.t.email)}" aria-label="הודעה ל${esc(x.t.name)}">הודעה</button></div>`).join("")||`<p class="s12 m40 mt8">אף מתאמן לא נראה בסיכון כרגע.</p>`}${l.length>4?`<p class="s12 m40 mt8">ועוד ${l.length-4}</p>`:""}</div>`}
 A.rk39Msg=function(em){const t=trainees.find(x=>x.email===em);go("chat:"+em);setTimeout(()=>{const i=document.getElementById("c6txt");if(i&&!i.value){i.value=`היי ${fname(t?.name||"")}, שמתי לב שהשבועות האחרונים היו פחות רגועים. הכל בסדר? אם צריך נתאים את התוכנית 💪`;i.focus();try{upd8()}catch(e){}}},350)};
-const _ov39=V.overview;V.overview=function(){const h=_ov39();if(role!=="coach"||!traineesLoaded||h.startsWith('<p class="s13'))return h;const k=riskCard39(),i=h.lastIndexOf('<div class="w31-more">');return i<0?h+k:h.slice(0,i)+k+h.slice(i)};
-W29.risk={t:"מתאמנים בסיכון",q:".c38-r",sizes:["s","m","l"],def:"m",score:()=>35};
 /* --- trainee workout: suggest +2.5 kg, and a busy-machine swap that opens on the same muscle --- */
 function ol39(name,label){if(S.coachPlan?.overload===false)return null;const m=/(\d+)\s*[-–]\s*(\d+)/.exec(label||"");if(!m)return null;const hi=+m[2];
  const h=S.workouts.slice().sort((a,b)=>a.date<b.date?1:-1).map(w=>(w.exercises||[]).find(e=>e.name===name)).filter(e=>e&&(e.sets||[]).length).slice(0,2);if(h.length<2)return null;
@@ -3681,6 +3679,93 @@ document.addEventListener("pointermove",e=>{if(role!=="coach"||view!=="overview"
 document.documentElement.addEventListener("pointerleave",offAll40);
 const _r39=render;render=function(){_r39();if(role==="coach"&&view==="overview"&&isDesk()){bar40();fill39()}try{brandSync39()}catch(e){}};
 window.addEventListener("resize",()=>{if(role==="coach"&&view==="overview"&&isDesk())fill39()});
+
+/* ================= v43: pull a sheet down by its handle to close it ================= */
+{const CLOSERS='[data-act="close"],[data-act="closeRest"],[data-act="bc22Close"],[data-act="wk39Close"],[data-act="np25Back"]';
+ const arm43=()=>document.querySelectorAll(".sheet>div:not([data-sh43])").forEach(p=>{p.dataset.sh43="1";p.insertAdjacentHTML("beforeend",'<span class="sh43" aria-hidden="true"></span>')});
+ new MutationObserver(arm43).observe(document.body,{childList:true,subtree:true});
+ let g=null;
+ document.addEventListener("pointerdown",e=>{const h=e.target.closest&&e.target.closest(".sh43");if(!h)return;const p=h.parentElement;g={p,id:e.pointerId,y0:e.clientY,t0:performance.now(),y:e.clientY,t:performance.now(),dy:0,h};
+  try{h.setPointerCapture(e.pointerId)}catch(x){}p.style.transition="none"});
+ document.addEventListener("pointermove",e=>{if(!g||e.pointerId!==g.id)return;const dy=e.clientY-g.y0;g.dy=dy;g.v=(e.clientY-g.y)/Math.max(1,performance.now()-g.t);g.y=e.clientY;g.t=performance.now();
+  g.p.style.transform=`translateY(${dy>0?dy:dy/5}px)`});
+ const end=e=>{if(!g||e.pointerId!==g.id)return;const{p,dy,v}=g;g=null;const btn=p.querySelector(CLOSERS),go=btn&&(dy>110||(dy>40&&v>.6));
+  p.style.transition="transform .24s cubic-bezier(.2,.8,.2,1)";
+  if(go){p.style.transform="translateY(110%)";setTimeout(()=>{btn.click()},200)}else p.style.transform="";};
+ document.addEventListener("pointerup",end);document.addEventListener("pointercancel",end)}
+
+/* ================= v45: simpler overview (3 KPIs + assistant + calendar), income and adherence by period, water and nutrition as liquid banners ================= */
+const OV45=()=>S.settings.ov45||(S.settings.ov45={inc:"m",adh:"m",cmp:true});
+const PN45={w:"שבוע",m:"חודש",q:"רבעון",y:"שנה"},PV45={w:"מהשבוע הקודם",m:"מהחודש הקודם",q:"מהרבעון הקודם",y:"מהשנה הקודמת"},PC45={w:"לשבוע הקודם",m:"לחודש הקודם",q:"לרבעון הקודם",y:"לשנה הקודמת"};
+function range45(k,off){const n=new Date(),Y=n.getFullYear(),M=n.getMonth();let a,b;
+ if(k==="w"){a=new Date(n);a.setHours(0,0,0,0);a.setDate(a.getDate()-a.getDay()+7*off);b=new Date(a);b.setDate(b.getDate()+7)}
+ else if(k==="m"){a=new Date(Y,M+off,1);b=new Date(Y,M+off+1,1)}
+ else if(k==="q"){const q=Math.floor(M/3)*3+3*off;a=new Date(Y,q,1);b=new Date(Y,q+3,1)}
+ else{a=new Date(Y+off,0,1);b=new Date(Y+off+1,0,1)}
+ return{a,b}}
+const lab45=(k,r)=>{const a=r.a;return k==="w"?`${a.getDate()}/${a.getMonth()+1}`:k==="m"?`${a.getMonth()+1}/${String(a.getFullYear()).slice(2)}`:k==="q"?`רבעון ${Math.floor(a.getMonth()/3)+1}`:String(a.getFullYear())};
+function income45(r){const A=dayISO(r.a),B=dayISO(r.b);return trainees.reduce((s,t)=>s+(t.payments||[]).filter(p=>{const d=String(p.date||"").slice(0,10);return d>=A&&d<B}).reduce((a,p)=>a+(+p.amount||0),0),0)}
+const tabs45=(act,k)=>`<div class="pt45" role="group" aria-label="תקופה">${Object.keys(PN45).map(x=>`<button data-act="${act}" data-arg="${x}" aria-pressed="${x===k}">${PN45[x]}</button>`).join("")}</div>`;
+function chart45(ser,gid){const N=ser.length,W=300,H=70,mx=Math.max(1,...ser.map(x=>x.v)),X=i=>W-i*(W/(N-1)),Y=v=>H-8-(v/mx)*(H-18);
+ const pts=ser.slice().reverse().map((x,i)=>[X(i),Y(x.v)]),line=pts.map((q,i)=>`${i?"L":"M"}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(" ");
+ return`<svg class="ch45" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="מגמה"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--red)" stop-opacity=".34"/><stop offset="1" stop-color="var(--red)" stop-opacity="0"/></linearGradient></defs><path d="${line} L${pts[pts.length-1][0].toFixed(1)} ${H} L${pts[0][0].toFixed(1)} ${H}Z" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><div class="k45-l"><span>${ser[0].l}</span><span>${ser[N-1].l}</span></div>`}
+function incHtml45(){const k=OV45().inc,N={w:8,m:6,q:4,y:3}[k],ser=[];for(let i=-(N-1);i<=0;i++){const r=range45(k,i);ser.push({v:income45(r),l:lab45(k,r)})}
+ const cur=ser[N-1].v,prev=ser[N-2].v,pct=prev?Math.round(100*(cur-prev)/prev):null,exp=k==="m"?trainees.reduce((a,t)=>a+(+t.payment?.amount||0),0):0;
+ return`<div class="k45-h"><span class="s13 m40">רווח</span>${tabs45("inc45",k)}</div>
+ <div class="k45-v"><b class="k15-v">${nis(cur)}</b>${pct!==null?`<span class="chip15 ${pct>=0?"up":"dn"}">${pct>=0?"+":"−"}${Math.abs(pct)}% ${PV45[k]}</span>`:`<span class="chip15">אין נתון להשוואה</span>`}</div>
+ ${exp?`<span class="s12 m40">מתוך ${nis(exp)} צפוי</span>`:""}${chart45(ser,"ia45")}`}
+const PJ45={w:"השבוע",m:"החודש",q:"ברבעון",y:"השנה"};
+function actHtml45(){const k=OV45().act||"m",N={w:8,m:6,q:4,y:3}[k],all=trainees.length,lk=trainees.filter(t=>t.traineeUid).length,ser=[];
+ for(let i=-(N-1);i<=0;i++){const r=range45(k,i);ser.push({v:trainees.filter(t=>!t.created||new Date(t.created)<r.b).length,l:lab45(k,r)})}
+ const r0=range45(k,0),nw=trainees.filter(t=>t.created&&new Date(t.created)>=r0.a&&new Date(t.created)<r0.b).length;
+ return`<div class="k45-h"><span class="s13 m40">מתאמנים פעילים</span>${tabs45("act45",k)}</div>
+ <div class="k45-v"><b class="k15-v" dir="ltr">${lk}<small class="k45-of"> / ${all}</small></b><span class="chip15 ${nw?"up":""}">${nw?`+${nw} הצטרפו ${PJ45[k]}`:`אין הצטרפויות ${PJ45[k]}`}</span></div>
+ <span class="s12 m40">${lk} מחוברים מתוך ${all} רשומים</span>${chart45(ser,"aa45")}`}
+function adhRange45(r){const now=new Date(),end=r.b<now?r.b:now,days=Math.max(1,Math.ceil((end-r.a)/864e5)),weeks=days/7;let done=0,plan=0;const nut=[],wt=[];
+ trainees.forEach(t=>{const d=trData(t);if(!d)return;done+=(d.workouts||[]).filter(w=>{const x=new Date(w.date);return x>=r.a&&x<r.b}).length;plan+=plannedDays(d.plan)*weeks;
+  if(d.menu){const ids=new Set((d.meals||[]).filter(m=>(m.log||[]).length).map(m=>m.id));let c=0;for(let i=0;i<days;i++){const x=new Date(r.a);x.setDate(r.a.getDate()+i);if(ids.has(dayISO(x)))c++}nut.push(c/days)}
+  if(t.traineeUid){const c=(d.weights||[]).filter(w=>{const x=new Date(w.date);return x>=r.a&&x<r.b}).length;wt.push(Math.min(1,c/Math.max(1,Math.ceil(weeks))))}});
+ const pc=v=>v===null||!isFinite(v)?null:Math.min(100,Math.round(100*v)),av=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+ return{w:plan>=1?pc(done/plan):null,n:pc(av(nut)),k:pc(av(wt))}}
+function adhHtml45(){const o=OV45(),k=o.adh,cur=adhRange45(range45(k,0)),prv=o.cmp?adhRange45(range45(k,-1)):null;
+ const rg=(key,col,name)=>{const v=cur[key],d=prv&&v!==null&&prv[key]!==null?v-prv[key]:null;
+  return`<div class="k15-r"><div class="k15-rc">${ring15((v||0)/100,col)}<b>${v===null?"—":v+"%"}</b></div><span>${name}</span>${prv?`<span class="chip15 ${d===null||d===0?"":d>0?"up":"dn"}">${d===null?"—":d===0?"ללא שינוי":(d>0?"+":"−")+Math.abs(d)+"%"}</span>`:""}</div>`};
+ return`<div class="k45-h"><span class="s13 m40">עמידה ביעדים</span>${tabs45("adh45",k)}</div><div class="k15-rs">${rg("w","#E11D2E","אימונים")}${rg("n","#F4EDEE","תזונה")}${rg("k","#9AA0AA","שקילות")}</div><button class="k45-c" data-act="cmp45" aria-pressed="${o.cmp}">${o.cmp?"בהשוואה "+PC45[k]:"ללא השוואה · לחיצה להצגה"}</button>`}
+Object.assign(A,{inc45(k){OV45().inc=k;store.meta();render()},act45(k){OV45().act=k;store.meta();render()},adh45(k){OV45().adh=k;store.meta();render()},cmp45(){const o=OV45();o.cmp=!o.cmp;store.meta();render()}});
+Object.assign(W29.attn,{def:"l",sizes:["m","l","w"]});Object.assign(W29.cal,{def:"s",sizes:["s","m"],score:()=>800});
+function swap45(el,html){const tb=el.querySelector(".w29t");el.innerHTML=html;if(tb)el.appendChild(tb);el.classList.add("k45");try{rebrandSvg29(el)}catch(e){}}
+function post45(){const keep=new Set(["inc","act","adh","attn","cal"]);
+ document.querySelectorAll("#app .w29").forEach(w=>{if(!keep.has(w.dataset.w29))w.remove()});
+ if(!document.querySelector("#app .w29"))document.querySelectorAll("#app .c15-c,#app .c15-w,#app .c38-r,#app .w33-at,#app .w31-msg,#app .w31-pay,#app .w31-wkd").forEach(e=>e.remove());
+ document.querySelectorAll("#app .c15-col,#app .w31-more,#app .c15-g").forEach(e=>{if(!e.children.length)e.remove()});
+ const ks=[...document.querySelectorAll("#app .k15")],inc=document.querySelector('#app .w29[data-w29="inc"]')||ks.find(e=>!e.classList.contains("k24")&&!e.classList.contains("k31-adh")),adh=document.querySelector("#app .k31-adh");
+ const act=document.querySelector('#app .w29[data-w29="act"]')||document.querySelector("#app .k24");
+ if(inc)swap45(inc,incHtml45());if(act)swap45(act,actHtml45());if(adh)swap45(adh,adhHtml45())}
+const _r45=render;render=function(){_r45();if(role==="coach"&&view==="overview"&&traineesLoaded){try{post45()}catch(e){console.error(e)}if(isDesk())fill39()}};
+/* --- trainee: water as a banner that fills like water (soft light blue, not the brand colour) --- */
+const fmtL45=ml=>((ml||0)/1000).toFixed(2).replace(/\.?0+$/,"")||"0";
+const wave45="";
+function wtr45(){const h=H17(),g=W17(),f=Math.min(1,h.w/g);
+ return`<div class="wtr45" role="slider" tabindex="0" aria-label="מים" aria-valuemin="0" aria-valuemax="${g}" aria-valuenow="${h.w}" aria-valuetext="${fmtL45(h.w)} מתוך ${g/1000} ליטר"><div class="wtr45-f" data-e="${h.w?0:1}" style="--lv:${(f*100).toFixed(1)}%">${wave45}</div><div class="wtr45-c"><div class="wtr45-t"><small>מים</small><b dir="ltr"><span class="wtr45-v">${fmtL45(h.w)}</span><i> / ${g/1000} ליטר</i></b></div><div class="wtr45-b"><button class="wtr45-btn" data-act="wtr45" data-arg="-250" aria-label="הורדת 250 מ״ל">− 250</button><button class="wtr45-btn" data-act="wtr45" data-arg="250" aria-label="הוספת 250 מ״ל">+ 250</button></div></div><p class="wtr45-h">כל לחיצה מוסיפה או מורידה 250 מ״ל</p></div>`}
+const _vh45=V.home;V.home=function(){const h=_vh45();return role==="coach"?h:repBal45(h,'<div class="card wa34"',wtr45())};
+A.wtr45=function(a){const h=H17();h.w=Math.max(0,Math.min(10000,(+h.w||0)+(+a)));hab17Save();render()};
+document.addEventListener("keydown",e=>{const w=e.target.closest&&e.target.closest(".wtr45");if(!w||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();A.wtr45(e.key==="ArrowLeft"||e.key==="ArrowUp"?250:-250)});
+/* --- trainee home: the nutrition card follows the new double-ring design --- */
+const _n34=nut34;nut34=function(){const r=dayRec(dayISO()),eat=kcalOfRec(r),tg=+S.coachMenu?.kcal||0,ptg=+S.coachMenu?.protein||0,items=items28(r),hasP=items.some(i=>i.p!=null&&i.p!==""),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0)*10)/10,f=n=>n.toLocaleString("en-US");
+ const f1=tg?Math.min(1,eat/tg):0,f2=ptg&&hasP?Math.min(1,prot/ptg):0,r1=50,r2=39,C1=2*Math.PI*r1,C2=2*Math.PI*r2,l1=C1*f1,l2=C2*f2,left=tg-eat;
+ const ring=`<div class="nh45-r"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="nh45g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab,var(--red) 55%,#fff)"/><stop offset="1" style="stop-color:var(--red)"/></linearGradient></defs><circle class="tr" cx="60" cy="60" r="${r1}" stroke-width="7"/>${l1>0?`<circle class="pg" cx="60" cy="60" r="${r1}" stroke-width="7" stroke="url(#nh45g)" stroke-dasharray="${l1} ${C1}" style="--len:${l1}"/>`:""}<circle class="tr" cx="60" cy="60" r="${r2}" stroke-width="5"/>${l2>0?`<circle class="pg p" cx="60" cy="60" r="${r2}" stroke-width="5" stroke="rgba(247,242,243,.9)" stroke-dasharray="${l2} ${C2}" style="--len:${l2}"/>`:""}</svg><div class="nh45-c"><b dir="ltr">${tg?Math.round(f1*100)+"%":"—"}</b></div></div>`;
+ const kl=tg?(left>=0?"נשארו":"מעל היעד"):"נאכלו",kv=tg?Math.abs(left):eat;
+ const pd=ptg&&hasP&&prot>=ptg,pl=ptg?(pd?"הגעת ליעד":"נשארו"):"נאכלו",pv=ptg?(pd?0:Math.round((ptg-(hasP?prot:0))*10)/10):(hasP?prot:0);
+ const blk=(c,name,lbl,v,unit)=>`<div class="nh45-b"><i class="${c}"></i><div><small>${name} · ${lbl}</small><div class="nh45-v"><b dir="ltr">${f(v)}</b><span>${unit}</span></div></div></div>`;
+ return`<button class="card nh45" data-act="go" data-arg="menu" aria-label="פתיחת התזונה">${ring}<div class="nh45-t">${blk("k","קלוריות",kl,kv,"קל׳")}${blk("p","חלבון",pl,pv,"ג׳")}</div></button>`};
+/* --- trainee nutrition: half calories, half protein, both filling like liquid --- */
+function repBal45(h,marker,html){const i=h.indexOf(marker);if(i<0)return h;let dpt=0,j=-1;const re=/<div\b|<\/div>/g;re.lastIndex=i;let m;while((m=re.exec(h))){if(m[0]==="</div>"){dpt--;if(dpt===0){j=m.index+6;break}}else dpt++}return j<0?h:h.slice(0,i)+html+h.slice(j)}
+function nutB45(){const id=nutDay||dayISO(),r=dayRec(id),eat=kcalOfRec(r),tg=+S.coachMenu?.kcal||0,ptg=+S.coachMenu?.protein||0,items=items28(r),hasP=items.some(i=>i.p!=null&&i.p!==""),prot=Math.round(items.reduce((a,i)=>a+(+i.p||0),0)*10)/10,f=n=>n.toLocaleString("en-US");
+ const r1=108,r2=86,C1=2*Math.PI*r1,C2=2*Math.PI*r2,l1=C1*Math.min(1,tg?eat/tg:0),l2=C2*Math.min(1,ptg&&hasP?prot/ptg:0);
+ const kn=tg?(eat>tg?`מעל ב־${f(eat-tg)}`:`נשארו ${f(tg-eat)}`):"",pn=ptg&&hasP?(prot>=ptg?"הגעת ליעד":`נשארו ${Math.round((ptg-prot)*10)/10}`):"";
+ return`<div class="card br45" role="group" aria-label="קלוריות וחלבון"><div class="br45-r"><svg viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="br45g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab,var(--red) 55%,#fff)"/><stop offset="1" style="stop-color:var(--red)"/></linearGradient></defs><circle class="tr" cx="120" cy="120" r="${r1}" stroke-width="12"/>${l1>0?`<circle class="pg" cx="120" cy="120" r="${r1}" stroke-width="12" stroke="url(#br45g)" stroke-dasharray="${l1} ${C1}" style="--len:${l1}"/>`:""}<circle class="tr" cx="120" cy="120" r="${r2}" stroke-width="8"/>${l2>0?`<circle class="pg p" cx="120" cy="120" r="${r2}" stroke-width="8" stroke="rgba(247,242,243,.9)" stroke-dasharray="${l2} ${C2}" style="--len:${l2}"/>`:""}</svg><div class="br45-c"><small>${tg?(eat>tg?"מעל היעד":"נשארו היום"):"נאכלו היום"}</small><b dir="ltr">${f(tg?Math.abs(tg-eat):eat)}</b><span>קלוריות</span></div></div>
+ <div class="br45-t"><div><small><i class="k"></i>קלוריות</small><b dir="ltr">${f(eat)}</b><em dir="ltr">${tg?`מתוך ${f(tg)}`:"אין יעד"}</em>${kn?`<u>${kn}</u>`:""}</div><div><small><i class="p"></i>חלבון</small><b dir="ltr">${hasP?prot:"—"}</b><em dir="ltr">${ptg?`מתוך ${ptg} גרם`:"אין יעד"}</em>${pn?`<u>${pn}</u>`:""}</div></div></div>`}
+const _vm45=V.menu;V.menu=function(){return repBal45(_vm45(),'<div class="card d22-n"',nutB45())};
 
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
