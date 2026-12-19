@@ -120,6 +120,12 @@ function place(e, l, t, w, h) { e.style.left = l + "px"; e.style.top = t + "px";
 async function boot() {
   $("#today").textContent = new Date().toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric", year: "numeric" }) + " · שעון ירושלים";
   document.addEventListener("click", onClick);
+  document.addEventListener("change", (e) => {
+    const el = e.target.closest("[data-change]"); if (!el) return;
+    if (el.dataset.change === "voice") { VOICE.voiceURI = el.value; localStorage.setItem("cc_voice", el.value); }
+    if (el.dataset.change === "rate") { VOICE.rate = Number(el.value); localStorage.setItem("cc_rate", el.value); }
+    if (el.dataset.change === "pitch") { VOICE.pitch = Number(el.value); localStorage.setItem("cc_pitch", el.value); }
+  });
   document.addEventListener("submit", onSubmit);
   await route();
 }
@@ -338,14 +344,17 @@ function renderGauge() {
 // Spoken text -> the manager repeats what it understood -> the owner confirms -> action.
 // Read-only questions are answered at once. Approvals are never done by voice.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const VOICE = { listening: false, rec: null, heard: "", pending: null, speak: localStorage.getItem("cc_speak") !== "0", note: "" };
-function hebrewVoice() { return (window.speechSynthesis?.getVoices() || []).find((v) => /^he|^iw/i.test(v.lang)); }
+const VOICE = { listening: false, rec: null, heard: "", pending: null, speak: localStorage.getItem("cc_speak") !== "0", note: "", voiceURI: localStorage.getItem("cc_voice") || "", rate: Number(localStorage.getItem("cc_rate")) || 1, pitch: Number(localStorage.getItem("cc_pitch")) || 1 };
+function hebrewVoices() { return (window.speechSynthesis?.getVoices() || []).filter((v) => /^he|^iw/i.test(v.lang)); }
+function hebrewVoice() { const all = hebrewVoices(); return all.find((v) => v.voiceURI === VOICE.voiceURI) || all[0]; }
+if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => renderVoice();
 function speak(text) {
   logLine("המנהל: " + text);
   if (!VOICE.speak || !window.speechSynthesis) return;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "he-IL";
   const v = hebrewVoice(); if (v) u.voice = v;
+  u.rate = VOICE.rate; u.pitch = VOICE.pitch;
   u.onstart = () => $("#bars")?.classList.add("talk");
   u.onend = () => $("#bars")?.classList.remove("talk");
   window.speechSynthesis.cancel();
@@ -358,6 +367,13 @@ function renderVoice() {
   const p = VOICE.pending;
   box.innerHTML = `<div class="row"><button class="btn ${VOICE.listening ? "" : "primary"}" data-act="voice-toggle" aria-pressed="${VOICE.listening}">${VOICE.listening ? "מקשיב… לחץ לעצירה" : "לחץ ודבר"}</button>
     <label class="row dim"><input type="checkbox" data-act="voice-speak" ${VOICE.speak ? "checked" : ""}> הקראת תשובות</label></div>
+    <details class="vset"><summary class="dim">הגדרות קול</summary>
+      ${hebrewVoices().length ? `<label class="dim" for="voicesel">קול</label><select id="voicesel" data-change="voice">${hebrewVoices().map((v) => `<option value="${esc(v.voiceURI)}" ${hebrewVoice()?.voiceURI === v.voiceURI ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>` : '<p class="dim">לא נמצא קול עברי במכשיר.</p>'}
+      <label class="dim" for="vrate">מהירות</label><input id="vrate" type="range" min="0.7" max="1.4" step="0.05" value="${VOICE.rate}" data-change="rate">
+      <label class="dim" for="vpitch">גובה</label><input id="vpitch" type="range" min="0.6" max="1.4" step="0.05" value="${VOICE.pitch}" data-change="pitch">
+      <button class="btn sm" data-act="voice-test">השמע דוגמה</button>
+      <p class="dim">רוצה עוד קולות? במק: הגדרות מערכת ← נגישות ← תוכן מוקרא ← קול המערכת ← ניהול קולות ← עברית. באייפון: הגדרות ← נגישות ← תוכן מוקרא ← קולות ← עברית. מומלץ להוריד גרסה "משופרת". אחרי ההורדה מרעננים את הדף.</p>
+    </details>
     ${VOICE.heard ? `<div class="dim">שמעתי: ${esc(VOICE.heard)}</div>` : ""}
     ${p ? `<div class="ap"><b>${esc(p.question)}</b><div class="row"><button class="btn primary sm" data-act="voice-confirm">כן, בצע</button><button class="btn sm" data-act="voice-cancel">לא, בטל</button></div></div>` : ""}
     ${VOICE.note ? `<div class="dim">${esc(VOICE.note)}</div>` : ""}
@@ -519,6 +535,7 @@ async function onClick(ev) {
   try {
     switch (b.dataset.act) {
       case "voice-toggle": return voiceToggle();
+      case "voice-test": { const was = VOICE.speak; VOICE.speak = true; speak("שלום, אני המנהל הראשי. כך אני נשמע עכשיו."); VOICE.speak = was; return; }
       case "voice-speak": VOICE.speak = b.checked; localStorage.setItem("cc_speak", VOICE.speak ? "1" : "0"); if (!VOICE.speak) window.speechSynthesis?.cancel(); return;
       case "voice-confirm": await voiceConfirm(); break;
       case "voice-cancel": VOICE.pending = null; renderVoice(); speak("בוטל."); return;

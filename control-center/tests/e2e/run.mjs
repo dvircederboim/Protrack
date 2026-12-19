@@ -219,8 +219,11 @@ async function main() {
   await vpage.addInitScript(() => {
     window.__said = [];
     window.__next = "";
-    const synth = { speak: (u) => window.__said.push(u.text), cancel: () => {}, getVoices: () => [] };
+    window.__voices = [];
+    const V = [{ name: "קול א", lang: "he-IL", voiceURI: "he-a" }, { name: "קול ב", lang: "he-IL", voiceURI: "he-b" }];
+    const synth = { speak: (u) => { window.__said.push(u.text); window.__voices.push(u.voice?.voiceURI + "@" + u.rate); }, cancel: () => {}, getVoices: () => V };
     Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
     class FakeRec {
       start() {
         setTimeout(() => {
@@ -254,6 +257,15 @@ async function main() {
   await vpage.click('[data-act="voice-confirm"]');
   await vpage.waitForFunction(() => window.__said.some((x) => x.includes("קיבלתי")), null, { timeout: 15000 });
   check("voice: after confirmation the goal runs and the manager answers", true, (await vpage.evaluate(() => window.__said.join(" "))).slice(0, 80));
+  await vpage.locator(".vset summary").click();
+  await vpage.selectOption("#voicesel", "he-b");
+  await vpage.locator("#vrate").evaluate((el) => { el.value = "1.2"; el.dispatchEvent(new Event("change", { bubbles: true })); });
+  await vpage.evaluate(() => { window.__voices = []; });
+  await vpage.click('[data-act="voice-test"]');
+  const used = await vpage.evaluate(() => window.__voices.at(-1));
+  check("voice: the chosen voice and speed are used", used === "he-b@1.2", used);
+  const kept = await vpage.evaluate(() => [localStorage.getItem("cc_voice"), localStorage.getItem("cc_rate")].join(","));
+  check("voice: the choice is remembered on this device", kept === "he-b,1.2", kept);
   const vtext = (await vpage.locator("#voice").innerText()).replace(/https?:\/\/\S+/g, "");
   const vl = vtext.match(/[A-Za-z]{2,}/g) || [];
   check("voice panel is Hebrew only", vl.length === 0, vl.join(","));

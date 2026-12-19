@@ -145,3 +145,6 @@ body.halt .spin, body.halt .spinr, body.halt .spin2, body.halt .sweep, body.halt
 .ap .code { font-size: 28px; font-weight: 800; letter-spacing: .15em; text-align: center; color: var(--a); direction: ltr; }
 #pendingbar .pbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1.5px solid var(--warn); background: rgba(255,181,71,.12); }
 #pendingbar .code { font-size: 30px; font-weight: 800; letter-spacing: .15em; direction: ltr; color: #fff; }
+.vset { display: block; } .vset[open] { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; }
+.vset select { min-height: 40px; background: rgba(2,8,14,.9); color: var(--t1); border: 1px solid color-mix(in srgb, var(--a) 40%, transparent); }
+.vset input[type=range] { accent-color: var(--a); }
