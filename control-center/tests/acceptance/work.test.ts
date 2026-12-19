@@ -169,6 +169,12 @@ describe("owner decisions at work", () => {
     expect(() => t.work.insp.addCompetitor({ name: "ב", links: "http://example.com" })).toThrow();
     expect(() => t.work.insp.addCompetitor({ name: "מתחרה א" })).toThrow();
     expect(() => t.work.insp.addIdea({ url: "https://user:pw@example.com/", title: "x" })).toThrow();
+    t.work.insp.updateCompetitor(id, { name: "מתחרה א", links: c.links.map((l) => l.url).join("\n") + "\nhttps://www.tiktok.com/@example", note: "מאמנת" });
+    const c2 = t.work.insp.competitors().find((x) => x.id === id)!;
+    expect(c2.links.map((l) => l.kind)).toEqual(["instagram", "youtube", "site", "tiktok"]);
+    expect(c2.note).toBe("מאמנת");
+    expect(() => t.work.insp.updateCompetitor(id, { name: "מתחרה א", links: "http://example.com" })).toThrow();
+    expect(() => t.work.insp.updateCompetitor("comp_nope", { name: "x" })).toThrow();
   });
 
   it("weekly inspiration: market research reads the bank, the report reaches marketing, and the script gets the ideas", async () => {

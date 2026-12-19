@@ -184,6 +184,12 @@ export class ControlPlane extends DurableObject<Env> {
         await this.core.audit.append({ actor: "owner", action: "competitor.add", target: id, result: "ok" });
         return json({ id });
       }
+      m = url.pathname.match(/^\/api\/competitors\/([a-z0-9_]+)$/);
+      if (req.method === "POST" && m) {
+        this.work.insp.updateCompetitor(m[1]!, await body(req));
+        await this.core.audit.append({ actor: "owner", action: "competitor.edit", target: m[1]!, result: "ok" });
+        return json({ ok: true });
+      }
       m = url.pathname.match(/^\/api\/competitors\/([a-z0-9_]+)\/delete$/);
       if (req.method === "POST" && m) {
         if (!this.work.insp.removeCompetitor(m[1]!)) throw new Forbidden("not_found", "לא נמצא");

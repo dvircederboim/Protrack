@@ -283,6 +283,14 @@ async function main() {
   const comp = await page.locator("#p-comps").innerText();
   check("a competitor is added with labelled links and the public ad library", comp.includes("אינסטגרם") && comp.includes("יוטיוב") && comp.includes("מודעות פעילות במטא"), comp.slice(0, 160));
   check("competitor links open outside, without passing our page", (await page.locator('#p-comps a.ext').first().getAttribute("rel")).includes("noopener"));
+  await page.click("#p-comps .comp details summary");
+  const ta = page.locator("#p-comps form.compedit textarea");
+  await ta.fill((await ta.inputValue()) + "\nhttps://www.tiktok.com/@example");
+  await page.locator("#p-comps form.compedit [name=note]").fill("מאמנת אונליין");
+  await page.click("#p-comps form.compedit button");
+  await page.waitForFunction(() => document.querySelector("#p-comps .comp").innerText.includes("טיקטוק"));
+  const comp2 = await page.locator("#p-comps").innerText();
+  check("a competitor can be edited after it was added: another link and a note", comp2.includes("טיקטוק") && comp2.includes("אינסטגרם") && comp2.includes("מאמנת אונליין"), comp2.replace(/\s+/g, " ").slice(0, 400));
   await page.click("#p-bank details summary");
   await page.fill("#i-url", "https://www.instagram.com/p/abc");
   await page.fill("#i-title", "שלוש טעויות באימון");

@@ -40,6 +40,13 @@ function text(v: unknown, max: number, what: string, min = 0): string {
   if (t.length < min || t.length > max) throw new Forbidden("bad_input", `${what}: עד ${max} תווים`);
   return t;
 }
+/** Up to 8 distinct https links, from an array or from text with one link per line. */
+function linksOf(v: unknown): { kind: LinkKind; url: string }[] {
+  const raw = Array.isArray(v) ? v : String(v ?? "").split(/\s+/);
+  const urls = [...new Set(raw.map((x) => String(x).trim()).filter(Boolean).map(cleanUrl))];
+  if (urls.length > 8) throw new Forbidden("too_many", "עד 8 קישורים למתחרה");
+  return urls.map((url) => ({ kind: kindOf(url), url }));
+}
 /** Meta's public Ad Library: which ads a competitor runs now. Official and free. */
 export function adLibraryUrl(name: string): string {
   return `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IL&q=${encodeURIComponent(name)}`;
@@ -59,11 +66,18 @@ export class Inspiration {
   addCompetitor(b: { name?: unknown; links?: unknown; note?: unknown }): string {
     const name = text(b.name, 60, "שם המתחרה", 1);
     if (this.competitors().some((c) => c.name === name)) throw new Forbidden("exists", "המתחרה כבר ברשימה");
-    const raw = Array.isArray(b.links) ? b.links : String(b.links ?? "").split(/\s+/);
-    const links = [...new Set(raw.map((x) => String(x).trim()).filter(Boolean).map(cleanUrl))].slice(0, 8).map((url) => ({ kind: kindOf(url), url }));
+    const links = linksOf(b.links);
     const id = newId("comp");
     this.sql.exec("INSERT INTO competitors (id, name, links, note, created_at) VALUES (?,?,?,?,?)", id, name, JSON.stringify(links), text(b.note, 200, "הערה"), this.now());
     return id;
+  }
+  /** The owner edits a competitor: name, note, and the full list of links (to add a link, add a line). */
+  updateCompetitor(id: string, b: { name?: unknown; links?: unknown; note?: unknown }): void {
+    if (!this.competitors().some((c) => c.id === id)) throw new Forbidden("not_found", "מתחרה לא קיים");
+    const name = text(b.name, 60, "שם המתחרה", 1);
+    if (this.competitors().some((c) => c.name === name && c.id !== id)) throw new Forbidden("exists", "יש כבר מתחרה בשם הזה");
+    const links = linksOf(b.links);
+    this.sql.exec("UPDATE competitors SET name = ?, links = ?, note = ? WHERE id = ?", name, JSON.stringify(links), text(b.note, 200, "הערה"), id);
   }
   removeCompetitor(id: string): boolean {
     this.sql.exec("UPDATE inspiration SET competitor_id = NULL WHERE competitor_id = ?", id);

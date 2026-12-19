@@ -15,7 +15,7 @@ const ACTION = {
   "analytics.read": "קריאת נתוני אתר", "memory.read": "קריאה מהזיכרון", "payment.send": "תשלום", "message.send": "שליחת הודעה", "code.push": "שינוי קוד",
   "kill_switch.engage": "עצירת חירום", "kill_switch.release": "חידוש פעילות", "agent.mode": "שינוי מצב סוכן", "agent.create": "יצירת סוכן",
   "department.create": "יצירת מחלקה", "agent.policy.request": "בקשת הרשאות", "agent.policy.apply": "החלת הרשאות", "agent.policy": "שינוי הרשאות",
-  "agent.activate": "הפעלת סוכן", "assistant.connect": "חיבור עוזר חיצוני", "assistant.revoke": "ניתוק עוזר חיצוני", "assistant.key_created": "יצירת מפתח אישי לעוזר", "assistant.deny": "דחיית חיבור עוזר", "assistant.get_status": "עוזר: קריאת מצב", "assistant.list_agents": "עוזר: רשימת סוכנים", "assistant.list_pending_approvals": "עוזר: בקשות ממתינות", "assistant.recent_activity": "עוזר: יומן פעילות", "assistant.send_goal_to_manager": "עוזר: מטרה למנהל", "assistant.set_agent_mode": "עוזר: שינוי מצב סוכן", "assistant.emergency_stop": "עוזר: עצירת חירום", "assistant.open_tasks": "עוזר: קריאת משימות פתוחות", "assistant.save_draft": "עוזר: שמירת טיוטה", "brain.draft": "המוח כתב טיוטה", "agent.rollback": "שחזור גרסה", "agent.relations": "שינוי שיוך למנהל", "agent.profile": "עדכון שם או פיילוט", "agent.update_config": "עדכון הגדרות", "agent.archive": "ארכוב סוכן",
+  "agent.activate": "הפעלת סוכן", "assistant.connect": "חיבור עוזר חיצוני", "assistant.revoke": "ניתוק עוזר חיצוני", "assistant.key_created": "יצירת מפתח אישי לעוזר", "assistant.deny": "דחיית חיבור עוזר", "assistant.get_status": "עוזר: קריאת מצב", "assistant.list_agents": "עוזר: רשימת סוכנים", "assistant.list_pending_approvals": "עוזר: בקשות ממתינות", "assistant.recent_activity": "עוזר: יומן פעילות", "assistant.send_goal_to_manager": "עוזר: מטרה למנהל", "assistant.set_agent_mode": "עוזר: שינוי מצב סוכן", "assistant.emergency_stop": "עוזר: עצירת חירום", "assistant.open_tasks": "עוזר: קריאת משימות פתוחות", "assistant.save_draft": "עוזר: שמירת טיוטה", "brain.draft": "המוח כתב טיוטה", "competitor.edit": "עריכת מתחרה", "agent.rollback": "שחזור גרסה", "agent.relations": "שינוי שיוך למנהל", "agent.profile": "עדכון שם או פיילוט", "agent.update_config": "עדכון הגדרות", "agent.archive": "ארכוב סוכן",
   "competitor.add": "הוספת מתחרה", "competitor.delete": "מחיקת מתחרה", "inspiration.add": "שמירה בבנק ההשראה", "inspiration.delete": "מחיקה מבנק ההשראה",
   "goal.create": "הוספת יעד", "goal.delete": "מחיקת יעד", "budget.set": "שינוי תקציב", "department.budget": "שינוי תקציב מחלקה",
   "approval.approve": "אישור", "approval.reject": "דחייה", "auth.login": "כניסה", "auth.passkey_registered": "רישום מפתח גישה",
@@ -554,13 +554,19 @@ const LINK_HE = { instagram: "אינסטגרם", youtube: "יוטיוב", tiktok
 const ext = (url, label) => `<a class="ext" href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow">${esc(label)} ↗</a>`;
 function renderIdeasTab() {
   if (typing("#tab-ideas")) return;
-  const openForms = [...document.querySelectorAll("#tab-ideas details.addgoal")].map((d) => d.open);
-  queueMicrotask(() => document.querySelectorAll("#tab-ideas details.addgoal").forEach((d, k) => { if (openForms[k]) d.open = true; }));
+  // Open forms stay open across refreshes, by name, not by position (the list of competitors changes).
+  const openForms = new Set([...document.querySelectorAll("#tab-ideas details.addgoal[open]")].map((d) => d.dataset.k));
+  queueMicrotask(() => document.querySelectorAll("#tab-ideas details.addgoal").forEach((d) => { if (openForms.has(d.dataset.k)) d.open = true; }));
   const st = S.st, comps = st.competitors || [], ideas = st.ideas || [], F = st.formats || {};
   const rep = (st.reports || []).find((r) => r.title.startsWith("דוח השראה"));
   const compHtml = comps.map((c) => `<div class="comp"><div class="row2"><b>${esc(c.name)}</b><button class="btn sm ghost" data-act="comp-del" data-id="${esc(c.id)}" aria-label="מחק את ${esc(c.name)}">מחק</button></div>
     <div class="row">${c.links.map((l) => ext(l.url, LINK_HE[l.kind] || "קישור")).join("")}${ext(c.adLibrary, "מודעות פעילות במטא")}</div>
-    <span class="sub">${c.items} פריטים בבנק${c.note ? " · " + esc(c.note) : ""}</span></div>`).join("") || '<p class="muted">עוד אין מתחרים. שלח לי קישורים, או הוסף כאן.</p>';
+    <span class="sub">${c.items} פריטים בבנק${c.note ? " · " + esc(c.note) : ""}</span>
+    <details class="addgoal" data-k="edit-${esc(c.id)}"><summary class="muted">עריכה והוספת קישור</summary><form class="gform compedit" data-id="${esc(c.id)}">
+      <label for="ce-name-${esc(c.id)}" class="dim">שם</label><input id="ce-name-${esc(c.id)}" name="name" class="field" maxlength="60" required value="${esc(c.name)}">
+      <label for="ce-links-${esc(c.id)}" class="dim">קישורים, אחד בכל שורה (עד 8). כדי להוסיף קישור, הוסף שורה</label><textarea id="ce-links-${esc(c.id)}" name="links" class="field" rows="${Math.max(3, c.links.length + 1)}" dir="ltr">${esc(c.links.map((l) => l.url).join("\n"))}</textarea>
+      <label for="ce-note-${esc(c.id)}" class="dim">הערה</label><input id="ce-note-${esc(c.id)}" name="note" class="field" maxlength="200" value="${esc(c.note)}">
+      <button class="btn primary sm">שמור שינויים</button></form></details></div>`).join("") || '<p class="muted">עוד אין מתחרים. שלח לי קישורים, או הוסף כאן.</p>';
   const ideaHtml = ideas.map((i) => `<div class="idea"><div class="row2"><b>${esc(i.title)}</b><span class="row"><span class="chip ${i.usedAt ? "ok" : "wait"}">${i.usedAt ? "שומש בתסריט" : "ממתין לתסריט"}</span><button class="btn sm ghost" data-act="idea-del" data-id="${esc(i.id)}" aria-label="מחק את ${esc(i.title)}">מחק</button></span></div>
     <span class="sub">${esc(F[i.format] || i.format)}${i.competitor ? " · " + esc(i.competitor) : ""} · ${ext(i.url, "לפוסט")}</span>
     ${i.hook ? `<span class="sub">פתיחה: ${esc(i.hook)}</span>` : ""}${i.note ? `<span class="sub">למה זה עובד: ${esc(i.note)}</span>` : ""}</div>`).join("") || '<p class="muted">הבנק ריק. שמור כאן פוסט שעבד, עם מה שתפס בו.</p>';
@@ -570,13 +576,13 @@ function renderIdeasTab() {
     <div id="irep">${rep ? outRow(rep) : '<p class="muted">עוד אין דוח השראה.</p>'}</div>
     <div class="row"><button class="btn sm" data-act="research-run">הכן דוח השראה עכשיו</button></div></section>
   <section class="hud" id="p-comps"><div class="hdr"><span class="cap">מתחרים</span><span class="dim">${comps.length} במעקב</span></div>${compHtml}
-    <details class="addgoal"><summary class="muted">מתחרה חדש</summary><form id="compform" class="gform">
+    <details class="addgoal" data-k="newcomp"><summary class="muted">מתחרה חדש</summary><form id="compform" class="gform">
       <label for="c-name" class="dim">שם</label><input id="c-name" class="field" maxlength="60" required>
       <label for="c-links" class="dim">קישורים (אינסטגרם, יוטיוב, טיקטוק, אתר), אחד בכל שורה</label><textarea id="c-links" class="field" rows="3" dir="ltr"></textarea>
       <label for="c-note" class="dim">הערה</label><input id="c-note" class="field" maxlength="200">
       <button class="btn primary sm">הוסף מתחרה</button></form></details></section>
   <section class="hud" id="p-bank"><div class="hdr"><span class="cap">בנק השראה</span><span class="dim">${ideas.filter((i) => !i.usedAt).length} ממתינים לתסריט</span></div>${ideaHtml}
-    <details class="addgoal"><summary class="muted">שמור פוסט שעבד</summary><form id="ideaform" class="gform">
+    <details class="addgoal" data-k="newidea"><summary class="muted">שמור פוסט שעבד</summary><form id="ideaform" class="gform">
       <label for="i-url" class="dim">קישור לפוסט</label><input id="i-url" class="field" type="url" dir="ltr" required>
       <label for="i-title" class="dim">במה מדובר</label><input id="i-title" class="field" maxlength="80" required>
       <label for="i-comp" class="dim">של מי</label><select id="i-comp" class="field"><option value="">לא משויך</option>${comps.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select>
@@ -802,6 +808,10 @@ async function onSubmit(ev) {
     if (f.id === "compform") {
       await api("/api/competitors", { name: $("#c-name").value, links: $("#c-links").value, note: $("#c-note").value });
       say("המתחרה נוסף."); document.activeElement?.blur(); await refresh(); return render();
+    }
+    if (f.classList.contains("compedit")) {
+      await api(`/api/competitors/${f.dataset.id}`, { name: f.querySelector("[name=name]").value, links: f.querySelector("[name=links]").value, note: f.querySelector("[name=note]").value });
+      say("המתחרה עודכן."); document.activeElement?.blur(); await refresh(); return render();
     }
     if (f.id === "ideaform") {
       await api("/api/inspiration", { url: $("#i-url").value, title: $("#i-title").value, competitorId: $("#i-comp").value, format: $("#i-format").value, hook: $("#i-hook").value, note: $("#i-note").value });
