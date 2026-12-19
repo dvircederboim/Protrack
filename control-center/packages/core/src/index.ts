@@ -19,7 +19,7 @@ import { AuditLog } from "./audit";
 import { BudgetLedger, RateCounter } from "./budget";
 import { Gate } from "./gate";
 import { IdempotencyStore } from "./idempotency";
-import { SqlAlerts } from "./alerts";
+import { FailureCounter, SqlAlerts } from "./alerts";
 import { migrate, type Sql } from "./sql";
 import type { Clock, Env } from "./types";
 
@@ -35,6 +35,8 @@ export interface CoreOptions {
   actionApprovalTtlMs: number;
   changeApprovalTtlMs: number;
   budgetWarnAt: number;
+  /** D-12: alert after this many failures in a row. Omit to never escalate. */
+  escalateAfterFailures?: number;
 }
 
 export function createCore(o: CoreOptions) {
@@ -49,7 +51,7 @@ export function createCore(o: CoreOptions) {
   const adapters = new AdapterRegistry(o.env);
   const control = new ControlState(sql, o.clock, { stepUpWindowMs: o.stepUpWindowMs }, audit);
   const agents = new AgentRegistry(sql, o.clock, { stepUpWindowMs: o.stepUpWindowMs, changeApprovalTtlMs: o.changeApprovalTtlMs }, approvals, budget, audit);
-  const gate = new Gate({ env: o.env, clock: o.clock, control, agents, approvals, budget, rates, idem, adapters, audit, alerts, actionApprovalTtlMs: o.actionApprovalTtlMs });
+  const gate = new Gate({ env: o.env, clock: o.clock, control, agents, approvals, budget, rates, idem, adapters, audit, alerts, failures: o.escalateAfterFailures ? new FailureCounter(sql, o.escalateAfterFailures) : undefined, actionApprovalTtlMs: o.actionApprovalTtlMs });
   return { sql, alerts, audit, approvals, budget, rates, idem, adapters, control, agents, gate };
 }
 

@@ -1,12 +1,12 @@
 // Test fixtures. All numbers here are test values, not proposed operational values.
 
-import { createCore, FakeClock, MockAdapter, type ActionRequest, type Actor, type Env, type Policy } from "../packages/core/src/index";
+import { createCore, FakeClock, type CoreOptions, MockAdapter, type ActionRequest, type Actor, type Env, type Policy } from "../packages/core/src/index";
 import { nodeSql } from "../packages/core/src/sql-node";
 
 export const HOUR = 3_600_000;
 export const MIN = 60_000;
 
-export function setup(env: Env = "test") {
+export function setup(env: Env = "test", extra: Partial<CoreOptions> = {}) {
   const clock = new FakeClock();
   const sql = nodeSql();
   const core = createCore({
@@ -17,6 +17,7 @@ export function setup(env: Env = "test") {
     actionApprovalTtlMs: 24 * HOUR,
     changeApprovalTtlMs: 24 * HOUR,
     budgetWarnAt: 0.8,
+    ...extra,
   });
   const owner = (): Actor => ({ kind: "owner", stepUpAt: clock.now() });
   const mocks = {

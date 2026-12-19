@@ -9,7 +9,9 @@ import { Auth, AuthError, type Session } from "./auth";
 import { DEV } from "./dev-config";
 import { doSql } from "./do-sql";
 import { page } from "./page";
-import { applyOrgUpdate, orgUpdateAvailable, PRESETS, runGoal, seedOrganization } from "./seed";
+import { addAgent, addDepartment, applyOrgUpdate, orgUpdateAvailable, PRESETS, runGoal, seedOrganization } from "./seed";
+import { METRICS, Work } from "./work";
+import { DECISIONS } from "./decisions";
 import { OAuth, OAuthError } from "./oauth";
 import { McpServer } from "./mcp";
 import { consentPage } from "./consent-page";
@@ -30,6 +32,8 @@ export class ControlPlane extends DurableObject<Env> {
   private auth: Auth;
   private oauth: OAuth;
   private mcp: McpServer;
+  private work: Work;
+  private alarmChecked = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -41,7 +45,8 @@ export class ControlPlane extends DurableObject<Env> {
       stepUpWindowMs: DEV.stepUpWindowMs,
       actionApprovalTtlMs: DEV.actionApprovalTtlMs,
       changeApprovalTtlMs: DEV.changeApprovalTtlMs,
-      budgetWarnAt: DEV.budgetWarnAt,
+      budgetWarnAt: DECISIONS.budgetWarnAt,
+      escalateAfterFailures: DECISIONS.escalateAfterFailures,
     });
     // Mock adapters only. No live adapter exists yet, in any environment.
     for (const [name, external] of [["model", true], ["social", true], ["message", true], ["payment", true], ["code", true], ["memory", false], ["report", false], ["task", false], ["analytics", false]] as const) {
@@ -49,11 +54,27 @@ export class ControlPlane extends DurableObject<Env> {
     }
     this.auth = new Auth(sql, env, () => Date.now());
     this.oauth = new OAuth(sql, () => Date.now());
-    this.mcp = new McpServer(this.core);
+    this.work = new Work(this.core, () => Date.now());
+    this.mcp = new McpServer(this.core, this.work);
+  }
+
+  /** Scheduled work (reports, content days, alerts, retention) runs from an alarm every 15 minutes. */
+  async alarm() {
+    try {
+      await this.work.tick();
+    } finally {
+      await this.ctx.storage.setAlarm(Date.now() + 15 * 60_000);
+    }
+  }
+  private async ensureAlarm() {
+    if (this.alarmChecked) return;
+    this.alarmChecked = true;
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 60_000);
   }
 
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
+    await this.ensureAlarm();
     try {
       if (req.method === "GET" && url.pathname === "/basic") return this.html();
       // ---------- external assistants: OAuth 2.1 + MCP (server-to-server, no cookies) ----------
@@ -121,7 +142,9 @@ export class ControlPlane extends DurableObject<Env> {
         const b = await body<{ text?: string }>(req);
         const text = String(b.text ?? "").trim();
         if (!text || text.length > 300) throw new Forbidden("bad_goal", "המטרה צריכה להיות בין 1 ל-300 תווים");
-        return json(await runGoal(this.core, text));
+        const r = await runGoal(this.core, text);
+        this.work.recordSteps(r.taskId, text, r.results);
+        return json(r);
       }
       if (route === "POST /api/bootstrap") {
         this.needStepUp(session);
@@ -133,6 +156,61 @@ export class ControlPlane extends DurableObject<Env> {
         if (!orgUpdateAvailable(this.core)) return json({ changed: [], policyRequests: [] });
         return json(await applyOrgUpdate(this.core, owner));
       }
+      if (route === "POST /api/goals") {
+        const b = await body<{ dept?: string; title?: string; metric?: string; target?: number }>(req);
+        const title = String(b.title ?? "").trim(), target = Number(b.target);
+        if (!this.core.agents.department(String(b.dept ?? ""))) throw new Forbidden("bad_dept", "מחלקה לא קיימת");
+        if (!title || title.length > 60) throw new Forbidden("bad_title", "שם היעד: עד 60 תווים");
+        if (!METRICS[String(b.metric)]) throw new Forbidden("bad_metric", "מדד לא מוכר");
+        if (!Number.isInteger(target) || target < 1 || target > 100) throw new Forbidden("bad_target", "יעד: מספר שלם בין 1 ל-100");
+        const id = this.work.addGoal({ dept: String(b.dept), title, metric: String(b.metric), target });
+        await this.core.audit.append({ actor: "owner", action: "goal.create", target: id, result: "ok", detail: { dept: b.dept, metric: b.metric, target } });
+        return json({ id });
+      }
+      let m = url.pathname.match(/^\/api\/goals\/([a-z0-9_]+)\/delete$/);
+      if (req.method === "POST" && m) {
+        if (!this.work.removeGoal(m[1]!)) throw new Forbidden("not_found", "היעד לא נמצא");
+        await this.core.audit.append({ actor: "owner", action: "goal.delete", target: m[1]!, result: "ok" });
+        return json({ ok: true });
+      }
+      m = url.pathname.match(/^\/api\/reports\/(daily|rollup)$/);
+      if (req.method === "POST" && m) {
+        // On demand: a new report each time (the scheduled one runs once a day by itself).
+        return json(await this.work.report(m[1] as "daily" | "rollup", `now-${Date.now()}`));
+      }
+      if (route === "POST /api/content/run") {
+        // The content-day flow on demand, for trying it out. The post still waits for approval.
+        const r = await this.work.contentRun(`now-${Date.now()}`);
+        return json({ results: r.results, post: r.post?.id ?? null });
+      }
+      if (route === "POST /api/budget") {
+        // Budget changes are the owner's only, with a fresh passkey.
+        this.needStepUp(session);
+        const b = await body<{ monthly?: number }>(req);
+        const monthly = Number(b.monthly);
+        if (!Number.isFinite(monthly) || monthly < 0 || monthly > 100_000) throw new Forbidden("bad_budget", "תקציב לא תקין");
+        this.core.budget.setLimit("system", { daily: monthly, monthly });
+        await this.core.audit.append({ actor: "owner", action: "budget.set", target: "system", result: "ok", detail: { monthly } });
+        return json({ ok: true });
+      }
+      if (route === "POST /api/alerts/seen") {
+        const b = await body<{ upTo?: number }>(req);
+        const upTo = Math.floor(Number(b.upTo) || 0);
+        this.core.sql.exec("INSERT INTO kv (key, value) VALUES ('alerts_seen', ?) ON CONFLICT(key) DO UPDATE SET value = MAX(CAST(value AS INTEGER), CAST(excluded.value AS INTEGER))", String(upTo));
+        return json({ ok: true });
+      }
+      if (route === "POST /api/agents/new") {
+        this.needStepUp(session);
+        return json(await addAgent(this.core, owner, await body(req)));
+      }
+      if (route === "POST /api/departments/new") {
+        this.needStepUp(session);
+        return json(await addDepartment(this.core, owner, await body(req)));
+      }
+      if (route === "POST /api/dev/tick" && (this.env.ENV === "dev" || this.env.ENV === "test")) {
+        // Local development only: run the scheduler now.
+        return json({ done: await this.work.tick() });
+      }
       if (route === "POST /api/kill") {
         // Stopping never needs a step-up.
         await this.core.control.engage(owner, "עצירת חירום מהממשק");
@@ -142,7 +220,7 @@ export class ControlPlane extends DurableObject<Env> {
         await this.core.control.release(owner);
         return json({ ok: true });
       }
-      let m = url.pathname.match(/^\/api\/agents\/([a-z_]+)\/mode$/);
+      m = url.pathname.match(/^\/api\/agents\/([a-z_]+)\/mode$/);
       if (req.method === "POST" && m) {
         const b = await body<{ mode: "off" | "paused" | "simulation" }>(req);
         if (!["off", "paused", "simulation"].includes(b.mode)) throw new Forbidden("bad_mode");
@@ -155,7 +233,9 @@ export class ControlPlane extends DurableObject<Env> {
         if (b.decision !== "approve" && b.decision !== "reject") throw new Forbidden("bad_decision");
         const ap = this.core.approvals.decide(owner, m[1]!, b.decision);
         await this.core.audit.append({ actor: "owner", action: `approval.${b.decision}`, target: ap.id, result: "ok", actionHash: ap.actionHash });
-        return json(ap);
+        // A post the owner approved runs once now; a rejected one is marked.
+        const post = await this.work.afterDecision(ap.id, b.decision);
+        return json({ ...ap, post });
       }
       m = url.pathname.match(/^\/api\/approvals\/([a-z0-9_]+)\/apply$/);
       if (req.method === "POST" && m) {
@@ -325,6 +405,7 @@ export class ControlPlane extends DurableObject<Env> {
 
   private async state() {
     const c = this.core;
+    this.work.ensureDefaultGoals();
     const agents = c.agents.list().map((a) => {
       const v = c.agents.current(a);
       return { id: a.id, role: a.role, departmentId: a.departmentId, reportsTo: a.reportsTo ?? null, mode: a.mode, lifecycle: a.lifecycle, pilot: a.pilot, version: v.version, rules: v.policy.rules.map((r) => `${r.action}:${r.decision}`), usage: c.budget.usage(`agent:${a.id}`) };
@@ -335,7 +416,7 @@ export class ControlPlane extends DurableObject<Env> {
       departments: c.agents.listDepartments(),
       agents,
       approvals: c.approvals.list(50).map((a) => ({ id: a.id, agentId: a.agentId, status: a.status, action: a.details.action, target: a.details.target, reason: a.details.reason, risk: a.details.risk, cost: a.details.cost, expiresAt: a.expiresAt, isChange: a.details.action.startsWith("agent.") })),
-      alerts: c.alerts.list(20),
+      alerts: c.alerts.list(30),
       audit: { count: c.audit.count(), brokenAt: await c.audit.verify(), recent: c.audit.list(25).reverse() },
       presets: Object.entries(PRESETS).map(([id, p]) => ({ id, label: p.label })),
       recoveryCodesLeft: this.auth.recoveryCodesLeft(),
@@ -346,13 +427,13 @@ export class ControlPlane extends DurableObject<Env> {
       systemUsage: c.budget.usage("system"),
       systemLimit: c.budget.getLimit("system") ?? null,
       orgUpdateAvailable: orgUpdateAvailable(c),
-      // Work the agents finished, read from the audit log (which keeps no content, only what was done).
-      outputs: c.audit
-        .list(400)
-        .reverse()
-        .filter((e) => e.actor.startsWith("agent:") && e.result === "succeeded" && ["report.write", "model.generate", "analytics.read", "social.publish"].includes(e.action))
-        .slice(0, 6)
-        .map((e) => ({ ts: e.ts, agentId: e.actor.slice(6), action: e.action, target: e.target })),
+      outputs: this.work.list(10),
+      reports: this.work.list(4, "report"),
+      goals: this.work.goals(),
+      metrics: Object.entries(METRICS).map(([id, m]) => ({ id, label: m.label })),
+      alertsSeen: Number(c.sql.exec<{ value: string }>("SELECT value FROM kv WHERE key = 'alerts_seen'")[0]?.value ?? 0),
+      decisions: DECISIONS,
+      schedule: { next: this.work.nextRuns(), last: this.work.lastRuns() },
     };
   }
 

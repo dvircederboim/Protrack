@@ -16,6 +16,7 @@ const ACTION = {
   "kill_switch.engage": "עצירת חירום", "kill_switch.release": "חידוש פעילות", "agent.mode": "שינוי מצב סוכן", "agent.create": "יצירת סוכן",
   "department.create": "יצירת מחלקה", "agent.policy.request": "בקשת הרשאות", "agent.policy.apply": "החלת הרשאות", "agent.policy": "שינוי הרשאות",
   "agent.activate": "הפעלת סוכן", "assistant.connect": "חיבור עוזר חיצוני", "assistant.revoke": "ניתוק עוזר חיצוני", "assistant.key_created": "יצירת מפתח אישי לעוזר", "assistant.deny": "דחיית חיבור עוזר", "assistant.get_status": "עוזר: קריאת מצב", "assistant.list_agents": "עוזר: רשימת סוכנים", "assistant.list_pending_approvals": "עוזר: בקשות ממתינות", "assistant.recent_activity": "עוזר: יומן פעילות", "assistant.send_goal_to_manager": "עוזר: מטרה למנהל", "assistant.set_agent_mode": "עוזר: שינוי מצב סוכן", "assistant.emergency_stop": "עוזר: עצירת חירום", "agent.rollback": "שחזור גרסה", "agent.relations": "שינוי שיוך למנהל", "agent.profile": "עדכון שם או פיילוט", "agent.update_config": "עדכון הגדרות", "agent.archive": "ארכוב סוכן",
+  "goal.create": "הוספת יעד", "goal.delete": "מחיקת יעד", "budget.set": "שינוי תקציב", "department.budget": "שינוי תקציב מחלקה",
   "approval.approve": "אישור", "approval.reject": "דחייה", "auth.login": "כניסה", "auth.passkey_registered": "רישום מפתח גישה",
   "auth.recovery_code_used": "כניסה עם קוד שחזור", recover: "שחזור אחרי קריסה",
 };
@@ -26,14 +27,14 @@ const REASON = {
   in_progress: "כבר בביצוע", agent_cannot_create_agent: "סוכן לא יוצר סוכן", owner_only: "רק הבעלים", no_matching_approval: "אין אישור מתאים",
 };
 const RESULT = { ok: "בוצע", blocked: "נחסם", dispatched: "נשלח לביצוע", succeeded: "בוצע בסימולציה", approval_required: "ממתין לאישורך", duplicate: "כבר בוצע, לא חוזר", pending: "ממתין לאישור", unknown: "תוצאה לא ידועה", "failed:transient": "נכשל זמנית", "failed:permanent": "נכשל" };
-const TARGET = { script: "תסריט", video: "סרטון", review: "חוות דעת", "dept-summary": "סיכום מחלקה", instagram: "אינסטגרם", "daily-report": "דוח יומי", trainees: "נתוני מתאמנים", vendor: "ספק", plan: "תוכנית", draft: "טיוטה", "site-traffic": "נתוני תנועה", "goal-summary": "סיכום מטרה", system: "המערכת", owner: "הבעלים", "owner-notes": "הערות אישיות" };
+const TARGET = { script: "תסריט", video: "סרטון", review: "חוות דעת", "dept-summary": "סיכום מחלקה", instagram: "אינסטגרם", "daily-report": "דוח יומי", trainees: "נתוני מתאמנים", vendor: "ספק", plan: "תוכנית", draft: "טיוטה", "site-traffic": "נתוני תנועה", "goal-summary": "סיכום מטרה", "rollup-report": "דוח מאוחד", system: "המערכת", owner: "הבעלים", "owner-notes": "הערות אישיות" };
 const MODE = { off: "כבוי", paused: "מושהה", simulation: "סימולציה", active: "פעיל" };
 const STATUS = { pending: "ממתין", approved: "אושר", rejected: "נדחה", expired: "פג תוקף", consumed: "נוצל", revoked: "בוטל" };
 const DECISION = { allow: "מותר", preapproved: "מאושר מראש", approval: "דורש אישור" };
 const ENV = { dev: "פיתוח", test: "בדיקות", staging: "טרום-ייצור", prod: "ייצור" };
 
 // ---------- state ----------
-const S = { session: null, st: null, tab: "home", open: "mkt", lastSeq: 0, queue: [], running: false, log: [], chat: [], timers: [], built: false, panelSig: "" };
+const S = { session: null, st: null, tab: "home", open: "mkt", lastSeq: 0, queue: [], running: false, log: [], chat: [], timers: [], built: false, panelSig: "", mapSig: "", openOut: new Set(), outSig: "" };
 
 // ---------- network ----------
 async function api(path, data) {
@@ -76,6 +77,7 @@ function targetHe(t) {
   if (S.st?.agents.some((a) => a.id === t)) return agentName(t);
   const d = S.st?.departments.find((x) => x.id === t); if (d) return "מחלקת " + d.name;
   if (/^apr_/.test(t)) return "בקשת אישור";
+  if (/^goal_/.test(t)) return "יעד";
   if (/^cl_/.test(t)) return "עוזר חיצוני";
   if (t === "manager") return "המנהל הראשי";
   if (t === "agents") return "רשימת הסוכנים";
@@ -107,6 +109,16 @@ const SLOTS = [
   { id: "ops", x: 108, y: 262 },
   { id: "cs", x: 360, y: 440 },
 ];
+/** Base slots plus one place on top of the map for the first department the owner adds. */
+function slots() {
+  const extra = (S.st?.departments || []).filter((d) => d.id !== "mgmt" && !SLOTS.some((s) => s.id === d.id));
+  return extra.length ? [...SLOTS, { id: extra[0].id, x: 360, y: 52 }] : SLOTS;
+}
+/** Every department but the main manager's, in a stable order: the five known ones first. */
+function allDepts() {
+  const ds = (S.st?.departments || []).filter((d) => d.id !== "mgmt");
+  return [...SLOTS.map((s) => s.id).filter((id) => ds.some((d) => d.id === id)), ...ds.map((d) => d.id).filter((id) => !SLOTS.some((s) => s.id === id))];
+}
 const M = { W: 720, H: 500, cx: 360, cy: 235, r: 92, cw: 212, ch: 96 };
 /** Department manager: the agent of the department that reports to the main manager. */
 function deptManager(deptId) { return S.st?.agents.find((a) => a.departmentId === deptId && a.reportsTo === "manager"); }
@@ -136,6 +148,7 @@ async function boot() {
     if (t.dataset.change === "pitch") { VOICE.pitch = Number(t.value); localStorage.setItem("cc_pitch", t.value); }
   });
   document.addEventListener("submit", onSubmit);
+  document.addEventListener("toggle", (e) => { const d = e.target.closest?.("[data-out]"); if (d) d.open ? S.openOut.add(d.dataset.out) : S.openOut.delete(d.dataset.out); }, true);
   await route();
 }
 async function route() {
@@ -198,7 +211,10 @@ function buildHome() {
     </div>
     <div class="col col-results">
       <section class="hud" id="p-out" aria-labelledby="out-h"><div class="hdr"><span class="cap" id="out-h">תוצרים אחרונים</span><span class="dim">מהסימולציה</span></div><div id="outputs"></div></section>
-      <section class="hud" id="p-goals" aria-labelledby="goals-h"><div class="hdr"><span class="cap" id="goals-h">יעדי השבוע</span></div><div id="goals"></div></section>
+      <section class="hud" id="p-goals" aria-labelledby="goals-h"><div class="hdr"><span class="cap" id="goals-h">יעדי השבוע</span><span class="dim" id="goals-w"></span></div><div id="goals"></div>
+        <details class="addgoal" id="addgoal"><summary class="muted">יעד חדש</summary><form id="goalform" class="gform"></form></details></section>
+      <section class="hud" id="p-reports" aria-labelledby="rep-h"><div class="hdr"><span class="cap" id="rep-h">דוחות המנהל הראשי</span><span class="dim" id="rep-next"></span></div><div id="reports"></div>
+        <div class="row"><button class="btn sm" data-act="report-now" data-id="daily">הכן דוח יומי עכשיו</button><button class="btn sm" data-act="report-now" data-id="rollup">דוח 3 ימים עכשיו</button></div></section>
     </div>
   </div>
   <div id="tab-depts" hidden></div>
@@ -210,8 +226,10 @@ function buildHome() {
 
 function buildMap() {
   const map = $("#map");
+  map.innerHTML = "";
+  S.mapSig = slots().map((s) => s.id).join();
   const lines = svgEl("svg", { class: "layer", width: M.W, height: M.H, viewBox: `0 0 ${M.W} ${M.H}`, "aria-hidden": "true" });
-  for (const s of SLOTS) {
+  for (const s of slots()) {
     const { a, b } = seg(s);
     lines.append(svgEl("line", { id: "ln-" + s.id, class: "link", x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
   }
@@ -236,7 +254,7 @@ function buildMap() {
   core.innerHTML = `<b>המנהל הראשי</b><span id="corestate">מנטר</span>`;
   map.append(core);
   const pk = el("div", "packet"); pk.id = "packet"; map.append(pk);
-  for (const s of SLOTS) {
+  for (const s of slots()) {
     const card = el("div", "dept"); card.id = "d-" + s.id;
     place(card, s.x - M.cw / 2, s.y - M.ch / 2, M.cw, M.ch);
     map.append(card);
@@ -252,8 +270,7 @@ function render() {
   $("#pendingbar").hidden = !pc.length;
   $("#pendingbar").innerHTML = pc.map((r) => `<div class="pbar"><span><b>בקשת חיבור מעוזר: ${esc(r.clientName)}</b> · ודא שהקוד זהה לקוד אצל העוזר</span><span class="code num">${esc(r.code.slice(0, 3) + " " + r.code.slice(3))}</span>
     <span class="row"><button class="btn primary sm" data-act="pending-approve" data-id="${esc(r.id)}">אשר עם מפתח גישה</button><button class="btn sm" data-act="pending-deny" data-id="${esc(r.id)}">דחה</button></span></div>`).join("");
-  const depts = SLOTS.filter((s) => deptManager(s.id));
-  const deptOn = depts.filter((s) => isOn(deptManager(s.id))).length;
+  const deptOn = allDepts().filter((id) => isOn(deptManager(id))).length;
   const agentsOn = st.agents.filter((a) => isOn(a) && a.id !== "manager" && a.reportsTo !== "manager").length;
   $("#status").textContent = st.killSwitch ? "עצירת חירום פעילה" : `${ENV[st.env] || st.env} · סימולציה · ${deptOn} מחלקות · ${agentsOn} סוכנים פועלים`;
   $("#topctl").innerHTML = (st.killSwitch ? '<button class="btn kill" data-act="resume">חידוש פעילות</button>' : '<button class="btn kill" data-act="kill">עצירת חירום</button>') + '<button class="btn sm ghost" data-act="logout">יציאה</button>';
@@ -261,7 +278,7 @@ function render() {
   const pend = st.approvals.filter((a) => a.status === "pending").length;
   $("#tabs").innerHTML = tabs.map(([id, n]) => `<button data-act="tab" data-id="${id}" ${S.tab === id ? 'aria-current="page"' : ""}>${n}${id === "approvals" && pend ? ` <span class="badge num">${pend}</span>` : ""}</button>`).join("");
   for (const [id] of tabs) $("#tab-" + id).hidden = S.tab !== id;
-  if (S.tab === "home") { renderMap(); renderPanel(); renderMobileDepts(); renderNeed(); renderOutputs(); renderGoals(); renderChat(); renderThought(); if (!VOICE.listening) renderVoice(); }
+  if (S.tab === "home") { renderMap(); renderPanel(); renderMobileDepts(); renderNeed(); renderOutputs(); renderGoals(); renderReports(); renderChat(); renderThought(); if (!VOICE.listening) renderVoice(); }
   if (S.tab === "depts") renderDeptsTab();
   if (S.tab === "approvals") renderApprovalsTab();
   if (S.tab === "audit") renderAuditTab();
@@ -279,7 +296,8 @@ function deptSummary(id) {
 }
 
 function renderMap() {
-  for (const s of SLOTS) {
+  if (S.mapSig !== slots().map((s) => s.id).join()) buildMap();
+  for (const s of slots()) {
     const d = deptSummary(s.id), card = $("#d-" + s.id), line = $("#ln-" + s.id);
     card.className = `dept ${d.on ? "on" : ""} ${S.open === s.id ? "sel" : ""} ${d.m ? "" : "future"}`;
     card.innerHTML = `<button class="deptbtn" data-act="open-dept" data-id="${s.id}" aria-pressed="${S.open === s.id}"${d.m ? "" : " disabled"}>
@@ -324,7 +342,7 @@ function renderPanel() {
 }
 
 function renderMobileDepts() {
-  $("#mdepts").innerHTML = SLOTS.map((s) => {
+  $("#mdepts").innerHTML = allDepts().map((id) => ({ id })).map((s) => {
     const d = deptSummary(s.id), open = S.open === s.id && d.m;
     return `<div class="mdept ${d.on ? "on" : ""}" id="m-${s.id}"><div class="mrow">
       <button class="mopen" data-act="open-dept" data-id="${s.id}" aria-expanded="${!!open}"${d.m ? "" : " disabled"}><span class="ldot"></span><span><b>${esc(deptName(s.id))}</b><span class="sub">${esc(d.m ? d.m.role + " · " + d.sub : d.sub)}</span></span><span class="chev" aria-hidden="true">${d.m ? (open ? "▲" : "▼") : ""}</span></button>
@@ -338,25 +356,61 @@ function renderNeed() {
   const items = st.approvals.filter((a) => a.status === "pending" || (a.isChange && a.status === "approved"));
   let html = "";
   if (!st.agents.length) html += `<div class="needitem"><b>עדיין אין מבנה ארגוני</b><span class="sub">5 מחלקות עם מנהלים וסוכנים. כולם נוצרים כבויים ובלי הרשאות.</span><button class="btn primary" data-act="bootstrap">הקמת מבנה ארגוני</button></div>`;
+  const lim = st.systemLimit?.monthly, want = st.decisions?.monthlyBudgetIls;
+  if (st.agents.length && want !== undefined && lim !== want) html += `<div class="needitem"><b>תקרת תקציב: ${want} ₪ לחודש</b><span class="sub">זו ההחלטה שלך. כרגע התקרה במערכת היא ${lim ?? "—"}. השינוי נשמר עם מפתח גישה.</span><button class="btn primary" data-act="budget-set" data-id="${want}">קבע ${want} ₪ לחודש</button></div>`;
+  const fresh = newAlerts();
+  if (fresh.length) html += `<div class="needitem alert"><b>התראות (${fresh.length})</b>${fresh.slice(0, 3).map((x) => `<span class="sub">${esc(heFix(x.message))} · ${time(x.at)}</span>`).join("")}<button class="btn sm" data-act="alerts-seen" data-id="${fresh[0].id}">ראיתי</button></div>`;
   if (st.orgUpdateAvailable) html += `<div class="needitem"><b>עדכון מבנה: עבודה דרך מנהלי מחלקות</b><span class="sub">המנהל הראשי ידבר רק עם מנהלי המחלקות, וכל סוכן יעבוד דרך מנהל המחלקה שלו. ההרשאות החדשות יחכו לאישור שלך, אחת אחת.</span><button class="btn primary" data-act="org-update">עדכן עם מפתח גישה</button></div>`;
   html += items.slice(0, 3).map((a) => `<div class="needitem"><span class="sub">${esc(agentName(a.agentId))}</span><b>${esc(ACTION[a.action] || a.action)} ← ${esc(targetHe(a.target))}</b><span class="sub">${esc(a.reason)}${a.risk ? " · " + esc(a.risk) : ""}</span>
     <div class="row">${a.status === "pending" ? `<button class="btn primary" data-act="approve" data-id="${a.id}">אשר</button><button class="btn" data-act="reject" data-id="${a.id}">דחה</button>` : `<button class="btn primary" data-act="apply" data-id="${a.id}">החל את השינוי</button>`}</div></div>`).join("");
   if (items.length > 3) html += `<button class="btn sm" data-act="tab" data-id="approvals">עוד ${items.length - 3} בקשות במסך האישורים</button>`;
   $("#need").innerHTML = html || `<p class="muted">אין שום דבר שמחכה לך.</p>`;
-  $("#need-n").textContent = items.length ? `${items.length} בקשות` : "";
+  $("#need-n").textContent = items.length ? `${items.length} בקשות` : fresh.length ? `${fresh.length} התראות` : "";
   $("#p-need").classList.toggle("quiet", !html);
 }
 
+/** D-12: these kinds reach the owner at once; seen ones are hidden. */
+const IMMEDIATE = ["budget_warning", "budget_stop", "escalation", "security", "policy_block", "approval_stale", "unknown_outcome"];
+function newAlerts() { const st = S.st; return (st.alerts || []).filter((a) => IMMEDIATE.includes(a.kind) && a.id > (st.alertsSeen || 0)); }
+const OUT_STATUS = { draft: ["טיוטה בסימולציה", "ok"], waiting: ["מחכה לאישורך", "wait"], published: ["פורסם בסימולציה", "ok"], rejected: ["נדחה", "bad"] };
+function outRow(o) {
+  const [chip, cls] = OUT_STATUS[o.status] || ["", ""];
+  return `<details class="orow" data-out="${esc(o.id)}"${S.openOut.has(o.id) ? " open" : ""}><summary><span><b>${esc(o.title)}</b><span class="sub">${esc(agentName(o.agentId))} · ${time(o.ts)}</span></span><span class="chip ${cls}">${esc(chip)}</span></summary>
+    <div class="obody">${o.body.map((l) => `<p>${esc(l)}</p>`).join("")}${o.status === "waiting" && o.approvalId ? `<div class="row"><button class="btn primary sm" data-act="approve" data-id="${esc(o.approvalId)}">אשר פרסום</button><button class="btn sm" data-act="reject" data-id="${esc(o.approvalId)}">דחה</button></div>` : ""}</div></details>`;
+}
+/** Lists of expandable items are rebuilt only when their content changed, so an open item stays open. */
+function setIfChanged(sel, key, html) {
+  const box = $(sel); if (!box) return;
+  if (S[key] === html) return;
+  S[key] = html; box.innerHTML = html;
+}
 function renderOutputs() {
-  const st = S.st;
-  const waiting = st.approvals.filter((a) => a.status === "pending" && !a.isChange).map((a) => ({ title: `${ACTION[a.action] || a.action} ← ${targetHe(a.target)}`, by: agentName(a.agentId), chip: "מחכה לך", cls: "wait" }));
-  const done = (st.outputs || []).map((o) => ({ title: `${ACTION[o.action] || o.action}${o.target && TARGET[o.target] ? ": " + TARGET[o.target] : ""}`, by: `${agentName(o.agentId)} · ${time(o.ts)}`, chip: "בוצע בסימולציה", cls: "ok" }));
-  const rows = [...waiting, ...done].slice(0, 5);
-  $("#outputs").innerHTML = rows.map((o) => `<div class="orow"><span><b>${esc(o.title)}</b><span class="sub">${esc(o.by)}</span></span><span class="chip ${o.cls}">${esc(o.chip)}</span></div>`).join("") ||
-    `<p class="muted">עוד אין תוצרים. שלח מטרה למנהל הראשי, ומה שהסוכנים יסיימו יופיע כאן.</p>`;
+  const rows = (S.st.outputs || []).slice(0, 6);
+  setIfChanged("#outputs", "outSig", rows.map(outRow).join("") || `<p class="muted">עוד אין תוצרים. שלח מטרה למנהל הראשי, ומה שהסוכנים יסיימו יופיע כאן.</p>`);
+}
+function renderReports() {
+  const st = S.st, n = st.schedule?.next || {};
+  $("#rep-next").textContent = n.daily ? `הבא: ${n.daily}` : "";
+  setIfChanged("#reports", "repSig", (st.reports || []).slice(0, 3).map(outRow).join("") || `<p class="muted">עוד אין דוחות. הדוח היומי מוכן כל בוקר ב-0${st.decisions?.dailyReportHour ?? 8}:00, ודוח מאוחד כל 3 ימים.</p>`);
 }
 function renderGoals() {
-  $("#goals").innerHTML = `<p class="muted">עוד לא הגדרת יעדים. קביעת יעדים שבועיים, עם מנהל מחלקה שאחראי על כל יעד, תיבנה בשלב הבא.</p>`;
+  const st = S.st, gs = st.goals || [];
+  $("#goals-w").textContent = gs[0] ? `מיום ראשון ${gs[0].weekOf.split("-").reverse().join(".")}` : "";
+  setIfChanged("#goals", "goalSig", gs.map((g) => {
+    const m = deptManager(g.dept);
+    return `<div class="goal"><div class="row2"><b>${esc(g.title)}</b><button class="btn sm ghost" data-act="goal-del" data-id="${esc(g.id)}" aria-label="מחק את היעד ${esc(g.title)}">מחק</button></div>
+      <progress max="${g.target}" value="${Math.min(g.done, g.target)}" aria-label="${esc(g.title)}"></progress>
+      <span class="sub"><span class="num">${g.done}</span> מתוך <span class="num">${g.target}</span> · ${esc(g.metricLabel)} · אחראי: ${esc(m ? m.role : deptName(g.dept))}${g.waiting ? ` · ${g.waiting} מחכים לאישורך` : ""}</span></div>`;
+  }).join("") || `<p class="muted">עוד לא הגדרת יעדים. אפשר להוסיף יעד שבועי, ומנהל המחלקה יהיה אחראי עליו.</p>`);
+  const f = $("#goalform");
+  if (f && !f.dataset.built && st.agents.length) {
+    f.dataset.built = "1";
+    f.innerHTML = `<label for="g-title" class="dim">שם היעד</label><input id="g-title" class="field" maxlength="60" required>
+      <label for="g-dept" class="dim">מחלקה</label><select id="g-dept" class="field">${allDepts().filter((id) => deptManager(id)).map((id) => `<option value="${esc(id)}">${esc(deptName(id))}</option>`).join("")}</select>
+      <label for="g-metric" class="dim">מה סופרים</label><select id="g-metric" class="field">${(st.metrics || []).map((m) => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join("")}</select>
+      <label for="g-target" class="dim">כמה בשבוע</label><input id="g-target" class="field num" type="number" min="1" max="100" value="3" required>
+      <button class="btn primary sm">הוסף יעד</button>`;
+  }
 }
 function renderChat() {
   $("#chat").innerHTML = S.chat.slice(-4).map((c) => `<div class="bubble ${c.who}">${esc(c.text)}</div>`).join("") ||
@@ -425,7 +479,7 @@ function interpret(text, confidence) {
   const st = S.st;
   if (/(^|\s)(תאשר|אשר|לאשר|תדחה|דחה)(\s|$)/.test(t)) return speak("אישורים לא נעשים בקול. אפשר לאשר במסך, עם מפתח גישה.");
   if (/מה (ה)?מצב|סטטוס|מה קורה/.test(t)) {
-    const on = SLOTS.filter((s) => isOn(deptManager(s.id))).length, all = SLOTS.filter((s) => deptManager(s.id)).length;
+    const on = allDepts().filter((id) => isOn(deptManager(id))).length, all = allDepts().filter((id) => deptManager(id)).length;
     const pend = st.approvals.filter((a) => a.status === "pending").length;
     return speak(`${st.killSwitch ? "עצירת חירום פעילה." : "המערכת פועלת במצב סימולציה."} ${on} מתוך ${all} מחלקות פועלות. ${pend ? pend + " בקשות ממתינות לאישורך." : "אין בקשות שממתינות לאישורך."}`);
   }
@@ -451,8 +505,11 @@ async function voiceConfirm() {
 }
 
 // ---------- other tabs ----------
+/** True while the owner is typing in a field of this tab: re-rendering would wipe it. */
+function typing(tab) { const a = document.activeElement; return !!a?.closest?.(tab) && a.matches("input:not([type=checkbox]):not([type=range]), select, textarea"); }
 function renderDeptsTab() {
   const st = S.st;
+  if (typing("#tab-depts")) return; // don't rebuild under the owner's typing
   const groups = st.departments.map((d) => {
     const ag = st.agents.filter((a) => a.departmentId === d.id);
     if (!ag.length) return `<section class="hud"><div class="hdr"><span class="cap">מחלקת ${esc(d.name)}</span></div><p class="muted">עוד לא הוקמה.</p></section>`;
@@ -461,7 +518,21 @@ function renderDeptsTab() {
       <td><div class="row">${["off", "paused", "simulation"].map((m) => `<button class="btn sm" data-act="mode" data-id="${a.id}" data-mode="${m}" aria-pressed="${a.mode === m}">${MODE[m]}</button>`).join("")}</div></td></tr>`).join("");
     return `<section class="hud"><div class="hdr"><span class="cap">מחלקת ${esc(d.name)}</span><span class="dim">${ag.length} סוכנים</span></div><div class="scroll"><table class="t"><thead><tr><th>סוכן</th><th>מצב</th><th>הרשאות</th><th>שינוי מצב</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }).join("");
-  $("#tab-depts").innerHTML = `<div class="stack">${groups || '<p class="muted">עדיין אין מבנה ארגוני.</p>'}</div>`;
+  const keep = (id) => $(id)?.value ?? "";
+  const vals = { ar: keep("#w-role"), ad: keep("#w-dept"), ap: keep("#w-prompt"), dn: keep("#w-dname"), dm: keep("#w-dmgr") };
+  const wizard = st.agents.length ? `<section class="hud" id="p-wizard"><div class="hdr"><span class="cap">הוספה</span><span class="dim">נוצר כבוי ובלי הרשאות. ההרשאות מחכות לאישור שלך.</span></div>
+    <div class="wiz"><form id="newagent" class="gform"><b>סוכן חדש</b>
+      <label for="w-role" class="dim">שם התפקיד</label><input id="w-role" class="field" maxlength="40" required>
+      <label for="w-dept" class="dim">מחלקה (הסוכן יעבוד דרך מנהל המחלקה)</label><select id="w-dept" class="field">${allDepts().filter((id) => deptManager(id)).map((id) => `<option value="${esc(id)}">${esc(deptName(id))}</option>`).join("")}</select>
+      <label for="w-prompt" class="dim">מה הוא עושה</label><input id="w-prompt" class="field" maxlength="300">
+      <button class="btn primary sm">צור סוכן</button></form>
+    <form id="newdept" class="gform"><b>מחלקה חדשה</b>
+      <label for="w-dname" class="dim">שם המחלקה</label><input id="w-dname" class="field" maxlength="30" required>
+      <label for="w-dmgr" class="dim">שם מנהל המחלקה</label><input id="w-dmgr" class="field" maxlength="40" placeholder="למשל: מנהל לוגיסטיקה">
+      <button class="btn primary sm">צור מחלקה</button></form></div></section>` : "";
+  $("#tab-depts").innerHTML = `<div class="stack">${wizard}${groups || '<p class="muted">עדיין אין מבנה ארגוני.</p>'}</div>`;
+  for (const [sel, v] of [["#w-role", vals.ar], ["#w-prompt", vals.ap], ["#w-dname", vals.dn], ["#w-dmgr", vals.dm]]) if (v && $(sel)) $(sel).value = v;
+  if (vals.ad && $("#w-dept")) $("#w-dept").value = vals.ad;
 }
 function renderApprovalsTab() {
   const rows = S.st.approvals.map((a) => `<tr><td>${esc(agentName(a.agentId))}</td><td>${esc(ACTION[a.action] || a.action)} ← ${esc(targetHe(a.target))}<div class="dim">${esc(a.reason)}</div></td><td>${STATUS[a.status] || a.status}<div class="dim">עד ${new Date(a.expiresAt).toLocaleString("he-IL")}</div></td>
@@ -474,9 +545,10 @@ function renderAuditTab() {
 }
 const EVENT = { pending: "בקשת חיבור ממתינה לאישורך", register: "עוזר נרשם", authorize: "נפתח דף אישור", token: "העוזר קיבל אישור גישה", unauthorized: "פנייה בלי הרשאה תקפה", error: "שגיאה בתהליך החיבור", call: "קריאה מעוזר מחובר" };
 function renderSettingsTab() {
+  if (typing("#tab-settings")) return;
   const st = S.st, list = st.assistants || [], url = location.origin + "/mcp";
-  const used = st.systemUsage?.spentDay ?? 0, lim = st.systemLimit?.daily ?? 0;
-  const alerts = st.alerts.slice(0, 4).map((x) => `<div><span>${esc(heFix(x.message))}</span><span class="dim">${time(x.at)}</span></div>`).join("");
+  const spent = st.systemUsage?.spentMonth ?? 0, monthLim = st.systemLimit?.monthly, d = st.decisions || {}, nx = st.schedule?.next || {};
+  const alerts = st.alerts.filter((x) => x.kind !== "approval_request").slice(0, 5).map((x) => `<div><span>${esc(heFix(x.message))}</span><span class="dim">${time(x.at)}</span></div>`).join("");
   // Keep an open voice section open across re-renders.
   const vOpen = $("#vset")?.open ? " open" : "";
   $("#tab-settings").innerHTML = `<div class="stack">
@@ -498,9 +570,22 @@ function renderSettingsTab() {
     ${S.newKey ? `<div class="confirm"><b>המפתח מוצג פעם אחת. העתק אותו עכשיו:</b><div class="url" dir="ltr">${esc(S.newKey)}</div><div class="dim">בעוזר: כותרת הרשאה מסוג נושא (Bearer) עם המפתח הזה. תוקף: 90 יום. אפשר לנתק בכל רגע.</div><button class="btn sm" data-act="hidekey">הסתר</button></div>` : ""}
     <div class="dim">ניסיונות חיבור אחרונים</div>
     <div class="list">${(st.assistantEvents || []).map((e) => `<div><span>${esc(EVENT[e.kind] || e.kind)}<span class="dim"> · ${time(e.at)}</span>${e.detail ? `<details><summary class="dim">פרטים טכניים</summary><div class="url" dir="ltr">${esc(e.detail)}</div></details>` : ""}</span></div>`).join("") || '<div><span class="muted">עדיין לא היו ניסיונות.</span></div>'}</div></section>
-  <section class="hud"><div class="hdr"><span class="cap">עלות היום</span></div><div class="kpi-v num">${used}</div><div class="dim">מתוך ${lim || "—"} יחידות סימולציה היום. תקציב אמיתי בשקלים טרם נקבע (החלטה 8).</div></section>
-  <section class="hud"><div class="hdr"><span class="cap">התראות והחלטות פתוחות</span></div><div class="list">${alerts || '<div><span class="muted">אין התראות</span></div>'}</div>
-    <div class="list"><div><span>אין מקור נתוני אתר</span><span class="tag">החלטה 18</span></div><div><span>תקציבים ושעת דוח יומי</span><span class="tag">החלטות 8, 10</span></div><div><span>מודל לכל סוכן</span><span class="tag">החלטה 4</span></div></div></section>
+  <section class="hud" id="p-budget"><div class="hdr"><span class="cap">תקציב</span></div>
+    <div class="kpi-v num">${spent} ₪</div><div class="dim">הוצאה החודש, מתוך תקרה של ${monthLim ?? "—"} ₪. כרגע הכול בסימולציה ולכן אין הוצאה. ב-${Math.round((d.budgetWarnAt ?? 0.8) * 100)}% תקבל התראה, ובתקרה הכול נעצר.</div>
+    <form id="budgetform" class="row"><label for="b-month" class="dim">תקרה חודשית בשקלים</label><input id="b-month" class="field num" type="number" min="0" max="100000" value="${monthLim ?? d.monthlyBudgetIls ?? 0}"><button class="btn sm">שמור עם מפתח גישה</button></form></section>
+  <section class="hud" id="p-sched"><div class="hdr"><span class="cap">לוח זמנים</span></div><div class="list">
+    <div><span>דוח יומי מהמנהל הראשי</span><span class="dim">${esc(nx.daily || "")}</span></div>
+    <div><span>דוח מאוחד כל 3 ימים</span><span class="dim">${esc(nx.rollup || "")}</span></div>
+    <div><span>פוסט וידאו (ימים ${(d.contentDays || []).map((x) => ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"][x]).join(", ")})</span><span class="dim">${esc(nx.content || "")}</span></div></div>
+    <p class="dim">כל פוסט הוא טיוטה ומחכה לאישור שלך לפני פרסום. תמונות רק לפי בקשה.</p>
+    <button class="btn sm" data-act="content-run">נסה יום תוכן עכשיו</button></section>
+  <section class="hud"><div class="hdr"><span class="cap">התראות</span></div><div class="list">${alerts || '<div><span class="muted">אין התראות</span></div>'}</div>
+    <p class="dim">התראה מיידית כשההוצאה עוברת ${Math.round((d.budgetWarnAt ?? 0.8) * 100)}%, כשסוכן נכשל ${d.escalateAfterFailures ?? 3} פעמים ברצף, כשפעולה נחסמת במדיניות, וכשבקשה מחכה לך יותר מ-${d.approvalStaleHours ?? 24} שעות.</p></section>
+  <section class="hud"><div class="hdr"><span class="cap">שמירת מידע</span></div><p class="dim">תוצרים נשמרים ${d.outputRetentionDays ?? 90} יום ונמחקים אחר כך. יומן הביקורת נשמר לתמיד.</p></section>
+  <section class="hud"><div class="hdr"><span class="cap">מה מחכה לחיבור בתשלום</span></div><div class="list">
+    <div><span>מוח אמיתי לסוכנים (מודל שפה)</span><span class="tag">החלטות 4, 5</span></div>
+    <div><span>מקור נתוני אתר</span><span class="tag">החלטה 18</span></div>
+    <div><span>וואטסאפ וטלפון</span><span class="tag">החלטות 6, 7</span></div></div></section>
   </div>`;
 }
 
@@ -548,8 +633,8 @@ async function runQueue() {
   S.running = false;
 }
 function slotPoint(id, toward) {
-  if (id === "core") { const s = SLOTS.find((x) => x.id === toward); return s ? seg(s).a : { x: M.cx, y: M.cy }; }
-  const s = SLOTS.find((x) => x.id === id); return s ? seg(s).b : null;
+  if (id === "core") { const s = slots().find((x) => x.id === toward); return s ? seg(s).a : { x: M.cx, y: M.cy }; }
+  const s = slots().find((x) => x.id === id); return s ? seg(s).b : null;
 }
 function panelPoint(id) {
   if (id === "mgr") { const l = document.querySelector("#dpanel line"); return l ? { x: +l.getAttribute("x1"), y: +l.getAttribute("y1") } : null; }
@@ -632,7 +717,7 @@ async function onClick(ev) {
       case "resume": await act("/api/resume", {}); say("הפעילות חודשה."); break;
       case "bootstrap": { const r = await act("/api/bootstrap", {}); say(r.created ? `המבנה הוקם. ${r.policyRequests.length} בקשות הרשאה ממתינות לאישורך.` : "המבנה כבר קיים."); break; }
       case "org-update": { const r = await act("/api/org/update", {}); say(`המבנה עודכן: ${r.changed.length} סוכנים שויכו מחדש. ${r.policyRequests.length} בקשות הרשאה ממתינות לאישורך.`); break; }
-      case "approve": await act(`/api/approvals/${id}/decide`, { decision: "approve" }); say("אושר."); break;
+      case "approve": { const r = await act(`/api/approvals/${id}/decide`, { decision: "approve" }); say(r.post === "published" ? "אושר. הפוסט פורסם בסימולציה." : "אושר."); break; }
       case "reject": await act(`/api/approvals/${id}/decide`, { decision: "reject" }); say("נדחה."); break;
       case "apply": await act(`/api/approvals/${id}/apply`, {}); say("השינוי הוחל כגרסה חדשה."); break;
       case "mode": await act(`/api/agents/${id}/mode`, { mode: b.dataset.mode }); say("המצב עודכן."); break;
@@ -641,6 +726,11 @@ async function onClick(ev) {
       case "pending-deny": await api(`/api/assistants/pending/${id}/deny`, {}); say("בקשת החיבור נדחתה."); break;
       case "newkey": { const k = await act("/api/assistants/key", { name: "מפתח אישי" }); S.newKey = k.key; say("נוצר מפתח אישי."); break; }
       case "hidekey": S.newKey = null; return render();
+      case "budget-set": await act("/api/budget", { monthly: Number(id) }); say(`התקרה נקבעה: ${id} ₪ לחודש.`); break;
+      case "alerts-seen": await api("/api/alerts/seen", { upTo: Number(id) }); break;
+      case "report-now": { const r = await act(`/api/reports/${id}`, {}); say(r.status === "executed" ? "הדוח מוכן." : "הדוח לא הוכן: " + (REASON[r.reason] || "המנהל הראשי לא פועל")); break; }
+      case "content-run": { const r = await act("/api/content/run", {}); say(r.post ? "יום תוכן רץ. הפוסט מחכה לאישורך." : "יום התוכן נעצר: אחד הסוכנים לא פועל."); break; }
+      case "goal-del": await act(`/api/goals/${id}/delete`, {}); say("היעד נמחק."); break;
       default: return;
     }
     await refresh(); render(); poll();
@@ -658,6 +748,22 @@ async function onSubmit(ev) {
       return r.recoveryCodes ? codesScreen(r.recoveryCodes) : route();
     }
     if (f.id === "recover") { const r = await api("/auth/recover", { code: $("#rc").value }); say(`נכנסת עם קוד שחזור. נותרו ${r.left} קודים.`); return route(); }
+    if (f.id === "goalform") {
+      await act("/api/goals", { title: $("#g-title").value.trim(), dept: $("#g-dept").value, metric: $("#g-metric").value, target: Number($("#g-target").value) });
+      $("#g-title").value = ""; $("#addgoal").open = false; say("היעד נוסף.");
+      await refresh(); return render();
+    }
+    if (f.id === "budgetform") { const v = Number($("#b-month").value); await act("/api/budget", { monthly: v }); say(`התקרה נקבעה: ${v} ₪ לחודש.`); await refresh(); return render(); }
+    if (f.id === "newagent") {
+      const r = await act("/api/agents/new", { role: $("#w-role").value, dept: $("#w-dept").value, prompt: $("#w-prompt").value });
+      $("#w-role").value = ""; $("#w-prompt").value = "";
+      say(`הסוכן נוצר כבוי. ${r.policyRequests.length} בקשות הרשאה מחכות לאישורך.`); await refresh(); return render();
+    }
+    if (f.id === "newdept") {
+      const r = await act("/api/departments/new", { name: $("#w-dname").value, managerRole: $("#w-dmgr").value });
+      $("#w-dname").value = ""; $("#w-dmgr").value = "";
+      say(`המחלקה נוצרה עם מנהל, כבויה. ${r.policyRequests.length} בקשות הרשאה מחכות לאישורך.`); await refresh(); return render();
+    }
     if (f.id === "goal") {
       const text = $("#goaltext").value.trim(); if (!text) return;
       chat("me", text);

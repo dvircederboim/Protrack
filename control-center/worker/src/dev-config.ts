@@ -4,8 +4,9 @@
 
 export const DEV = {
   stepUpWindowMs: 5 * 60_000,
-  actionApprovalTtlMs: 24 * 3_600_000,
-  changeApprovalTtlMs: 24 * 3_600_000,
+  // Requests stay open 3 days; after 24 hours the owner gets an alert (D-12).
+  actionApprovalTtlMs: 72 * 3_600_000,
+  changeApprovalTtlMs: 72 * 3_600_000,
   budgetWarnAt: 0.8,
   sessionTtlMs: 12 * 3_600_000,
   challengeTtlMs: 5 * 60_000,

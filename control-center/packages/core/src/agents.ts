@@ -205,6 +205,16 @@ export class AgentRegistry {
     await this.audit.append({ actor: "owner", action: "department.create", target: d.id, result: "ok" });
   }
 
+  /** Owner changes a department's budget (D-08: budget changes are the owner's only). */
+  async setDepartmentBudget(actor: Actor, id: string, budget: Department["budget"]) {
+    this.owner(actor);
+    const d = this.departments.get(id);
+    if (!d) throw new Forbidden("department_not_found");
+    this.departments.set(id, { ...d, budget: { ...budget } });
+    this.budget.setLimit(`dept:${id}`, budget);
+    await this.audit.append({ actor: "owner", action: "department.budget", target: id, result: "ok", detail: { ...budget } });
+  }
+
   /** New agents start as a draft, turned off, with an empty (deny-all) policy. */
   async createAgent(
     actor: Actor,

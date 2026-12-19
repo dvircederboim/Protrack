@@ -1,0 +1,161 @@
+// The owner's decisions at work: weekly goals, scheduled reports and content days, outputs
+// with their content, immediate alerts, retention, and the wizard for new agents and departments.
+
+import { describe, expect, it } from "vitest";
+import { AdapterError, MockAdapter } from "../../packages/core/src/index";
+import { DECISIONS, local } from "../../worker/src/decisions";
+import { addAgent, addDepartment, PILOT_POLICIES, seedOrganization } from "../../worker/src/seed";
+import { Work } from "../../worker/src/work";
+import { HOUR, setup } from "../helpers";
+
+// Sunday 20.12.2026. Israel is UTC+2 in December.
+const SUNDAY = (h: number, m = 0) => Date.UTC(2026, 11, 20, h - 2, m);
+
+async function org() {
+  const t = setup("test", { escalateAfterFailures: DECISIONS.escalateAfterFailures, actionApprovalTtlMs: 72 * HOUR, changeApprovalTtlMs: 72 * HOUR });
+  t.core.adapters.register(new MockAdapter("task", false));
+  t.core.adapters.register(new MockAdapter("analytics", false));
+  t.clock.set(SUNDAY(7));
+  await seedOrganization(t.core, t.owner());
+  for (const ap of t.core.approvals.list(200).filter((a) => a.status === "pending")) {
+    t.core.approvals.decide(t.owner(), ap.id, "approve");
+    await t.core.agents.applyChange(t.owner(), ap.id, ap.details.data as never);
+  }
+  for (const id of Object.keys(PILOT_POLICIES)) await t.core.agents.setMode(t.owner(), id, "simulation");
+  const work = new Work(t.core, () => t.clock.now());
+  return { ...t, work };
+}
+
+describe("owner decisions at work", () => {
+  it("the clock helper reads Israel time", () => {
+    const l = local(SUNDAY(8, 15));
+    expect([l.day, l.hour, l.minute, l.weekday]).toEqual(["2026-12-20", 8, 15, 0]);
+  });
+
+  it("budget cap is 200 shekels a month, and the weekly goal is 4 posts", async () => {
+    const t = await org();
+    expect(t.core.budget.getLimit("system")).toEqual({ daily: 200, monthly: 200 });
+    await t.work.tick();
+    const g = t.work.goals();
+    expect(g).toHaveLength(1);
+    expect(g[0]).toMatchObject({ dept: "mkt", metric: "posts_published", target: 4, done: 0 });
+    await t.work.tick();
+    expect(t.work.goals()).toHaveLength(1);
+  });
+
+  it("the daily report waits for 08:00, runs once, and is built from real records only", async () => {
+    const t = await org();
+    t.clock.set(SUNDAY(7, 45));
+    expect(await t.work.tick()).toEqual([]);
+    t.clock.set(SUNDAY(8, 5));
+    const done = await t.work.tick();
+    expect(done).toContain("daily:executed");
+    expect(await t.work.tick()).not.toContain("daily:executed");
+    const reports = t.work.list(10, "report");
+    expect(reports.filter((r) => r.title.startsWith("דוח יומי"))).toHaveLength(1);
+    const body = reports.find((r) => r.title.startsWith("דוח יומי"))!.body.join("\n");
+    expect(body).toContain("סימולציה");
+    expect(body).toContain("הוצאה החודש: 0 ₪ מתוך 200 ₪");
+    expect(body).toContain("יעד השבוע");
+  });
+
+  it("the combined report runs every third day", async () => {
+    const t = await org();
+    let n = 0;
+    for (let d = 0; d < 6; d++) {
+      t.clock.set(SUNDAY(8, 30) + d * 24 * HOUR);
+      if ((await t.work.tick()).some((x) => x.startsWith("rollup"))) n++;
+    }
+    expect(n).toBe(2);
+  });
+
+  it("a content day: script, video, review, then a post that waits for the owner", async () => {
+    const t = await org();
+    t.clock.set(SUNDAY(9, 10));
+    const done = await t.work.tick();
+    expect(done).toContain("content:waiting");
+    const post = t.work.list(20).find((o) => o.kind === "post")!;
+    expect(post.status).toBe("waiting");
+    const kinds = t.work.list(20).map((o) => o.kind);
+    expect(kinds).toEqual(expect.arrayContaining(["script", "video", "review", "post"]));
+    // The draft says plainly that no model is connected: nothing is invented.
+    expect(t.work.list(20).find((o) => o.kind === "script")!.body.join(" ")).toContain("עדיין לא מחובר מוח");
+    expect(t.work.goals()[0]).toMatchObject({ done: 0, waiting: 1 });
+    // The owner approves: the post runs once through the gate (mock adapter) and counts toward the goal.
+    t.core.approvals.decide(t.owner(), post.approvalId!, "approve");
+    expect(await t.work.afterDecision(post.approvalId!, "approve")).toBe("published");
+    expect(t.work.goals()[0]).toMatchObject({ done: 1, waiting: 0 });
+    // Not a content day: Monday.
+    t.clock.set(SUNDAY(9, 10) + 24 * HOUR);
+    expect((await t.work.tick()).some((x) => x.startsWith("content"))).toBe(false);
+  });
+
+  it("a rejected post is marked and does not count", async () => {
+    const t = await org();
+    t.work.ensureDefaultGoals();
+    const r = await t.work.contentRun("2026-12-22");
+    t.core.approvals.decide(t.owner(), r.post!.approvalId!, "reject");
+    expect(await t.work.afterDecision(r.post!.approvalId!, "reject")).toBe("rejected");
+    expect(t.work.goals()[0]!.done).toBe(0);
+  });
+
+  it("during an emergency stop nothing is started, and it runs after the release", async () => {
+    const t = await org();
+    await t.core.control.engage(t.owner(), "בדיקה");
+    t.clock.set(SUNDAY(8, 10));
+    expect(await t.work.tick()).toEqual([]);
+    await t.core.control.release(t.owner());
+    expect(await t.work.tick()).toContain("daily:executed");
+  });
+
+  it("outputs are deleted after 90 days; the audit log is kept", async () => {
+    const t = await org();
+    t.work.add({ agentId: "manager", dept: "mgmt", kind: "plan", title: "ישן", body: ["x"], status: "draft" });
+    const audit = t.core.audit.count();
+    t.clock.advance(91 * 24 * HOUR);
+    expect(t.work.purge()).toBe(1);
+    expect(t.core.audit.count()).toBe(audit);
+  });
+
+  it("immediate alerts: policy block, 3 failures in a row, request waiting over 24 hours", async () => {
+    const t = await org();
+    await t.core.gate.execute({ taskId: "x", agentId: "manager", action: "task.assign", target: "script_writer", params: {}, space: "business", estimatedCost: 0, idempotencyKey: "k1" });
+    expect(t.core.alerts.items.some((a) => a.kind === "policy_block")).toBe(true);
+
+    t.core.adapters.register(new MockAdapter("model", true, () => { throw new AdapterError("permanent", "שגיאה"); }));
+    for (let i = 0; i < 4; i++) await t.core.gate.execute({ taskId: "f", agentId: "script_writer", action: "model.generate", target: "script", params: { i }, space: "business", estimatedCost: 0, idempotencyKey: `f${i}` });
+    expect(t.core.alerts.items.filter((a) => a.kind === "escalation")).toHaveLength(1);
+
+    const r = await t.work.contentRun("2026-12-22");
+    expect(r.post).toBeUndefined(); // the script step failed, so nothing goes to publishing
+    t.core.adapters.register(new MockAdapter("model", true));
+    const r2 = await t.work.contentRun("2026-12-24");
+    expect(r2.post).toBeDefined();
+    t.clock.advance(25 * HOUR);
+    t.work.staleApprovals();
+    t.work.staleApprovals();
+    expect(t.core.alerts.items.filter((a) => a.kind === "approval_stale")).toHaveLength(1);
+  });
+
+  it("wizard: a new agent starts off, reports to its department manager, and gets nothing without approval", async () => {
+    const t = await org();
+    const r = await addAgent(t.core, t.owner(), { role: "מעצב תמונות", dept: "mkt", prompt: "תמונות לפי בקשה" });
+    const a = t.core.agents.get(r.id)!;
+    expect(a).toMatchObject({ mode: "off", reportsTo: "marketing_manager", departmentId: "mkt" });
+    expect(t.core.agents.current(a).policy.rules).toEqual([]);
+    expect(r.policyRequests).toHaveLength(2);
+    expect(r.id).toMatch(/^[a-z_]+$/);
+    await expect(addAgent(t.core, { kind: "owner" }, { role: "x y", dept: "mkt" })).rejects.toThrow();
+    await expect(addAgent(t.core, t.owner(), { role: "", dept: "mkt" })).rejects.toThrow();
+    await expect(addAgent(t.core, t.owner(), { role: "סוכן", dept: "cs" })).rejects.toThrow();
+  });
+
+  it("wizard: a new department gets a manager who reports to the main manager", async () => {
+    const t = await org();
+    const r = await addDepartment(t.core, t.owner(), { name: "לוגיסטיקה" });
+    expect(t.core.agents.department(r.id)!.name).toBe("לוגיסטיקה");
+    expect(t.core.agents.get(r.managerId)).toMatchObject({ reportsTo: "manager", role: "מנהל לוגיסטיקה", mode: "off" });
+    expect(r.policyRequests).toHaveLength(2);
+    await expect(addDepartment(t.core, t.owner(), { name: "לוגיסטיקה" })).rejects.toThrow();
+  });
+});

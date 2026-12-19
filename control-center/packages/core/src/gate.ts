@@ -5,6 +5,7 @@
 // Every step is re-checked on every call, so resuming a task re-checks permissions,
 // budget and approvals (§15.3).
 
+import type { FailureCounter } from "./alerts";
 import { AdapterError, type AdapterRegistry } from "./adapters";
 import type { AgentRegistry } from "./agents";
 import type { ApprovalStore } from "./approvals";
@@ -28,6 +29,8 @@ export interface GateDeps {
   adapters: AdapterRegistry;
   audit: AuditLog;
   alerts: AlertSink;
+  /** Consecutive failures per agent (D-12). Optional: without it nobody is escalated. */
+  failures?: FailureCounter;
   /** How long an action approval request stays open (operational value: D-12). */
   actionApprovalTtlMs: number;
 }
@@ -59,6 +62,10 @@ export class Gate {
       await log(`blocked:${reason}`, detail ? { detail } : undefined);
       if (reason === "space_denied" || reason === "policy_denied") {
         d.alerts.notify({ kind: "security", severity: "warning", message: `סוכן ${req.agentId} ניסה ${req.action} ב-${req.space} ונחסם`, ref: req.taskId, at: d.clock.now() });
+      }
+      // D-12: an action the agent's policy does not allow is reported at once.
+      if (reason === "not_allowed" || reason === "target_not_allowed") {
+        d.alerts.notify({ kind: "policy_block", severity: "warning", message: `סוכן ${req.agentId} ניסה ${req.action} ← ${req.target} ונחסם במדיניות`, ref: req.taskId, at: d.clock.now() });
       }
       return { status: "blocked", reason, detail };
     };
@@ -152,6 +159,7 @@ export class Gate {
       const cost = out.actualCost ?? (simulated ? 0 : req.estimatedCost);
       d.budget.commit(res.id, cost);
       d.idem.update(req.idempotencyKey, { status: "succeeded", output: out.output });
+      d.failures?.reset(req.agentId);
       await log("succeeded", { cost, simulated });
       return { status: "executed", output: out.output, cost, simulated };
     } catch (e) {
@@ -169,6 +177,10 @@ export class Gate {
       if (rateToken) d.rates.refund(rateToken);
       d.idem.update(req.idempotencyKey, { status: kind === "transient" ? "failed_transient" : "failed_permanent", error: msg });
       await log(`failed:${kind}`, { error: msg });
+      // D-12: after repeated failures in a row the owner hears about it at once.
+      if (d.failures && d.failures.fail(req.agentId) === d.failures.limit) {
+        d.alerts.notify({ kind: "escalation", severity: "critical", message: `סוכן ${req.agentId} נכשל ${d.failures.limit} פעמים ברצף`, ref: req.taskId, at: d.clock.now() });
+      }
       return { status: "failed", kind, error: msg };
     }
   }

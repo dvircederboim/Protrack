@@ -8,6 +8,7 @@
 import type { Core } from "../../packages/core/src/index";
 import { Forbidden, type Actor } from "../../packages/core/src/types";
 import { runGoal } from "./seed";
+import type { Work } from "./work";
 
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 
@@ -31,7 +32,7 @@ const TOOLS = [
 type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
 
 export class McpServer {
-  constructor(private core: Core) {}
+  constructor(private core: Core, private work?: Work) {}
 
   async handle(req: Request, client: { clientId: string; name: string }): Promise<Response> {
     if (req.method !== "POST") return new Response(null, { status: 405, headers: { allow: "POST" } });
@@ -140,6 +141,7 @@ export class McpServer {
         if (c.control.killSwitch) throw new Forbidden("kill_switch", "עצירת חירום פעילה");
         await log("manager");
         const r = await runGoal(c, text);
+        this.work?.recordSteps(r.taskId, text, r.results);
         return "המנהל הראשי קיבל את המטרה:\n" + r.results.map((s) => `${s.step}: ${s.status === "executed" ? "בוצע בסימולציה" : s.status === "approval_required" ? "ממתין לאישור הבעלים" : s.status === "blocked" ? "נחסם (" + s.reason + ")" : s.status}`).join("\n");
       }
       case "set_agent_mode": {

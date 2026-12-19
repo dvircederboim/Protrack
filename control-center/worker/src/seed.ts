@@ -3,8 +3,10 @@
 // policies are only REQUESTED here: each becomes a pending approval for the owner.
 
 import type { Core } from "../../packages/core/src/index";
-import type { Actor, Policy } from "../../packages/core/src/types";
+import { Forbidden, type Actor, type Policy } from "../../packages/core/src/types";
 import { DEV } from "./dev-config";
+import { DECISIONS } from "./decisions";
+import type { StepResult } from "./work";
 
 const SIM_MODEL = "מודל דמה (סימולציה)";
 
@@ -115,7 +117,8 @@ export async function seedOrganization(core: Core, owner: Actor): Promise<{ crea
     const n = counts[d.id] ?? 0;
     await core.agents.createDepartment(owner, { id: d.id, name: d.name, budget: { daily: n * DEV.simBudget.daily, monthly: n * DEV.simBudget.monthly } });
   }
-  core.budget.setLimit("system", { daily: AGENTS.length * DEV.simBudget.daily, monthly: AGENTS.length * DEV.simBudget.monthly });
+  // D-08: the whole system's monthly cap, in shekels. A daily cap equal to it means only the monthly cap binds.
+  core.budget.setLimit("system", { daily: DECISIONS.monthlyBudgetIls, monthly: DECISIONS.monthlyBudgetIls });
   for (const a of AGENTS) {
     await core.agents.createAgent(owner, {
       id: a.id,
@@ -168,13 +171,83 @@ export const GOAL_PLAN: { label: string; agentId: string; action: string; target
 /** Runs the fake manager's plan for a goal. Every step goes through the real gate. */
 export async function runGoal(core: Core, text: string) {
   const taskId = `goal_${Date.now()}`;
-  const results: { step: string; agentId: string; status: string; reason?: string }[] = [];
+  const results: StepResult[] = [];
   for (const st of GOAL_PLAN) {
     const r = await core.gate.execute(
       { taskId, agentId: st.agentId, action: st.action, target: st.target, params: { ...st.params, goal: text }, space: "business", estimatedCost: 0, idempotencyKey: crypto.randomUUID() },
       { reason: st.label, risk: "", alternatives: [] },
     );
-    results.push({ step: st.label, agentId: st.agentId, status: r.status, reason: r.status === "blocked" ? r.reason : undefined });
+    results.push({ step: st.label, agentId: st.agentId, action: st.action, target: st.target, status: r.status, reason: r.status === "blocked" ? r.reason : undefined });
   }
   return { taskId, results };
+}
+
+// ---------- wizard: new agents and departments from the screen ----------
+
+function randomId(prefix: string) {
+  const b = new Uint8Array(8);
+  crypto.getRandomValues(b);
+  return prefix + [...b].map((x) => String.fromCharCode(97 + (x % 26))).join("");
+}
+function cleanText(v: unknown, min: number, max: number, what: string): string {
+  const t = String(v ?? "").replace(/\s+/g, " ").trim();
+  if (t.length < min || t.length > max) throw new Forbidden("bad_input", `${what}: בין ${min} ל-${max} תווים`);
+  return t;
+}
+/** The manager's policy with one more agent it may hand work to. */
+function withTarget(p: Policy, target: string): Policy {
+  const rules = p.rules.map((r) => {
+    if (r.action !== "task.assign") return r;
+    const targets = ((r.constraints as { targets?: string[] } | undefined)?.targets ?? []).filter((x) => x !== target);
+    return { ...r, constraints: { ...(r.constraints ?? {}), targets: [...targets, target] } };
+  });
+  if (!rules.some((r) => r.action === "task.assign")) rules.push(assign([target]));
+  return { ...p, rules };
+}
+async function requestAssign(core: Core, owner: Actor, managerId: string, target: string, reason: string) {
+  const m = core.agents.get(managerId);
+  if (!m) return undefined;
+  const cur = core.agents.current(m);
+  return core.agents.requestChange(owner, { type: "policy", agentId: managerId, baseVersion: cur.version, policy: withTarget(cur.policy, target), reason });
+}
+
+/**
+ * A new agent in an existing department. It starts off, with no permissions, reporting to the
+ * department manager. Its permissions, and the manager's right to hand it work, wait for the owner.
+ */
+export async function addAgent(core: Core, owner: Actor, b: { role?: unknown; dept?: unknown; prompt?: unknown }) {
+  const role = cleanText(b.role, 2, 40, "שם התפקיד");
+  const prompt = cleanText(b.prompt ?? "", 0, 300, "תיאור התפקיד") || "תפקיד חדש. פועל רק דרך מנהל המחלקה.";
+  const dept = String(b.dept ?? "");
+  const mgr = core.agents.list().find((a) => a.departmentId === dept && a.reportsTo === "manager");
+  if (!mgr) throw new Forbidden("no_department_manager", "למחלקה הזו אין מנהל");
+  const id = randomId("a_");
+  // The department's budget grows by the new agent's share, so the department total still holds.
+  const d = core.agents.department(dept)!;
+  await core.agents.setDepartmentBudget(owner, dept, { daily: d.budget.daily + DEV.simBudget.daily, monthly: d.budget.monthly + DEV.simBudget.monthly });
+  await core.agents.createAgent(owner, { id, role, departmentId: dept, reportsTo: mgr.id, pilot: true, config: { prompt, model: SIM_MODEL, budget: { ...DEV.simBudget } }, reason: "נוסף באשף" });
+  const requests = [
+    (await core.agents.requestChange(owner, { type: "policy", agentId: id, baseVersion: 1, policy: { rules: [gen], denied: [], spaces: B }, reason: "הרשאות בסיס לסוכן חדש" })).id,
+  ];
+  const ap = await requestAssign(core, owner, mgr.id, id, `${mgr.role} יוכל להעביר משימות ל${role}`);
+  if (ap) requests.push(ap.id);
+  return { id, policyRequests: requests };
+}
+
+/** A new department with its manager, who reports to the main manager. Off, no permissions until approved. */
+export async function addDepartment(core: Core, owner: Actor, b: { name?: unknown; managerRole?: unknown }) {
+  const name = cleanText(b.name, 2, 30, "שם המחלקה");
+  const role = cleanText(b.managerRole || `מנהל ${name}`, 2, 40, "שם המנהל");
+  if (core.agents.listDepartments().some((d) => d.name === name)) throw new Forbidden("department_exists", "כבר יש מחלקה בשם הזה");
+  const id = randomId("d_");
+  await core.agents.createDepartment(owner, { id, name, budget: { daily: 2 * DEV.simBudget.daily, monthly: 2 * DEV.simBudget.monthly } });
+  const mid = randomId("m_");
+  await core.agents.createAgent(owner, {
+    id: mid, role, departmentId: id, reportsTo: "manager", pilot: true,
+    config: { prompt: "מחלק ובודק משימות במחלקה. בודק רק תוצרים שיוצאים החוצה. סיכום יומי, חריגות מיד.", model: SIM_MODEL, budget: { ...DEV.simBudget } }, reason: "מחלקה חדשה באשף",
+  });
+  const requests = [(await core.agents.requestChange(owner, { type: "policy", agentId: mid, baseVersion: 1, policy: { rules: [gen, report], denied: [], spaces: B }, reason: "הרשאות בסיס למנהל מחלקה" })).id];
+  const ap = await requestAssign(core, owner, "manager", mid, `המנהל הראשי יוכל להעביר משימות ל${role}`);
+  if (ap) requests.push(ap.id);
+  return { id, managerId: mid, policyRequests: requests };
 }

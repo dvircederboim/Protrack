@@ -92,7 +92,8 @@ export interface StoredOutcome {
 }
 
 export interface Alert {
-  kind: "approval_request" | "budget_warning" | "budget_stop" | "unknown_outcome" | "security" | "escalation";
+  id?: number;
+  kind: "approval_request" | "budget_warning" | "budget_stop" | "unknown_outcome" | "security" | "escalation" | "policy_block" | "approval_stale";
   severity: "info" | "warning" | "critical";
   message: string;
   ref?: string;
