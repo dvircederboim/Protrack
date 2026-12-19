@@ -469,6 +469,7 @@ export class ControlPlane extends DurableObject<Env> {
       metrics: Object.entries(METRICS).map(([id, m]) => ({ id, label: m.label })),
       alertsSeen: Number(c.sql.exec<{ value: string }>("SELECT value FROM kv WHERE key = 'alerts_seen'")[0]?.value ?? 0),
       decisions: DECISIONS,
+      brain: this.work.brainUsage(),
       schedule: { next: this.work.nextRuns(), last: this.work.lastRuns() },
     };
   }

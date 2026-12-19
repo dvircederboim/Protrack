@@ -48,7 +48,7 @@ const KIND_HE: Record<OutputKind, string> = { plan: "תוכנית", script: "ת�
 const NO_BRAIN = "עדיין לא מחובר מוח (מודל שפה), ולכן אין כאן תוכן אמיתי. זו טיוטת סימולציה.";
 const BRAIN_NOTE = "נכתב על ידי המוח (Claude, דרך עוזר שחיברת). טיוטה בלבד: שום דבר לא מתפרסם בלי אישורך.";
 /** Which agent a brain draft belongs to. */
-const DRAFT_AGENT: Partial<Record<OutputKind, string>> = { script: "script_writer", plan: "marketing_manager", analysis: "market_research", summary: "marketing_manager" };
+const DRAFT_AGENT: Partial<Record<OutputKind, string>> = { script: "script_writer", video: "video_creator", plan: "marketing_manager", analysis: "market_research", summary: "marketing_manager" };
 
 export interface Step {
   label: string;
@@ -157,10 +157,17 @@ export class Work {
   // ---------- the brain (an assistant the owner connected) ----------
   /** What is waiting for a brain: drafts that still say no model is connected, this week's goals, unused ideas and competitors. */
   openTasks() {
-    const drafts = this.sql
-      .exec("SELECT * FROM outputs WHERE status = 'draft' AND instr(body, ?) > 0 ORDER BY ts DESC, rowid DESC LIMIT 20", NO_BRAIN)
+    // A short list on purpose: scripts and videos first, newest first. The brain reads less and writes less.
+    const all = this.sql
+      .exec("SELECT * FROM outputs WHERE status = 'draft' AND instr(body, ?) > 0 ORDER BY CASE kind WHEN 'script' THEN 0 WHEN 'video' THEN 1 ELSE 2 END, ts DESC, rowid DESC LIMIT 50", NO_BRAIN)
       .map((r) => this.row(r));
-    return { drafts, goals: this.goals(), ideas: this.insp.ideas(200).filter((i) => !i.usedAt).slice(0, 10), competitors: this.insp.competitors() };
+    const drafts = all.slice(0, DECISIONS.brainTasksShown);
+    return { drafts, more: all.length - drafts.length, brain: this.brainUsage(), goals: this.goals(), ideas: this.insp.ideas(200).filter((i) => !i.usedAt).slice(0, 5), competitors: this.insp.competitors() };
+  }
+  /** How many drafts the brain saved today (Israel time), out of the daily cap. */
+  brainUsage() {
+    const r = this.sql.exec("SELECT value FROM kv WHERE key = ?", `brain:${local(this.now()).day}`)[0];
+    return { used: r ? Number(r.value) : 0, limit: DECISIONS.brainDraftsPerDay };
   }
 
   /**
@@ -169,6 +176,8 @@ export class Work {
    */
   saveDraft(d: { outputId?: unknown; kind?: unknown; title?: unknown; body?: unknown }, by: string): Output {
     if (this.core.control.killSwitch) throw new Forbidden("kill_switch", "עצירת חירום פעילה");
+    const u = this.brainUsage();
+    if (u.used >= u.limit) throw new Forbidden("brain_daily_cap", `הגעת לתקרה היומית של המוח: ${u.limit} טיוטות. ממשיכים מחר.`);
     const title = String(d.title ?? "").replace(/\s+/g, " ").trim();
     if (!title || title.length > 120) throw new Forbidden("bad_input", "כותרת: 1 עד 120 תווים");
     const raw = Array.isArray(d.body) ? d.body.map(String) : String(d.body ?? "").split("\n");
@@ -182,16 +191,21 @@ export class Work {
       if (o.status !== "draft") throw new Forbidden("not_draft", "אפשר לכתוב רק לתוך טיוטה");
       this.sql.exec("UPDATE outputs SET title = ?, body = ? WHERE id = ?", title, JSON.stringify(body), o.id);
       this.core.audit.append({ actor: by, action: "brain.draft", target: o.id, result: "ok", detail: { kind: o.kind, title } });
+      this.countBrain();
       return { ...o, title, body };
     }
     const kind = String(d.kind ?? "") as OutputKind;
     const agentId = DRAFT_AGENT[kind];
-    if (!agentId) throw new Forbidden("bad_kind", "סוג לא נתמך: תסריט, תוכנית, ניתוח או סיכום");
+    if (!agentId) throw new Forbidden("bad_kind", "סוג לא נתמך: תסריט, סרטון, תוכנית, ניתוח או סיכום");
     const agent = this.core.agents.get(agentId) ?? this.core.agents.get("manager");
     if (!agent) throw new Forbidden("no_org", "עדיין לא הוקם מבנה ארגוני");
     const o = this.add({ agentId: agent.id, dept: agent.departmentId, kind, title, body, status: "draft" });
     this.core.audit.append({ actor: by, action: "brain.draft", target: o.id, result: "ok", detail: { kind, title } });
+    this.countBrain();
     return o;
+  }
+  private countBrain() {
+    this.sql.exec("INSERT INTO kv (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + 1", `brain:${local(this.now()).day}`);
   }
 
   // ---------- goals ----------

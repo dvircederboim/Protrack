@@ -22,6 +22,9 @@ export const DECISIONS = {
   approvalStaleHours: 24,
   /** D-09 / D-19: outputs are kept 90 days; the audit log is kept forever. */
   outputRetentionDays: 90,
+  /** The brain (Claude through a connected assistant) works in small batches, so it does not burn the owner's usage. */
+  brainDraftsPerDay: 12,
+  brainTasksShown: 5,
 } as const;
 
 const fmt = new Intl.DateTimeFormat("en-US", {

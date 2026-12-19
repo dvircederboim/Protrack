@@ -383,7 +383,7 @@ const OUT_STATUS = { draft: ["טיוטה בסימולציה", "ok"], waiting: ["
 function outRow(o) {
   const [chip, cls] = OUT_STATUS[o.status] || ["", ""];
   return `<details class="orow" data-out="${esc(o.id)}"${S.openOut.has(o.id) ? " open" : ""}><summary><span><b>${esc(o.title)}</b><span class="sub">${esc(agentName(o.agentId))} · ${time(o.ts)}</span></span><span class="chip ${cls}">${esc(chip)}</span></summary>
-    <div class="obody">${o.body.map((l) => `<p>${esc(l)}</p>`).join("")}${o.status === "waiting" && o.approvalId ? `<div class="row"><button class="btn primary sm" data-act="approve" data-id="${esc(o.approvalId)}">אשר פרסום</button><button class="btn sm" data-act="reject" data-id="${esc(o.approvalId)}">דחה</button></div>` : ""}</div></details>`;
+    <div class="obody">${o.body.map((l) => `<p>${esc(l)}</p>`).join("")}${(o.body[0] || "").startsWith("נכתב על ידי המוח") ? `<div class="row"><button class="btn sm" data-act="copy-out" data-id="${esc(o.id)}">העתק את הטקסט</button></div>` : ""}${o.status === "waiting" && o.approvalId ? `<div class="row"><button class="btn primary sm" data-act="approve" data-id="${esc(o.approvalId)}">אשר פרסום</button><button class="btn sm" data-act="reject" data-id="${esc(o.approvalId)}">דחה</button></div>` : ""}</div></details>`;
 }
 /** Lists of expandable items are rebuilt only when their content changed, so an open item stays open. */
 function setIfChanged(sel, key, html) {
@@ -631,8 +631,11 @@ function renderSettingsTab() {
   <section class="hud"><div class="hdr"><span class="cap">התראות</span></div><div class="list">${alerts || '<div><span class="muted">אין התראות</span></div>'}</div>
     <p class="dim">התראה מיידית כשההוצאה עוברת ${Math.round((d.budgetWarnAt ?? 0.8) * 100)}%, כשסוכן נכשל ${d.escalateAfterFailures ?? 3} פעמים ברצף, כשפעולה נחסמת במדיניות, וכשבקשה מחכה לך יותר מ-${d.approvalStaleHours ?? 24} שעות.</p></section>
   <section class="hud"><div class="hdr"><span class="cap">שמירת מידע</span></div><p class="dim">תוצרים נשמרים ${d.outputRetentionDays ?? 90} יום ונמחקים אחר כך. יומן הביקורת נשמר לתמיד.</p></section>
+  <section class="hud" id="p-brain"><div class="hdr"><span class="cap">המוח</span><span class="dim">${st.brain?.used ?? 0} מתוך ${st.brain?.limit ?? 12} טיוטות היום</span></div>
+    <p class="dim">קלוד עובד כמוח כשאתה מבקש ממנו באפליקציה שלו. הוא קורא פעם אחת את המשימות הפתוחות, כותב עד 4 טיוטות קצרות בכל פעם, ויש תקרה של ${st.brain?.limit ?? 12} טיוטות ביום. כך הוא לא מכלה את המכסה של המנוי שלך. את המכסה עצמה רואים בהגדרות של קלוד.</p>
+    <p class="dim">סרטונים: עורך הסרטונים מקבל ממנו תיאורי סצנות. לוחצים "העתק את הטקסט", מדביקים בכלי הווידאו של גוגל (פלואו), ואת הטקסט בעברית מוסיפים בעריכה.</p></section>
   <section class="hud"><div class="hdr"><span class="cap">מה מחכה לחיבור בתשלום</span></div><div class="list">
-    <div><span>מוח אמיתי לסוכנים (מודל שפה)</span><span class="tag">החלטות 4, 5</span></div>
+    <div><span>מוח שעובד לבד, בלי שתבקש (מפתח למודל שפה)</span><span class="tag">החלטות 4, 5</span></div>
     <div><span>מקור נתוני אתר</span><span class="tag">החלטה 18</span></div>
     <div><span>וואטסאפ וטלפון</span><span class="tag">החלטות 6, 7</span></div></div></section>
   </div>`;
@@ -777,6 +780,11 @@ async function onClick(ev) {
       case "hidekey": S.newKey = null; return render();
       case "budget-set": await act("/api/budget", { monthly: Number(id) }); say(`התקרה נקבעה: ${id} ₪ לחודש.`); break;
       case "alerts-seen": await api("/api/alerts/seen", { upTo: Number(id) }); break;
+      case "copy-out": {
+        const o = [...(S.st.outputs || []), ...(S.st.reports || [])].find((x) => x.id === id);
+        if (o) { await navigator.clipboard.writeText(o.body.slice(1).join("\n")); say("הטקסט הועתק. אפשר להדביק בפלואו."); }
+        break;
+      }
       case "report-now": { const r = await act(`/api/reports/${id}`, {}); say(r.status === "executed" ? "הדוח מוכן." : "הדוח לא הוכן: " + (REASON[r.reason] || "המנהל הראשי לא פועל")); break; }
       case "content-run": { const r = await act("/api/content/run", {}); say(r.post ? "יום תוכן רץ. הפוסט מחכה לאישורך." : "יום התוכן נעצר: אחד הסוכנים לא פועל."); break; }
       case "comp-del": await api(`/api/competitors/${id}/delete`, {}); say("המתחרה נמחק."); break;

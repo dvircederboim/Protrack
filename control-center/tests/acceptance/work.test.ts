@@ -236,6 +236,16 @@ describe("the brain: an assistant writes drafts", () => {
     expect(work.list(50).some((o) => o.title === "תסריט חדש" && o.agentId === "script_writer" && o.status === "draft")).toBe(true);
     const bad = await call("save_draft", { kind: "post", title: "x", body: "y" });
     expect(bad.isError).toBe(true);
+    const vid = await call("save_draft", { kind: "video", title: "סצנות", body: "Scene 1" });
+    expect(vid.isError).toBeFalsy();
+    expect(work.list(50).some((o) => o.title === "סצנות" && o.agentId === "video_creator")).toBe(true);
+    // The daily cap: 12 drafts a day, then the brain stops until tomorrow.
+    while (work.brainUsage().used < 12) await call("save_draft", { kind: "script", title: "עוד", body: "x" });
+    const capped = await call("save_draft", { kind: "script", title: "מעל התקרה", body: "x" });
+    expect(capped.isError).toBe(true);
+    expect(capped.content[0]!.text).toContain("תקרה");
+    t.clock.set(SUNDAY(9, 5) + 24 * HOUR);
+    expect(work.brainUsage().used).toBe(0);
     await core.control.engage(t.owner(), "בדיקה");
     expect((await call("save_draft", { kind: "script", title: "x", body: "y" })).isError).toBe(true);
     expect(core.audit.list(200).some((e) => e.action === "brain.draft")).toBe(true);
