@@ -12,6 +12,7 @@ import { page } from "./page";
 import { addAgent, addDepartment, applyOrgUpdate, orgUpdateAvailable, PRESETS, runGoal, seedOrganization } from "./seed";
 import { METRICS, Work } from "./work";
 import { DECISIONS } from "./decisions";
+import { FORMATS } from "./inspiration";
 import { OAuth, OAuthError } from "./oauth";
 import { McpServer } from "./mcp";
 import { consentPage } from "./consent-page";
@@ -177,6 +178,32 @@ export class ControlPlane extends DurableObject<Env> {
       if (req.method === "POST" && m) {
         // On demand: a new report each time (the scheduled one runs once a day by itself).
         return json(await this.work.report(m[1] as "daily" | "rollup", `now-${Date.now()}`));
+      }
+      if (route === "POST /api/competitors") {
+        const id = this.work.insp.addCompetitor(await body(req));
+        await this.core.audit.append({ actor: "owner", action: "competitor.add", target: id, result: "ok" });
+        return json({ id });
+      }
+      m = url.pathname.match(/^\/api\/competitors\/([a-z0-9_]+)\/delete$/);
+      if (req.method === "POST" && m) {
+        if (!this.work.insp.removeCompetitor(m[1]!)) throw new Forbidden("not_found", "לא נמצא");
+        await this.core.audit.append({ actor: "owner", action: "competitor.delete", target: m[1]!, result: "ok" });
+        return json({ ok: true });
+      }
+      if (route === "POST /api/inspiration") {
+        const id = this.work.insp.addIdea(await body(req));
+        await this.core.audit.append({ actor: "owner", action: "inspiration.add", target: id, result: "ok" });
+        return json({ id });
+      }
+      m = url.pathname.match(/^\/api\/inspiration\/([a-z0-9_]+)\/delete$/);
+      if (req.method === "POST" && m) {
+        if (!this.work.insp.removeIdea(m[1]!)) throw new Forbidden("not_found", "לא נמצא");
+        await this.core.audit.append({ actor: "owner", action: "inspiration.delete", target: m[1]!, result: "ok" });
+        return json({ ok: true });
+      }
+      if (route === "POST /api/research/run") {
+        const r = await this.work.researchRun(`now-${Date.now()}`);
+        return json({ results: r.results, report: r.report?.id ?? null });
       }
       if (route === "POST /api/content/run") {
         // The content-day flow on demand, for trying it out. The post still waits for approval.
@@ -429,6 +456,9 @@ export class ControlPlane extends DurableObject<Env> {
       orgUpdateAvailable: orgUpdateAvailable(c),
       outputs: this.work.list(10),
       reports: this.work.list(4, "report"),
+      competitors: this.work.insp.competitors(),
+      ideas: this.work.insp.ideas(40),
+      formats: FORMATS,
       goals: this.work.goals(),
       metrics: Object.entries(METRICS).map(([id, m]) => ({ id, label: m.label })),
       alertsSeen: Number(c.sql.exec<{ value: string }>("SELECT value FROM kv WHERE key = 'alerts_seen'")[0]?.value ?? 0),

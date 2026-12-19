@@ -6,6 +6,7 @@
 import type { Core } from "../../packages/core/src/index";
 import { newId, type Sql } from "../../packages/core/src/sql";
 import { DECISIONS, dayNoOf, heDate, HE_WEEKDAY, local, weekStart } from "./decisions";
+import { FORMATS, Inspiration } from "./inspiration";
 
 export const WORK_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS outputs (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, day_no INTEGER NOT NULL, agent_id TEXT NOT NULL, dept TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL, task_id TEXT, approval_id TEXT, req TEXT)`,
@@ -73,9 +74,21 @@ export const CONTENT_PLAN: Step[] = [
   { label: "בקר התוכן כותב חוות דעת", agentId: "content_reviewer", action: "report.write", target: "review", params: {} },
 ];
 
+/** Weekly inspiration: market research sums up the competitors and the bank; it reaches the script writer through both managers. */
+export const RESEARCH_PLAN: Step[] = [
+  { label: "המנהל הראשי מעביר למנהל הנתונים", agentId: "manager", action: "task.assign", target: "data_manager", params: { task: "דוח השראה שבועי" } },
+  { label: "מנהל הנתונים מעביר למחקר שוק ומתחרים", agentId: "data_manager", action: "task.assign", target: "market_research", params: { task: "מה עובד למתחרים" } },
+  { label: "מחקר שוק קורא את בנק ההשראה", agentId: "market_research", action: "memory.read", target: "inspiration-bank", params: {} },
+  { label: "מחקר שוק כותב דוח השראה", agentId: "market_research", action: "report.write", target: "inspiration-report", params: {} },
+  { label: "המנהל הראשי מעביר את הדוח למנהל השיווק", agentId: "manager", action: "task.assign", target: "marketing_manager", params: { task: "רעיונות לשבוע הבא מדוח ההשראה" } },
+  { label: "מנהל השיווק מעביר לכותב התסריטים", agentId: "marketing_manager", action: "task.assign", target: "script_writer", params: { task: "תסריטים לפי דוח ההשראה" } },
+];
+
 export class Work {
+  readonly insp: Inspiration;
   constructor(private core: Core, private now: () => number) {
     for (const s of WORK_SCHEMA) core.sql.exec(s);
+    this.insp = new Inspiration(core, now);
   }
   private get sql(): Sql {
     return this.core.sql;
@@ -128,7 +141,11 @@ export class Work {
       if (r.target === "goal-summary") body = summaryLines(results, this.core);
       else if (r.target === "dept-summary") body = summaryLines(results.filter((x) => deptOf(x.agentId) === deptOf(r.agentId)), this.core);
       else if (r.target === "site-traffic") body = ["אין עדיין מקור נתוני אתר מחובר (החלטה 18), ולכן אין כאן מספרים.", "כשיחובר מקור נתונים, בקריאה בלבד, הנתונים יופיעו כאן."];
-      else body = [NO_BRAIN];
+      else if (r.target === "script") {
+        // The script writer gets the next unused ideas from the inspiration bank.
+        const ideas = this.insp.takeForScript(3);
+        body = [NO_BRAIN, ...(ideas.length ? ["השראה לתסריט הזה (מבנה בלבד, לא העתקה):", ...ideas.map((i) => `· ${i.title} · ${FORMATS[i.format] ?? i.format}${i.hook ? ` · פתיחה: ${i.hook}` : ""}`)] : ["אין פריטים חדשים בבנק ההשראה."])];
+      } else body = [NO_BRAIN];
       this.add({ agentId: r.agentId, dept: deptOf(r.agentId), kind, title: `${KIND_HE[kind]} · ${role}`, body: [`המטרה: ${goal}`, ...body], status: "draft", taskId });
     }
   }
@@ -257,6 +274,16 @@ export class Work {
     return { status: r.status, output };
   }
 
+  /** The weekly inspiration report. */
+  async researchRun(key: string): Promise<{ results: StepResult[]; report?: Output }> {
+    const taskId = `research_${key}`;
+    const results = await this.runSteps(taskId, "דוח השראה שבועי", RESEARCH_PLAN, `research:${key}`);
+    const wrote = results.find((r) => r.target === "inspiration-report");
+    if (wrote?.status !== "executed") return { results };
+    const report = this.add({ agentId: "market_research", dept: "data", kind: "report", status: "draft", taskId, title: `דוח השראה · ${heDate(local(this.now()).day)}`, body: this.insp.reportLines() });
+    return { results, report };
+  }
+
   // ---------- schedule ----------
   private ran(key: string) {
     return this.sql.exec("SELECT key FROM schedule_runs WHERE key = ?", key).length > 0;
@@ -290,6 +317,12 @@ export class Work {
       this.mark(`rollup:${l.day}`, r.status);
       done.push(`rollup:${r.status}`);
     }
+    if (l.weekday === DECISIONS.researchDay && l.hour >= DECISIONS.researchHour && !this.ran(`research:${l.day}`)) {
+      const r = await this.researchRun(l.day);
+      const status = r.report ? "executed" : r.results.find((x) => x.status !== "executed")?.status ?? "blocked";
+      this.mark(`research:${l.day}`, status);
+      done.push(`research:${status}`);
+    }
     if (DECISIONS.contentDays.includes(l.weekday) && l.hour >= DECISIONS.contentHour && !this.ran(`content:${l.day}`)) {
       const r = await this.contentRun(l.day);
       const status = r.post ? "waiting" : r.results.find((x) => x.status !== "executed")?.status ?? "executed";
@@ -311,7 +344,7 @@ export class Work {
   }
 
   /** When each job runs next, for the settings screen. */
-  nextRuns(): { daily: string; rollup: string; content: string } {
+  nextRuns(): { daily: string; rollup: string; content: string; research: string } {
     const now = this.now();
     const find = (ok: (l: ReturnType<typeof local>) => boolean, hour: number) => {
       for (let i = 0; i < 9; i++) {
@@ -324,6 +357,7 @@ export class Work {
       daily: find(() => true, DECISIONS.dailyReportHour),
       rollup: find((l) => l.dayNo % DECISIONS.rollupEveryDays === 0, DECISIONS.dailyReportHour),
       content: find((l) => DECISIONS.contentDays.includes(l.weekday), DECISIONS.contentHour),
+      research: find((l) => l.weekday === DECISIONS.researchDay, DECISIONS.researchHour),
     };
   }
 }

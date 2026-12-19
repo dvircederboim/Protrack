@@ -9,6 +9,9 @@ export const DECISIONS = {
   contentDays: [0, 2, 4, 6] as number[],
   /** Hour of the content run on a content day. The post is a draft and always waits for the owner's approval. */
   contentHour: 9,
+  /** Weekly inspiration report from market research, Friday 10:00, ready before Sunday's post. */
+  researchDay: 5,
+  researchHour: 10,
   /** D-13: weekly marketing goal, posts (videos) approved and published. */
   weeklyPostTarget: 4,
   /** D-08: monthly budget cap for the whole system, in shekels. */

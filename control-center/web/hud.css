@@ -171,6 +171,10 @@ progress::-moz-progress-bar { background: var(--a); border-radius: 999px; }
 .addgoal > summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; }
 .gform { display: flex; flex-direction: column; gap: 6px; }
 select.field { min-height: 48px; padding: 0 10px; border-radius: 12px; background: #050d13; border: 1px solid var(--line); color: var(--t1); }
+.comp, .idea { display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid #12293a; }
+a.ext { color: var(--a2); font-size: 13px; text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; min-height: 32px; display: inline-flex; align-items: center; }
+.idea .sub a.ext { padding: 1px 8px; min-height: 0; }
+textarea.field { min-height: 80px; padding: 10px 14px; border-radius: 12px; background: #050d13; border: 1px solid var(--line); color: var(--t1); font: inherit; resize: vertical; }
 .wiz { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
 .needitem.alert b { color: #ffcf7a; }
 #budgetform { align-items: center; }

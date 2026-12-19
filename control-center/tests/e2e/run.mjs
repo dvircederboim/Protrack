@@ -96,7 +96,7 @@ async function main() {
   await page.waitForSelector("#boot");
   await page.click("#boot");
   await page.waitForSelector("[data-approve]");
-  check("organization created; 9 pilot permission requests pending", (await page.locator("[data-approve]").count()) === 9, await msg());
+  check("organization created; 10 pilot permission requests pending", (await page.locator("[data-approve]").count()) === 10, await msg());
   const offCount = await page.locator("td", { hasText: /^כבוי$/ }).count();
   check("all 19 agents start off, with no permissions", offCount === 19, offCount + " off");
   await shot("02-org-created");
@@ -110,12 +110,12 @@ async function main() {
     const m = await msg();
     if (!m.includes("הוחל")) { console.log("apply said:", m); break; }
   }
-  check("pilot permissions approved and applied as new versions", (await page.locator("text=אין הרשאות").count()) === 10);
-  const PILOTS = ["manager", "marketing_manager", "data_manager", "product_manager", "script_writer", "video_creator", "content_reviewer", "site_analyst", "bug_investigator"];
+  check("pilot permissions approved and applied as new versions", (await page.locator("text=אין הרשאות").count()) === 9);
+  const PILOTS = ["manager", "marketing_manager", "data_manager", "product_manager", "script_writer", "video_creator", "content_reviewer", "site_analyst", "bug_investigator", "market_research"];
   for (const id of PILOTS) {
     await step(page.locator(`[data-agent="${id}"][data-mode="simulation"]`));
   }
-  check("9 pilot agents switched to simulation", (await page.locator("td", { hasText: /^סימולציה$/ }).count()) === 9);
+  check("10 pilot agents switched to simulation", (await page.locator("td", { hasText: /^סימולציה$/ }).count()) === 10);
 
   // ---------- simulations through the real policy gate ----------
   let r = await sim("manager_report");
@@ -156,7 +156,7 @@ async function main() {
   await startServer();
   await page.goto(ORIGIN + "/basic");
   await page.waitForSelector("#kill");
-  check("after server restart: still logged in, state kept", (await page.locator("td", { hasText: /^סימולציה$/ }).count()) === 9);
+  check("after server restart: still logged in, state kept", (await page.locator("td", { hasText: /^סימולציה$/ }).count()) === 10);
   check("after restart: audit chain still intact", (await page.locator("text=השרשרת תקינה").count()) === 1);
   r = await sim("mkt_publish");
   check("after restart: the published post is still not repeated", r.status === "duplicate");
@@ -172,7 +172,7 @@ async function main() {
   check("home shows the main manager and 5 department managers around it", (await page.locator(".dept").count()) === 5 && (await page.locator("#core").count()) === 1);
   check("department cards name the department manager", (await page.locator("#d-mkt").innerText()).includes("מנהל שיווק") && (await page.locator("#d-data").innerText()).includes("מנהל נתונים ומחקר"));
   const status = await page.locator("#status").innerText();
-  check("status shows real state: 3 departments and 5 agents in simulation", status.includes("3 מחלקות") && status.includes("5 סוכנים פועלים"), status);
+  check("status shows real state: 3 departments and 6 agents in simulation", status.includes("3 מחלקות") && status.includes("6 סוכנים פועלים"), status);
   check("the marketing department is open with its 4 agents", (await page.locator("#dept-h").innerText()).includes("שיווק ומכירות") && (await page.locator(".pagent").count()) === 4 && (await page.locator("#pa-video_creator").innerText()).includes("עורך סרטונים"));
   const goals0 = await page.locator("#goals").innerText();
   check("the owner's weekly goal is shown: 4 posts, counted from real outputs", goals0.includes("פוסטים בשבוע") && goals0.includes("0 מתוך 4") && goals0.includes("מנהל שיווק"), goals0);
@@ -211,7 +211,10 @@ async function main() {
   await page.waitForFunction(() => document.querySelector('#d-data [data-act="dept-switch"]')?.getAttribute("aria-checked") === "true");
   await page.click('#pa-site_analyst [data-act="agent-switch"]');
   await page.waitForFunction(() => document.querySelector('#pa-site_analyst [data-act="agent-switch"]')?.getAttribute("aria-checked") === "true");
-  check("switching the department and the agent back on", (await page.locator("#status").innerText()).includes("5 סוכנים פועלים"));
+  // The department switch paused every agent in it: market research comes back on by hand too.
+  await page.click('#pa-market_research [data-act="agent-switch"]');
+  await page.waitForFunction(() => document.querySelector('#pa-market_research [data-act="agent-switch"]')?.getAttribute("aria-checked") === "true");
+  check("switching the department and the agent back on", (await page.locator("#status").innerText()).includes("6 סוכנים פועלים"));
   await page.click('[data-act="kill"]');
   await page.waitForFunction(() => document.body.classList.contains("halt"));
   check("emergency stop from the home screen turns the whole screen to halt", !(await page.locator("#haltbar").isHidden()) && (await page.locator("#status").innerText()).includes("עצירת חירום"));
@@ -270,13 +273,43 @@ async function main() {
   await page.waitForFunction(() => document.querySelectorAll(".dept").length === 6);
   check("wizard: the new department appears on the map with its manager", (await page.locator(".dept").last().innerText()).includes("מנהל לוגיסטיקה"));
   await shot("08-home-decisions");
+  // ---------- inspiration: competitors, bank, weekly report ----------
+  await page.click('[data-act="tab"][data-id="ideas"]');
+  await page.click("#p-comps details summary");
+  await page.fill("#c-name", "מתחרה לדוגמה");
+  await page.fill("#c-links", "https://www.instagram.com/example\nhttps://www.youtube.com/@example");
+  await page.click("#compform button");
+  await page.waitForFunction(() => document.querySelector("#p-comps").innerText.includes("מתחרה לדוגמה"));
+  const comp = await page.locator("#p-comps").innerText();
+  check("a competitor is added with labelled links and the public ad library", comp.includes("אינסטגרם") && comp.includes("יוטיוב") && comp.includes("מודעות פעילות במטא"), comp.slice(0, 160));
+  check("competitor links open outside, without passing our page", (await page.locator('#p-comps a.ext').first().getAttribute("rel")).includes("noopener"));
+  await page.click("#p-bank details summary");
+  await page.fill("#i-url", "https://www.instagram.com/p/abc");
+  await page.fill("#i-title", "שלוש טעויות באימון");
+  await page.selectOption("#i-comp", { label: "מתחרה לדוגמה" });
+  await page.fill("#i-hook", "רוב האנשים עושים את זה לא נכון");
+  await page.fill("#i-note", "פתיחה עם בעיה מוכרת");
+  await page.click("#ideaform button");
+  await page.waitForFunction(() => document.querySelector("#p-bank").innerText.includes("שלוש טעויות באימון"));
+  check("a post that worked is saved in the inspiration bank, waiting for a script", (await page.locator("#p-bank").innerText()).includes("ממתין לתסריט"));
+  await page.click('[data-act="research-run"]');
+  await page.waitForFunction(() => document.querySelector("#msg").innerText.includes("דוח ההשראה מוכן"), null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector("#irep").innerText.includes("דוח השראה"));
+  await page.click("#irep details summary");
+  const irep = await page.locator("#irep .obody").innerText();
+  check("the inspiration report sums up the bank: formats, hooks, no copying", irep.includes("סרטון קצר (1)") && irep.includes("רוב האנשים עושים את זה לא נכון") && irep.includes("לא מעתיקים תוכן"), irep.slice(0, 200));
+  await page.waitForFunction(() => window.__hudIdle());
+  const steps2 = (await page.evaluate(() => window.__hudSteps())).join(" | ");
+  check("the report travels through the managers to the script writer", steps2.includes("מנהל נתונים ומחקר · הקצאת משימה ← מחקר שוק ומתחרים") && steps2.includes("מנהל שיווק · הקצאת משימה ← כותב תסריטים"), steps2.slice(-200));
+  await shot("09-ideas");
+  await page.click('[data-act="tab"][data-id="home"]');
   await page.waitForTimeout(1500);
   const visible = (await page.evaluate(() => document.querySelector(".wrap").innerText)).replace(/https?:\/\/\S+/g, "");
   const latin = (visible.match(/[A-Za-z]{2,}/g) || []);
   check("home text is Hebrew only (no English words)", latin.length === 0, latin.slice(0, 8).join(","));
   const fit = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check("desktop: nothing sticks out sideways", fit <= 1, String(fit));
-  for (const tab of ["depts", "approvals", "audit", "settings"]) {
+  for (const tab of ["depts", "ideas", "approvals", "audit", "settings"]) {
     await page.click(`[data-act="tab"][data-id="${tab}"]`);
     await page.waitForSelector(`#tab-${tab} .hud`);
     const tt = (await page.locator(`#tab-${tab}`).innerText()).replace(/https?:\/\/\S+/g, "");

@@ -16,6 +16,7 @@ const ACTION = {
   "kill_switch.engage": "עצירת חירום", "kill_switch.release": "חידוש פעילות", "agent.mode": "שינוי מצב סוכן", "agent.create": "יצירת סוכן",
   "department.create": "יצירת מחלקה", "agent.policy.request": "בקשת הרשאות", "agent.policy.apply": "החלת הרשאות", "agent.policy": "שינוי הרשאות",
   "agent.activate": "הפעלת סוכן", "assistant.connect": "חיבור עוזר חיצוני", "assistant.revoke": "ניתוק עוזר חיצוני", "assistant.key_created": "יצירת מפתח אישי לעוזר", "assistant.deny": "דחיית חיבור עוזר", "assistant.get_status": "עוזר: קריאת מצב", "assistant.list_agents": "עוזר: רשימת סוכנים", "assistant.list_pending_approvals": "עוזר: בקשות ממתינות", "assistant.recent_activity": "עוזר: יומן פעילות", "assistant.send_goal_to_manager": "עוזר: מטרה למנהל", "assistant.set_agent_mode": "עוזר: שינוי מצב סוכן", "assistant.emergency_stop": "עוזר: עצירת חירום", "agent.rollback": "שחזור גרסה", "agent.relations": "שינוי שיוך למנהל", "agent.profile": "עדכון שם או פיילוט", "agent.update_config": "עדכון הגדרות", "agent.archive": "ארכוב סוכן",
+  "competitor.add": "הוספת מתחרה", "competitor.delete": "מחיקת מתחרה", "inspiration.add": "שמירה בבנק ההשראה", "inspiration.delete": "מחיקה מבנק ההשראה",
   "goal.create": "הוספת יעד", "goal.delete": "מחיקת יעד", "budget.set": "שינוי תקציב", "department.budget": "שינוי תקציב מחלקה",
   "approval.approve": "אישור", "approval.reject": "דחייה", "auth.login": "כניסה", "auth.passkey_registered": "רישום מפתח גישה",
   "auth.recovery_code_used": "כניסה עם קוד שחזור", recover: "שחזור אחרי קריסה",
@@ -27,7 +28,7 @@ const REASON = {
   in_progress: "כבר בביצוע", agent_cannot_create_agent: "סוכן לא יוצר סוכן", owner_only: "רק הבעלים", no_matching_approval: "אין אישור מתאים",
 };
 const RESULT = { ok: "בוצע", blocked: "נחסם", dispatched: "נשלח לביצוע", succeeded: "בוצע בסימולציה", approval_required: "ממתין לאישורך", duplicate: "כבר בוצע, לא חוזר", pending: "ממתין לאישור", unknown: "תוצאה לא ידועה", "failed:transient": "נכשל זמנית", "failed:permanent": "נכשל" };
-const TARGET = { script: "תסריט", video: "סרטון", review: "חוות דעת", "dept-summary": "סיכום מחלקה", instagram: "אינסטגרם", "daily-report": "דוח יומי", trainees: "נתוני מתאמנים", vendor: "ספק", plan: "תוכנית", draft: "טיוטה", "site-traffic": "נתוני תנועה", "goal-summary": "סיכום מטרה", "rollup-report": "דוח מאוחד", system: "המערכת", owner: "הבעלים", "owner-notes": "הערות אישיות" };
+const TARGET = { script: "תסריט", video: "סרטון", review: "חוות דעת", "dept-summary": "סיכום מחלקה", instagram: "אינסטגרם", "daily-report": "דוח יומי", trainees: "נתוני מתאמנים", vendor: "ספק", plan: "תוכנית", draft: "טיוטה", "site-traffic": "נתוני תנועה", "goal-summary": "סיכום מטרה", "rollup-report": "דוח מאוחד", "inspiration-bank": "בנק ההשראה", "inspiration-report": "דוח השראה", system: "המערכת", owner: "הבעלים", "owner-notes": "הערות אישיות" };
 const MODE = { off: "כבוי", paused: "מושהה", simulation: "סימולציה", active: "פעיל" };
 const STATUS = { pending: "ממתין", approved: "אושר", rejected: "נדחה", expired: "פג תוקף", consumed: "נוצל", revoked: "בוטל" };
 const DECISION = { allow: "מותר", preapproved: "מאושר מראש", approval: "דורש אישור" };
@@ -78,6 +79,8 @@ function targetHe(t) {
   const d = S.st?.departments.find((x) => x.id === t); if (d) return "מחלקת " + d.name;
   if (/^apr_/.test(t)) return "בקשת אישור";
   if (/^goal_/.test(t)) return "יעד";
+  if (/^comp_/.test(t)) return "מתחרה";
+  if (/^idea_/.test(t)) return "פריט השראה";
   if (/^cl_/.test(t)) return "עוזר חיצוני";
   if (t === "manager") return "המנהל הראשי";
   if (t === "agents") return "רשימת הסוכנים";
@@ -218,6 +221,7 @@ function buildHome() {
     </div>
   </div>
   <div id="tab-depts" hidden></div>
+  <div id="tab-ideas" hidden></div>
   <div id="tab-approvals" hidden></div>
   <div id="tab-audit" hidden></div>
   <div id="tab-settings" hidden></div>`;
@@ -274,12 +278,13 @@ function render() {
   const agentsOn = st.agents.filter((a) => isOn(a) && a.id !== "manager" && a.reportsTo !== "manager").length;
   $("#status").textContent = st.killSwitch ? "עצירת חירום פעילה" : `${ENV[st.env] || st.env} · סימולציה · ${deptOn} מחלקות · ${agentsOn} סוכנים פועלים`;
   $("#topctl").innerHTML = (st.killSwitch ? '<button class="btn kill" data-act="resume">חידוש פעילות</button>' : '<button class="btn kill" data-act="kill">עצירת חירום</button>') + '<button class="btn sm ghost" data-act="logout">יציאה</button>';
-  const tabs = [["home", "בית"], ["depts", "מחלקות"], ["approvals", "אישורים"], ["audit", "יומן"], ["settings", "הגדרות"]];
+  const tabs = [["home", "בית"], ["depts", "מחלקות"], ["ideas", "השראה"], ["approvals", "אישורים"], ["audit", "יומן"], ["settings", "הגדרות"]];
   const pend = st.approvals.filter((a) => a.status === "pending").length;
   $("#tabs").innerHTML = tabs.map(([id, n]) => `<button data-act="tab" data-id="${id}" ${S.tab === id ? 'aria-current="page"' : ""}>${n}${id === "approvals" && pend ? ` <span class="badge num">${pend}</span>` : ""}</button>`).join("");
   for (const [id] of tabs) $("#tab-" + id).hidden = S.tab !== id;
   if (S.tab === "home") { renderMap(); renderPanel(); renderMobileDepts(); renderNeed(); renderOutputs(); renderGoals(); renderReports(); renderChat(); renderThought(); if (!VOICE.listening) renderVoice(); }
   if (S.tab === "depts") renderDeptsTab();
+  if (S.tab === "ideas") renderIdeasTab();
   if (S.tab === "approvals") renderApprovalsTab();
   if (S.tab === "audit") renderAuditTab();
   if (S.tab === "settings") renderSettingsTab();
@@ -360,7 +365,7 @@ function renderNeed() {
   if (st.agents.length && want !== undefined && lim !== want) html += `<div class="needitem"><b>תקרת תקציב: ${want} ₪ לחודש</b><span class="sub">זו ההחלטה שלך. כרגע התקרה במערכת היא ${lim ?? "—"}. השינוי נשמר עם מפתח גישה.</span><button class="btn primary" data-act="budget-set" data-id="${want}">קבע ${want} ₪ לחודש</button></div>`;
   const fresh = newAlerts();
   if (fresh.length) html += `<div class="needitem alert"><b>התראות (${fresh.length})</b>${fresh.slice(0, 3).map((x) => `<span class="sub">${esc(heFix(x.message))} · ${time(x.at)}</span>`).join("")}<button class="btn sm" data-act="alerts-seen" data-id="${fresh[0].id}">ראיתי</button></div>`;
-  if (st.orgUpdateAvailable) html += `<div class="needitem"><b>עדכון מבנה: עבודה דרך מנהלי מחלקות</b><span class="sub">המנהל הראשי ידבר רק עם מנהלי המחלקות, וכל סוכן יעבוד דרך מנהל המחלקה שלו. ההרשאות החדשות יחכו לאישור שלך, אחת אחת.</span><button class="btn primary" data-act="org-update">עדכן עם מפתח גישה</button></div>`;
+  if (st.orgUpdateAvailable) html += `<div class="needitem"><b>עדכון מבנה הארגון</b><span class="sub">כל סוכן עובד דרך מנהל המחלקה שלו, ומחקר שוק ומתחרים מצטרף לפיילוט. ההרשאות החדשות יחכו לאישור שלך, אחת אחת.</span><button class="btn primary" data-act="org-update">עדכן עם מפתח גישה</button></div>`;
   html += items.slice(0, 3).map((a) => `<div class="needitem"><span class="sub">${esc(agentName(a.agentId))}</span><b>${esc(ACTION[a.action] || a.action)} ← ${esc(targetHe(a.target))}</b><span class="sub">${esc(a.reason)}${a.risk ? " · " + esc(a.risk) : ""}</span>
     <div class="row">${a.status === "pending" ? `<button class="btn primary" data-act="approve" data-id="${a.id}">אשר</button><button class="btn" data-act="reject" data-id="${a.id}">דחה</button>` : `<button class="btn primary" data-act="apply" data-id="${a.id}">החל את השינוי</button>`}</div></div>`).join("");
   if (items.length > 3) html += `<button class="btn sm" data-act="tab" data-id="approvals">עוד ${items.length - 3} בקשות במסך האישורים</button>`;
@@ -542,6 +547,42 @@ function renderApprovalsTab() {
 function renderAuditTab() {
   const rows = S.st.audit.recent.map((e) => `<tr><td class="num">${e.seq}</td><td>${new Date(e.ts).toLocaleString("he-IL")}</td><td>${esc(actorHe(e.actor))}</td><td>${esc(ACTION[e.action] || e.action)}</td><td>${esc(targetHe(e.target))}</td><td>${esc(resultHe(e.result))}</td></tr>`).join("");
   $("#tab-audit").innerHTML = `<section class="hud"><div class="hdr"><span class="cap">יומן ביקורת</span><span class="dim">${S.st.audit.brokenAt === null ? "השרשרת תקינה" : "השרשרת שבורה ברשומה " + S.st.audit.brokenAt}</span></div><p class="dim">${S.st.audit.count} רשומות. מוצגות 25 האחרונות. היומן שומר טביעת אצבע של כל פעולה ולא את התוכן שלה.</p><div class="scroll"><table class="t"><thead><tr><th>#</th><th>זמן</th><th>מי</th><th>פעולה</th><th>יעד</th><th>תוצאה</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+const LINK_HE = { instagram: "אינסטגרם", youtube: "יוטיוב", tiktok: "טיקטוק", facebook: "פייסבוק", site: "אתר" };
+const ext = (url, label) => `<a class="ext" href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow">${esc(label)} ↗</a>`;
+function renderIdeasTab() {
+  if (typing("#tab-ideas")) return;
+  const openForms = [...document.querySelectorAll("#tab-ideas details.addgoal")].map((d) => d.open);
+  queueMicrotask(() => document.querySelectorAll("#tab-ideas details.addgoal").forEach((d, k) => { if (openForms[k]) d.open = true; }));
+  const st = S.st, comps = st.competitors || [], ideas = st.ideas || [], F = st.formats || {};
+  const rep = (st.reports || []).find((r) => r.title.startsWith("דוח השראה"));
+  const compHtml = comps.map((c) => `<div class="comp"><div class="row2"><b>${esc(c.name)}</b><button class="btn sm ghost" data-act="comp-del" data-id="${esc(c.id)}" aria-label="מחק את ${esc(c.name)}">מחק</button></div>
+    <div class="row">${c.links.map((l) => ext(l.url, LINK_HE[l.kind] || "קישור")).join("")}${ext(c.adLibrary, "מודעות פעילות במטא")}</div>
+    <span class="sub">${c.items} פריטים בבנק${c.note ? " · " + esc(c.note) : ""}</span></div>`).join("") || '<p class="muted">עוד אין מתחרים. שלח לי קישורים, או הוסף כאן.</p>';
+  const ideaHtml = ideas.map((i) => `<div class="idea"><div class="row2"><b>${esc(i.title)}</b><span class="row"><span class="chip ${i.usedAt ? "ok" : "wait"}">${i.usedAt ? "שומש בתסריט" : "ממתין לתסריט"}</span><button class="btn sm ghost" data-act="idea-del" data-id="${esc(i.id)}" aria-label="מחק את ${esc(i.title)}">מחק</button></span></div>
+    <span class="sub">${esc(F[i.format] || i.format)}${i.competitor ? " · " + esc(i.competitor) : ""} · ${ext(i.url, "לפוסט")}</span>
+    ${i.hook ? `<span class="sub">פתיחה: ${esc(i.hook)}</span>` : ""}${i.note ? `<span class="sub">למה זה עובד: ${esc(i.note)}</span>` : ""}</div>`).join("") || '<p class="muted">הבנק ריק. שמור כאן פוסט שעבד, עם מה שתפס בו.</p>';
+  $("#tab-ideas").innerHTML = `<div class="stack">
+  <section class="hud" id="p-irep"><div class="hdr"><span class="cap">דוח השראה שבועי</span><span class="dim">${esc(st.schedule?.next?.research ? "הבא: " + st.schedule.next.research : "")}</span></div>
+    <p class="dim">מחקר שוק ומתחרים מסכם מה עובד, ומנהל השיווק מעביר לכותב התסריטים. לומדים את המבנה: פתיחה, פורמט, נושא ותזמון. לא מעתיקים תוכן.</p>
+    <div id="irep">${rep ? outRow(rep) : '<p class="muted">עוד אין דוח השראה.</p>'}</div>
+    <div class="row"><button class="btn sm" data-act="research-run">הכן דוח השראה עכשיו</button></div></section>
+  <section class="hud" id="p-comps"><div class="hdr"><span class="cap">מתחרים</span><span class="dim">${comps.length} במעקב</span></div>${compHtml}
+    <details class="addgoal"><summary class="muted">מתחרה חדש</summary><form id="compform" class="gform">
+      <label for="c-name" class="dim">שם</label><input id="c-name" class="field" maxlength="60" required>
+      <label for="c-links" class="dim">קישורים (אינסטגרם, יוטיוב, טיקטוק, אתר), אחד בכל שורה</label><textarea id="c-links" class="field" rows="3" dir="ltr"></textarea>
+      <label for="c-note" class="dim">הערה</label><input id="c-note" class="field" maxlength="200">
+      <button class="btn primary sm">הוסף מתחרה</button></form></details></section>
+  <section class="hud" id="p-bank"><div class="hdr"><span class="cap">בנק השראה</span><span class="dim">${ideas.filter((i) => !i.usedAt).length} ממתינים לתסריט</span></div>${ideaHtml}
+    <details class="addgoal"><summary class="muted">שמור פוסט שעבד</summary><form id="ideaform" class="gform">
+      <label for="i-url" class="dim">קישור לפוסט</label><input id="i-url" class="field" type="url" dir="ltr" required>
+      <label for="i-title" class="dim">במה מדובר</label><input id="i-title" class="field" maxlength="80" required>
+      <label for="i-comp" class="dim">של מי</label><select id="i-comp" class="field"><option value="">לא משויך</option>${comps.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select>
+      <label for="i-format" class="dim">פורמט</label><select id="i-format" class="field">${Object.entries(F).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("")}</select>
+      <label for="i-hook" class="dim">מה תפס בשנייה הראשונה</label><input id="i-hook" class="field" maxlength="160">
+      <label for="i-note" class="dim">למה זה עובד</label><input id="i-note" class="field" maxlength="300">
+      <button class="btn primary sm">שמור בבנק</button></form></details></section>
+  </div>`;
 }
 const EVENT = { pending: "בקשת חיבור ממתינה לאישורך", register: "עוזר נרשם", authorize: "נפתח דף אישור", token: "העוזר קיבל אישור גישה", unauthorized: "פנייה בלי הרשאה תקפה", error: "שגיאה בתהליך החיבור", call: "קריאה מעוזר מחובר" };
 function renderSettingsTab() {
@@ -730,6 +771,9 @@ async function onClick(ev) {
       case "alerts-seen": await api("/api/alerts/seen", { upTo: Number(id) }); break;
       case "report-now": { const r = await act(`/api/reports/${id}`, {}); say(r.status === "executed" ? "הדוח מוכן." : "הדוח לא הוכן: " + (REASON[r.reason] || "המנהל הראשי לא פועל")); break; }
       case "content-run": { const r = await act("/api/content/run", {}); say(r.post ? "יום תוכן רץ. הפוסט מחכה לאישורך." : "יום התוכן נעצר: אחד הסוכנים לא פועל."); break; }
+      case "comp-del": await api(`/api/competitors/${id}/delete`, {}); say("המתחרה נמחק."); break;
+      case "idea-del": await api(`/api/inspiration/${id}/delete`, {}); say("נמחק מהבנק."); break;
+      case "research-run": { const r = await act("/api/research/run", {}); say(r.report ? "דוח ההשראה מוכן והועבר לשיווק." : "הדוח לא הוכן: אחד הסוכנים בדרך לא פועל."); break; }
       case "goal-del": await act(`/api/goals/${id}/delete`, {}); say("היעד נמחק."); break;
       default: return;
     }
@@ -752,6 +796,14 @@ async function onSubmit(ev) {
       await act("/api/goals", { title: $("#g-title").value.trim(), dept: $("#g-dept").value, metric: $("#g-metric").value, target: Number($("#g-target").value) });
       $("#g-title").value = ""; $("#addgoal").open = false; say("היעד נוסף.");
       await refresh(); return render();
+    }
+    if (f.id === "compform") {
+      await api("/api/competitors", { name: $("#c-name").value, links: $("#c-links").value, note: $("#c-note").value });
+      say("המתחרה נוסף."); document.activeElement?.blur(); await refresh(); return render();
+    }
+    if (f.id === "ideaform") {
+      await api("/api/inspiration", { url: $("#i-url").value, title: $("#i-title").value, competitorId: $("#i-comp").value, format: $("#i-format").value, hook: $("#i-hook").value, note: $("#i-note").value });
+      say("נשמר בבנק ההשראה."); document.activeElement?.blur(); await refresh(); return render();
     }
     if (f.id === "budgetform") { const v = Number($("#b-month").value); await act("/api/budget", { monthly: v }); say(`התקרה נקבעה: ${v} ₪ לחודש.`); await refresh(); return render(); }
     if (f.id === "newagent") {
