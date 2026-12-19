@@ -1659,3 +1659,5 @@ body:not(.desk) nav{background:transparent}
 .pp21-k{position:absolute;top:50%;left:50%;width:40px;height:40px;margin:-20px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#18181b;box-shadow:0 4px 14px rgba(0,0,0,.4);outline:0;pointer-events:auto}
 .pp21-k .i{width:20px;height:20px}.pp21-k:focus-visible{box-shadow:0 0 0 4px rgba(255,255,255,.5),0 4px 14px rgba(0,0,0,.4)}
 .pp21-l{position:absolute;top:10px;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:600;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}.pp21-l1{left:10px}.pp21-l2{right:10px}
+
+.tg63{font:inherit;color:var(--redt);text-decoration:underline;text-underline-offset:3px;padding:0;min-height:32px}
