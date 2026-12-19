@@ -51,3 +51,31 @@ class_name = "ControlPlane"
 [[env.staging.migrations]]
 tag = "v1"
 new_sqlite_classes = ["ControlPlane"]
+
+# ---------- production (prepared, NOT deployed) ----------
+# Deployed only by hand, by the owner: .github/workflows/control-center-production.yml
+# (workflow_dispatch, GitHub environment "production"). ENV = "prod" is the only place a live
+# adapter can be registered, and the Instagram adapter appears only when the owner has put
+# IG_ACCESS_TOKEN and IG_USER_ID in the secret store. Its own Durable Object: no data from staging.
+[env.production]
+name = "protrack-control"
+workers_dev = true
+preview_urls = false
+
+[env.production.vars]
+ENV = "prod"
+RP_ID = "protrack-control.dvircederboim.workers.dev"
+ORIGIN = "https://protrack-control.dvircederboim.workers.dev"
+
+[env.production.assets]
+directory = "./web"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/auth/*", "/oauth/*", "/.well-known/*", "/mcp", "/basic"]
+
+[[env.production.durable_objects.bindings]]
+name = "CONTROL"
+class_name = "ControlPlane"
+
+[[env.production.migrations]]
+tag = "v1"
+new_sqlite_classes = ["ControlPlane"]

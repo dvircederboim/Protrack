@@ -15,6 +15,7 @@ import { DECISIONS } from "./decisions";
 import { FORMATS } from "./inspiration";
 import { OAuth, OAuthError } from "./oauth";
 import { McpServer } from "./mcp";
+import { InstagramAdapter } from "./instagram";
 import { consentPage } from "./consent-page";
 
 export interface Env {
@@ -23,6 +24,9 @@ export interface Env {
   RP_ID: string;
   ORIGIN: string;
   SETUP_TOKEN?: string;
+  /** Production only, from the secret store. Without both, no live Instagram adapter exists. */
+  IG_ACCESS_TOKEN?: string;
+  IG_USER_ID?: string;
   ASSETS: Fetcher;
 }
 
@@ -49,9 +53,13 @@ export class ControlPlane extends DurableObject<Env> {
       budgetWarnAt: DECISIONS.budgetWarnAt,
       escalateAfterFailures: DECISIONS.escalateAfterFailures,
     });
-    // Mock adapters only. No live adapter exists yet, in any environment.
+    // Mock adapters everywhere. The only live adapter is Instagram, and only in production with
+    // the owner's secrets; an agent still has to be switched to active, and every post waits for approval.
     for (const [name, external] of [["model", true], ["social", true], ["message", true], ["payment", true], ["code", true], ["memory", false], ["report", false], ["task", false], ["analytics", false]] as const) {
       this.core.adapters.register(new MockAdapter(name, external, (r) => ({ output: { simulated: true, action: r.action, target: r.target }, actualCost: 0 })));
+    }
+    if (env.ENV === "prod" && env.IG_ACCESS_TOKEN && env.IG_USER_ID) {
+      this.core.adapters.register(new InstagramAdapter({ accessToken: env.IG_ACCESS_TOKEN, userId: env.IG_USER_ID }));
     }
     this.auth = new Auth(sql, env, () => Date.now());
     this.oauth = new OAuth(sql, () => Date.now());
