@@ -2765,7 +2765,7 @@ const _vp21=V.progress;V.progress=function(){const h=_vp21(),ps=(S.photos||[]).s
  if(!pp21||!ps.some(p=>p.id===pp21.a)||!ps.some(p=>p.id===pp21.b))pp21={a:ps[0].id,b:ps[ps.length-1].id};const A1=ps.find(p=>p.id===pp21.a),B1=ps.find(p=>p.id===pp21.b);
  const kg=d=>{const w=S.weights.slice().sort((a,b)=>a.date<b.date?-1:1).filter(x=>x.date<=d).pop();return w?w.kg:null},dk=kg(B1.date)!=null&&kg(A1.date)!=null?Math.round((kg(B1.date)-kg(A1.date))*10)/10:null;
  const card=`<div class="card p16 mt16 pp21"><div class="row" style="gap:8px"><h3 style="flex:1">לפני ואחרי</h3>${addB}${dk!=null?`<span class="badge ${dk<=0?"":"r"}"><bdi>${dk>0?"+":""}${dk}</bdi> ק״ג</span>`:""}</div>
- <div class="pp21-c" id="pp21c" style="--p:50%"><img alt="לפני · ${hebDate(A1.date)}" src="${esc(A1.src)}"><img class="pp21-b" alt="אחרי · ${hebDate(B1.date)}" src="${esc(B1.src)}"><i class="pp21-h" aria-hidden="true"></i><input type="range" min="0" max="100" value="50" aria-label="גרירה להשוואה" data-pp21></div>
+ <div class="pp21-c" id="pp21c" style="--p:50%"><img alt="לפני · ${hebDate(A1.date)}" src="${esc(A1.src)}"><img class="pp21-b" alt="אחרי · ${hebDate(B1.date)}" src="${esc(B1.src)}"><span class="pp21-l pp21-l1">לפני</span><span class="pp21-l pp21-l2">אחרי</span><i class="pp21-h"><span class="pp21-k" role="slider" tabindex="0" data-pp63 aria-label="גרירה להשוואה" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">${ic("chv63")}</span></i></div>
  <div class="row s12 m40 mt8"><span>אחרי · ${hebDate(B1.date)}</span><span>לפני · ${hebDate(A1.date)}</span></div>
  <div class="ph20-th mt8">${ps.map(p=>`<button class="${p.id===pp21.a||p.id===pp21.b?"on":""}" data-act="pp21" data-arg="${esc(p.id)}" aria-label="${hebDate(p.date)}"><img alt="" src="${esc(p.src)}"></button>`).join("")}</div></div>`;
  const k=h.indexOf('<div class="photos">');const s=k<0?-1:h.lastIndexOf('<div class="card',k);return s<0?h+card:h.slice(0,s)+card+h.slice(s)};
@@ -3031,7 +3031,7 @@ const _rm22b=renderModal;renderModal=function(){const t=modal?.t;if(t!=="rc22"&&
  <label class="c4-f mt8"><span>מצרכים · שורה לכל מצרך</span><textarea id="rce_ing" class="field" rows="4" placeholder="ביצה · 1&#10;אבקת חלבון · 30 ג׳">${esc(e.ing||"")}</textarea></label>
  <label class="c4-f mt8"><span>הכנה · שורה לכל שלב</span><textarea id="rce_steps" class="field" rows="4">${esc(e.steps||"")}</textarea></label>
  <p id="rceErr" class="s12 red mt4" aria-live="polite"></p><button class="btn mt8" data-act="rc22Save">שמירה ושליחה למתאמנים</button>${e.id?`<button class="btn2 mt8 red" data-act="rc22Del">מחיקה</button>`:""}<button class="ghost" data-act="close">ביטול</button></div></div>`};
-async function pushRecipes22(){const list=RC22(),tr=trainees.filter(t=>t.traineeUid);for(const t of tr){try{await store.sendToTrainee(t.traineeUid,"recipes",{list})}catch(e){}}}
+async function pushRecipes22(){const list=[...RC22(),{id:"_cfg",hide:S.settings.rcHide63||[]}],tr=trainees.filter(t=>t.traineeUid);for(const t of tr){try{await store.sendToTrainee(t.traineeUid,"recipes",{list})}catch(e){}}}
 Object.assign(A,{
  rc22Open(id){modal={t:"rc22",id};renderModal()},
  rc22New(){modal={t:"rc22e",r:{}};renderModal()},
@@ -3745,9 +3745,13 @@ const _r45=render;render=function(){_r45();if(role==="coach"&&view==="overview"&
 /* --- trainee: water as a banner that fills like water (soft light blue, not the brand colour) --- */
 const fmtL45=ml=>((ml||0)/1000).toFixed(2).replace(/\.?0+$/,"")||"0";
 const wave45="";
-function wtr45(){const h=H17(),g=W17(),f=Math.min(1,h.w/g);
- return`<div class="wtr45" role="slider" tabindex="0" aria-label="מים" aria-valuemin="0" aria-valuemax="${g}" aria-valuenow="${h.w}" aria-valuetext="${fmtL45(h.w)} מתוך ${g/1000} ליטר"><div class="wtr45-f" data-e="${h.w?0:1}" style="--lv:${(f*100).toFixed(1)}%">${wave45}</div><div class="wtr45-c"><div class="wtr45-t"><small>מים</small><b dir="ltr"><span class="wtr45-v">${fmtL45(h.w)}</span><i> / ${g/1000} ליטר</i></b></div><div class="wtr45-b"><button class="wtr45-btn" data-act="wtr45" data-arg="-250" aria-label="הורדת 250 מ״ל">− 250</button><button class="wtr45-btn" data-act="wtr45" data-arg="250" aria-label="הוספת 250 מ״ל">+ 250</button></div></div><p class="wtr45-h">כל לחיצה מוסיפה או מורידה 250 מ״ל</p></div>`}
+let wtrLast45=0,wtrMl45=0;
+function wtr45(){const h=H17(),g=W17(),f=Math.min(1,h.w/g),from=wtrLast45,fromMl=wtrMl45;wtrLast45=f;wtrMl45=+h.w||0;
+ return`<div class="wtr45" role="slider" tabindex="0" aria-label="מים" aria-valuemin="0" aria-valuemax="${g}" aria-valuenow="${h.w}" aria-valuetext="${fmtL45(h.w)} מתוך ${g/1000} ליטר"><div class="wtr45-f" data-e="${h.w?0:1}" style="--lv:${(f*100).toFixed(1)}%;--from:${(from*100).toFixed(1)}%">${wave45}</div><div class="wtr45-c"><div class="wtr45-t"><small>מים</small><b dir="ltr"><span class="wtr45-v" data-from="${fromMl}" data-to="${+h.w||0}">${fmtL45(fromMl)}</span><i> / ${g/1000} ליטר</i></b></div><div class="wtr45-b"><button class="wtr45-btn" data-act="wtr45" data-arg="-250" aria-label="הורדת 250 מ״ל">−</button><button class="wtr45-btn" data-act="wtr45" data-arg="250" aria-label="הוספת 250 מ״ל">+</button></div></div></div>`}
 const _vh45=V.home;V.home=function(){const h=_vh45();return role==="coach"?h:repBal45(h,'<div class="card wa34"',wtr45())};
+function countUp45(){document.querySelectorAll(".wtr45-v[data-to]").forEach(el=>{const a=+el.dataset.from,b=+el.dataset.to;el.removeAttribute("data-to");if(a===b){el.textContent=fmtL45(b);return}
+ if(matchMedia("(prefers-reduced-motion:reduce)").matches){el.textContent=fmtL45(b);return}const t0=performance.now(),D=900;const step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=fmtL45(Math.round((a+(b-a)*e)/10)*10);if(k<1)requestAnimationFrame(step);else el.textContent=fmtL45(b)};requestAnimationFrame(step)})}
+const _rc45=render;render=function(){_rc45();try{countUp45()}catch(e){}};
 A.wtr45=function(a){const h=H17();h.w=Math.max(0,Math.min(10000,(+h.w||0)+(+a)));hab17Save();render()};
 document.addEventListener("keydown",e=>{const w=e.target.closest&&e.target.closest(".wtr45");if(!w||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();A.wtr45(e.key==="ArrowLeft"||e.key==="ArrowUp"?250:-250)});
 /* --- trainee home: the nutrition card follows the new double-ring design --- */
@@ -3767,6 +3771,106 @@ function nutB45(){const id=nutDay||dayISO(),r=dayRec(id),eat=kcalOfRec(r),tg=+S.
  <div class="br45-t"><div><small><i class="k"></i>קלוריות</small><b dir="ltr">${f(eat)}</b><em dir="ltr">${tg?`מתוך ${f(tg)}`:"אין יעד"}</em>${kn?`<u>${kn}</u>`:""}</div><div><small><i class="p"></i>חלבון</small><b dir="ltr">${hasP?prot:"—"}</b><em dir="ltr">${ptg?`מתוך ${ptg} גרם`:"אין יעד"}</em>${pn?`<u>${pn}</u>`:""}</div></div></div>`}
 const _vm45=V.menu;V.menu=function(){return repBal45(_vm45(),'<div class="card d22-n"',nutB45())};
 
+/* ================= v63: recipe library (48 recipes, search + filter, likes) and the before/after photo slider ================= */
+IC.fl63='<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>';
+IC.st63='<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>';
+IC.chv63='<path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/>';
+const CATN63={l:"ירידה במשקל",c:"חיטוב",b:"עלייה במסת שריר",r:"שיקום והחלמה"},CATO63="lcbr";
+let RL63=null,rlLoad63=false,rcQ63="";
+const rcF63={cat:"",types:[],kosher:false,veg:false,vegan:false,gf:false,liked:false,sort:""};
+function rlGet63(){if(RL63)return RL63;if(!rlLoad63){rlLoad63=true;import("./recipes-lib.js").then(m=>{RL63=m.default;render();if(modal?.t==="rcl63"||modal?.t==="rcf63")renderModal()}).catch(()=>{rlLoad63=false})}return null}
+const lk63=()=>S.settings.rcLike63||(S.settings.rcLike63={});
+const hid63=()=>role==="coach"?(S.settings.rcHide63||[]):(((S.coachRecipes||[]).find(x=>x&&x.id==="_cfg")||{}).hide||[]);
+const own63=()=>(recipes22()||[]).filter(x=>x&&x.id!=="_cfg");
+function act63(){const f=rcF63;return(f.cat?1:0)+f.types.length+(f.kosher?1:0)+(f.veg?1:0)+(f.vegan?1:0)+(f.gf?1:0)+(f.liked?1:0)+(f.sort?1:0)}
+function rlList63(){const L=rlGet63();if(!L)return null;const q=rcQ63.trim(),f=rcF63,hide=hid63();
+ let r=L.filter(x=>[...x.cat].some(c=>!hide.includes(c)));
+ if(f.cat)r=r.filter(x=>x.cat.includes(f.cat));
+ if(f.types.length)r=r.filter(x=>f.types.some(t=>x.t.startsWith(t)));
+ if(f.kosher)r=r.filter(x=>x.t.includes("כשר")&&!x.t.includes("לא כשר"));
+ if(f.veg)r=r.filter(x=>/צמחוני|טבעוני/.test(x.t));
+ if(f.vegan)r=r.filter(x=>x.t.includes("טבעוני"));
+ if(f.gf)r=r.filter(x=>x.t.includes("ללא גלוטן"));
+ if(f.liked)r=r.filter(x=>lk63()[x.i]);
+ if(q)r=r.filter(x=>x.n.includes(q)||x.ing.some(g=>g.includes(q)));
+ if(f.sort==="p")r=r.slice().sort((a,b)=>b.p-a.p);else if(f.sort==="k")r=r.slice().sort((a,b)=>a.k-b.k);
+ return r}
+const rlImg63=x=>`./recipes/r${x.i}.jpg`;
+function rlCard63(x){const l=lk63()[x.i];return`<button class="rl63" data-act="rl63Open" data-arg="${x.i}"><span class="rl63-i"><img alt="" loading="lazy" src="${rlImg63(x)}" onerror="this.parentNode.style.display='none'">${l?`<i class="rl63-s" aria-label="אהבתי">${ic("st63")}</i>`:""}</span><span class="rl63-b"><b>${esc(x.n)}</b><small>${x.k} קל׳ · ${x.p} ג׳ חלבון</small><small>${x.c} ג׳ פחמימות · ${x.f} ג׳ שומן</small><em>${esc(x.t)}</em></span></button>`}
+const FLAGS63={kosher:"כשר",veg:"צמחוני",vegan:"טבעוני",gf:"ללא גלוטן",liked:"אהבתי"};
+function rlTags63(){const f=rcF63,t=[];if(f.cat)t.push(["cat",CATN63[f.cat]]);f.types.forEach(x=>t.push(["type:"+x,x]));Object.keys(FLAGS63).forEach(k=>{if(f[k])t.push([k,FLAGS63[k]])});if(f.sort)t.push(["sort",f.sort==="p"?"הכי הרבה חלבון":"הכי פחות קלוריות"]);
+ return t.length?`<div class="act63">${t.map(([k,n])=>`<button data-act="rcfx63" data-arg="${esc(k)}" aria-label="הסרת סינון ${esc(n)}">${esc(n)} ✕</button>`).join("")}</div>`:""}
+function rlBody63(){const L=rlList63();if(!L)return`<p class="s13 m40 mt16">טוען מתכונים…</p>`;
+ const q=rcQ63.trim(),filt=act63()>0,own=own63().filter(x=>!q||String(x.name||"").includes(q)),hide=hid63();
+ let h=rlTags63();
+ if(!q&&!filt){
+  if(own.length)h+=`<div class="rl63-sec"><div class="row"><h3 style="flex:1">מהמאמן</h3><span class="s12 m40">${own.length} מתכונים</span></div><div class="rc22-g mt8">${own.map(rcCard22).join("")}</div></div>`;
+  CATO63.split("").filter(c=>!hide.includes(c)).forEach(c=>{const items=L.filter(x=>x.cat.includes(c));if(items.length)h+=`<div class="rl63-sec"><div class="row"><h3 style="flex:1">${CATN63[c]}</h3><span class="s12 m40">${items.length} מתכונים</span></div><div class="rc22-g mt8">${items.map(rlCard63).join("")}</div></div>`})}
+ else{const n=L.length+(filt?0:own.length);
+  h+=`<div class="row mt12"><span class="s12 m40">${n} מתכונים</span></div>`;
+  if(!n)h+=`<div class="card empty mt12"><span class="ico">${ic("food")}</span><p class="s13 m40">לא נמצאו מתכונים. נסו חיפוש אחר או פחות סינונים.</p></div>`;
+  else h+=`<div class="rc22-g mt8">${(filt?[]:own).map(rcCard22).join("")}${L.map(rlCard63).join("")}</div>`}
+ return h}
+function rlTop63(){const n=act63();return`<div class="sbar63"><label class="srch63">${ic("search")}<input id="rcq63" type="search" enterkeyhint="search" autocomplete="off" placeholder="חיפוש מתכון או מצרך" value="${esc(rcQ63)}" aria-label="חיפוש מתכון"></label><button class="fbi63" data-act="rcf63Open" aria-label="סינון${n?` · ${n} פעילים`:""}">${ic("fl63")}${n?`<i>${n}</i>`:""}</button></div><div id="rcres63">${rlBody63()}</div>`}
+const _vm63=V.menu;V.menu=function(){let h=_vm63();if(nTab22!=="rc")return h;
+ const k=h.search(/<div class="rc22-g mt12">|<div class="card empty mt12">/);if(k<0)return h;
+ h=h.slice(0,k)+rlTop63();const tot=(RL63?RL63.length:48);
+ return h.replace(/(data-arg="rc"[^>]*>)מתכונים(?: · \d+)?/,`$1מתכונים · ${own63().length+tot}`)};
+document.addEventListener("input",e=>{if(e.target?.id==="rcq63"){rcQ63=e.target.value;const b=document.getElementById("rcres63");if(b)b.innerHTML=rlBody63()}});
+function rlView63(x){const l=lk63()[x.i],ing=x.ing.map(g=>g[0]==="#"?`<h4 class="rl63-g">${esc(g.slice(1))}</h4>`:`<div>${esc(g)}</div>`).join("");
+ const meta=[x.sv,x.tm&&"זמן הכנה: "+x.tm,x.df&&"דרגת קושי: "+x.df].filter(Boolean).join(" · ");
+ return`<img class="rc22-hero" alt="" src="${rlImg63(x)}" onerror="this.style.display='none'"><h3 style="font-size:21px">${esc(x.n)}</h3><p class="s13 m55 mt4" style="line-height:1.6">${esc(x.d)}</p>
+ <p class="s12 m40 mt8">${[...x.cat].map(c=>CATN63[c]).join(" · ")} · ${esc(x.t)}</p>
+ <div class="rl63-n mt12"><div><b class="num">${x.k}</b><small>קל׳</small></div><div><b class="num">${x.p}</b><small>חלבון</small></div><div><b class="num">${x.c}</b><small>פחמימות</small></div><div><b class="num">${x.f}</b><small>שומן</small></div></div><p class="s12 m40 mt4" style="text-align:center">ערכים למנה אחת</p>
+ ${meta?`<p class="s12 m40 mt8">${esc(meta)}</p>`:""}
+ <h3 class="mt16">מצרכים</h3><div class="rc22-ing">${ing}</div>
+ <h3 class="mt16">אופן ההכנה</h3>${x.st.map((s,i)=>`<p class="s14 mt8" style="line-height:1.6"><b>${i+1}.</b> ${esc(s)}</p>`).join("")}
+ ${x.tp.length?`<div class="mt12">${x.tp.map(t=>`<p class="s13 m55 mt8" style="line-height:1.6">${esc(t)}</p>`).join("")}</div>`:""}
+ ${role==="coach"?"":`<div class="rl63-like"><div><b>הכנת את המתכון?</b><small>סימון כוכב עוזר לנו להמליץ לך על מתכונים דומים</small></div><button class="rl63-star ${l?"on":""}" data-act="rl63Like" data-arg="${x.i}" aria-pressed="${!!l}" aria-label="אהבתי">${ic("st63")}</button></div>`}`}
+const chip63=(on,act,arg,t)=>`<button class="ch63${on?" on":""}" aria-pressed="${on}" data-act="${act}" data-arg="${arg}">${t}</button>`;
+const _rm63=renderModal;renderModal=function(){const t=modal?.t;if(t!=="rcl63"&&t!=="rcf63")return _rm63();
+ if(t==="rcl63"){const x=(rlGet63()||[]).find(r=>r.i===modal.id);if(!x){mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="מתכון"><p class="s13 m40">טוען…</p></div></div>`;return}
+  mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="${esc(x.n)}">${rlView63(x)}${role==="coach"?"":`<button class="btn mt16" data-act="rl63Log" data-arg="${x.i}">${ic("plus")} הוספה ליומן של היום</button>`}<button class="ghost" data-act="close">סגירה</button></div></div>`;return}
+ const f=rcF63,vis=CATO63.split("").filter(c=>!hid63().includes(c)),n=(rlList63()||[]).length;
+ mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="סינון"><div class="row"><h3 style="flex:1">סינון</h3><button class="s12 red" data-act="rcfc63" style="min-height:36px">ניקוי הכל</button></div>
+ <h4 class="rl63-g">קטגוריה</h4><div class="w63">${chip63(!f.cat,"rcfs63","cat:","הכל")}${vis.map(c=>chip63(f.cat===c,"rcfs63","cat:"+c,CATN63[c])).join("")}</div>
+ <h4 class="rl63-g">כשרות ותזונה</h4><div class="w63">${chip63(f.kosher,"rcfs63","flag:kosher","כשר")}${["בשרי","חלבי","פרווה"].map(x=>chip63(f.types.includes(x),"rcfs63","type:"+x,x)).join("")}${chip63(f.veg,"rcfs63","flag:veg","צמחוני")}${chip63(f.vegan,"rcfs63","flag:vegan","טבעוני")}${chip63(f.gf,"rcfs63","flag:gf","ללא גלוטן")}</div>
+ ${role==="coach"?"":`<h4 class="rl63-g">הכנתי ואהבתי</h4><div class="w63">${chip63(f.liked,"rcfs63","flag:liked","רק מתכונים שאהבתי")}</div>`}
+ <h4 class="rl63-g">מיון</h4><div class="w63">${chip63(f.sort==="p","rcfs63","sort:p","חלבון, מהגבוה לנמוך")}${chip63(f.sort==="k","rcfs63","sort:k","קלוריות, מהנמוך לגבוה")}</div>
+ <button class="btn mt16" data-act="rcfd63">הצגת ${n} מתכונים</button></div></div>`};
+Object.assign(A,{
+ rl63Open(id){modal={t:"rcl63",id:+id};renderModal()},
+ rl63Like(id){const m=lk63();if(m[id])delete m[id];else m[id]=1;store.meta();renderModal();render()},
+ rl63Log(id){const x=(RL63||[]).find(r=>r.i===+id);if(!x)return;logQuick22(x.n,x.k,x.p);modal=null;renderModal();render()},
+ rcf63Open(){modal={t:"rcf63"};renderModal()},
+ rcfd63(){modal=null;renderModal();render()},
+ rcfc63(){Object.assign(rcF63,{cat:"",types:[],kosher:false,veg:false,vegan:false,gf:false,liked:false,sort:""});renderModal()},
+ rcfs63(a){const [k,v]=String(a).split(":"),f=rcF63;
+  if(k==="cat")f.cat=v;else if(k==="sort")f.sort=f.sort===v?"":v;else if(k==="type")f.types=f.types.includes(v)?f.types.filter(x=>x!==v):[...f.types,v];else if(k==="flag")f[v]=!f[v];renderModal()},
+ rcfx63(a){const f=rcF63,s=String(a);if(s==="cat")f.cat="";else if(s==="sort")f.sort="";else if(s.startsWith("type:"))f.types=f.types.filter(x=>x!==s.slice(5));else f[s]=false;render()},
+ rcHide63(c){const h=S.settings.rcHide63||(S.settings.rcHide63=[]);const i=h.indexOf(c);if(i<0)h.push(c);else h.splice(i,1);store.meta();render();pushRecipes22()}});
+/* coach: which library categories the trainees see */
+const _vms63=V.menus;if(_vms63)V.menus=function(){const h=_vms63(),hide=S.settings.rcHide63||[];
+ const card=`<div class="card c4-p mt16"><h3>ספריית מתכונים</h3><p class="s12 m40 mt4">48 מתכונים עם תמונה, ערכים והוראות הכנה. מכבים קטגוריה כדי להסתיר אותה מהמתאמנים שלך.</p>${CATO63.split("").map(c=>`<div class="row rl63-cr"><div style="flex:1"><b>${CATN63[c]}</b></div><button class="sw63${hide.includes(c)?"":" on"}" role="switch" aria-checked="${!hide.includes(c)}" aria-label="${CATN63[c]}" data-act="rcHide63" data-arg="${c}"><i></i></button></div>`).join("")}</div>`;
+ const k=h.indexOf('<div class="card c4-p mt16 rc22-sec">');return k<0?h+card:h.slice(0,k)+card+h.slice(k)};
+/* before / after slider on the progress page */
+function pp63set(c,p){c.style.setProperty("--p",p+"%");const s=c.querySelector("[role=slider]");if(s)s.setAttribute("aria-valuenow",Math.round(p))}
+function pp63at(c,x){const r=c.getBoundingClientRect();pp63set(c,Math.min(100,Math.max(0,(x-r.left)/r.width*100)))}
+document.addEventListener("pointerdown",e=>{const c=e.target.closest?.("#pp21c");if(!c)return;try{c.setPointerCapture(e.pointerId)}catch(_){}pp63at(c,e.clientX)});
+document.addEventListener("pointermove",e=>{const c=document.getElementById("pp21c");if(c&&c.hasPointerCapture&&c.hasPointerCapture(e.pointerId))pp63at(c,e.clientX)});
+document.addEventListener("keydown",e=>{if(e.target?.dataset?.pp63===undefined)return;const c=document.getElementById("pp21c");if(!c)return;let p=parseFloat(c.style.getPropertyValue("--p"))||50;if(e.key==="ArrowLeft")p-=5;else if(e.key==="ArrowRight")p+=5;else return;e.preventDefault();pp63set(c,Math.min(100,Math.max(0,p)))});
+/* ================= v64: Google Calendar stays connected (token renewed quietly, no manual reconnect) ================= */
+let gExp19=0,gCl19=null,gTry19=0,gFail19=0;
+const gOn19=()=>{try{return localStorage.getItem("pt_gcal19")==="1"}catch(e){return false}};
+const gOk19=()=>!!gTok19&&Date.now()<gExp19;
+function gGot19(r){if(r&&r.access_token){gTok19=r.access_token;gExp19=Date.now()+Math.max(60,(+r.expires_in||3600)-120)*1000;gFail19=0;try{localStorage.setItem("pt_gcal19","1")}catch(e){}gFetch19();return true}return false}
+function gClient19(){const cid=S.settings.gcal19?.clientId;if(!cid)return null;if(!gCl19)gCl19=google.accounts.oauth2.initTokenClient({client_id:cid,scope:"https://www.googleapis.com/auth/calendar.events",hint:user?.email||undefined,callback:r=>{if(!gGot19(r)){gFail19++;if(!gOn19()){gErr19="לא אישרת גישה ליומן.";render()}}},error_callback:()=>{gFail19++}});return gCl19}
+function gSilent19(){if(role!=="coach"||!gOn19()||gOk19()||!S.settings.gcal19?.clientId)return;if(Date.now()-gTry19<20000||gFail19>=3)return;gTry19=Date.now();
+ gLoad19(()=>{try{gClient19().requestAccessToken({prompt:""})}catch(e){gFail19++}})}
+A.cal19Conn=function(){if(!S.settings.gcal19?.clientId)return;gFail19=0;gLoad19(()=>{try{gClient19().requestAccessToken()}catch(e){gErr19="החיבור ל-Google נכשל.";render()}})};
+setTimeout(gSilent19,3000);setInterval(()=>{if(document.visibilityState==="visible")gSilent19()},60000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){gFail19=0;gSilent19()}});
+document.addEventListener("pointerdown",()=>gSilent19(),{capture:true,passive:true});
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
