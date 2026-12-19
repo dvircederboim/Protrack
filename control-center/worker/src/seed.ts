@@ -30,18 +30,18 @@ const DEPTS: { id: string; name: string }[] = [
 const AGENTS: Spec[] = [
   { id: "manager", role: "מנהל ראשי", dept: "mgmt", pilot: true, prompt: "מקבל מטרות, מפרק למשימות, קובע סדרי עדיפויות, מקצה לסוכנים ומאחד דוחות. אינו מעניק לעצמו הרשאות." },
   { id: "marketing_manager", role: "מנהל שיווק", dept: "mkt", reportsTo: "manager", pilot: true, prompt: "מתכנן קמפיינים לרשתות לפי לוח ומדיניות פרסום שאושרו. שינוי מהותי מחייב אישור." },
-  { id: "data_manager", role: "מנהל נתונים ומחקר", dept: "data", reportsTo: "manager", prompt: "מחלק ובודק משימות במחלקה. בודק רק תוצרים שיוצאים החוצה. סיכום יומי, חריגות מיד." },
-  { id: "product_manager", role: "מנהל מוצר ופיתוח", dept: "prod", reportsTo: "manager", prompt: "מחלק ובודק משימות במחלקה. בודק רק תוצרים שיוצאים החוצה. סיכום יומי, חריגות מיד." },
+  { id: "data_manager", role: "מנהל נתונים ומחקר", dept: "data", reportsTo: "manager", pilot: true, prompt: "מחלק ובודק משימות במחלקה. בודק רק תוצרים שיוצאים החוצה. סיכום יומי, חריגות מיד." },
+  { id: "product_manager", role: "מנהל מוצר ופיתוח", dept: "prod", reportsTo: "manager", pilot: true, prompt: "מחלק ובודק משימות במחלקה. בודק רק תוצרים שיוצאים החוצה. סיכום יומי, חריגות מיד." },
   { id: "ops_manager", role: "מנהל תפעול", dept: "ops", reportsTo: "manager", prompt: "מחלק ובודק משימות במחלקה. בודק רק תוצרים שיוצאים החוצה. סיכום יומי, חריגות מיד." },
-  { id: "script_writer", role: "כותב תסריטים", dept: "mkt", reportsTo: "marketing_manager", prompt: "כותב תסריטים קצרים לרשתות עם מקורות לטענות. מעביר לבקר התוכן." },
-  { id: "content_reviewer", role: "בקר תוכן", dept: "mkt", reportsTo: "marketing_manager", prompt: "בודק אמינות, מקורות, זכויות ואיכות. אחרי שלושה סבבים כושלים מסלים." },
-  { id: "video_creator", role: "יוצר סרטונים", dept: "mkt", reportsTo: "marketing_manager", prompt: "מפיק סרטון מתסריט מאושר ומעביר לבקר התוכן." },
+  { id: "script_writer", role: "כותב תסריטים", dept: "mkt", reportsTo: "marketing_manager", pilot: true, prompt: "כותב תסריטים קצרים לרשתות עם מקורות לטענות. מעביר לבקר התוכן." },
+  { id: "content_reviewer", role: "בקר תוכן", dept: "mkt", reportsTo: "marketing_manager", pilot: true, prompt: "בודק אמינות, מקורות, זכויות ואיכות. אחרי שלושה סבבים כושלים מסלים." },
+  { id: "video_creator", role: "עורך סרטונים", dept: "mkt", reportsTo: "marketing_manager", pilot: true, prompt: "עורך סרטון מתסריט מאושר ומעביר לבקר התוכן." },
   { id: "sales_leads", role: "מכירות ולידים", dept: "mkt", reportsTo: "marketing_manager", prompt: "פונה רק ללידים שהסכימו. תזכורת אחת בלבד. עוצר בסירוב." },
-  // Until the data and product managers are activated, the pilots report to the main manager.
-  { id: "site_analyst", role: "מנתח אתר", dept: "data", reportsTo: "manager", pilot: true, prompt: "מודד ביקורים, מקורות והמרות בנתונים מצרפיים. מסמן 'לא ידוע' כשאין ייחוס." },
+  // The main manager talks only to department managers; every agent works through its own manager.
+  { id: "site_analyst", role: "מנתח אתר", dept: "data", reportsTo: "data_manager", pilot: true, prompt: "מודד ביקורים, מקורות והמרות בנתונים מצרפיים. מסמן 'לא ידוע' כשאין ייחוס." },
   { id: "app_analyst", role: "מנתח אפליקציה", dept: "data", reportsTo: "data_manager", prompt: "מודד שימוש אנונימי ותקלות. שולח תקלות לחוקר הבאגים." },
   { id: "market_research", role: "מחקר שוק ומתחרים", dept: "data", reportsTo: "data_manager", prompt: "בודק מחירים ומתחרים ממקורות מותרים, עם מקורות ורמת ביטחון." },
-  { id: "bug_investigator", role: "חוקר באגים", dept: "prod", reportsTo: "manager", pilot: true, prompt: "משחזר תקלות בסביבה מבודדת, מתעד ראיות ומציע תיקון. אינו משנה קוד." },
+  { id: "bug_investigator", role: "חוקר באגים", dept: "prod", reportsTo: "product_manager", pilot: true, prompt: "משחזר תקלות בסביבה מבודדת, מתעד ראיות ומציע תיקון. אינו משנה קוד." },
   { id: "developer", role: "מפתח", dept: "prod", reportsTo: "product_manager", prompt: "מיישם רק משימות שאושרו, בענף נפרד, עם בדיקות ותוכנית שחזור." },
   { id: "qa", role: "בקרת איכות", dept: "prod", reportsTo: "product_manager", prompt: "מריץ בדיקות ומציג תוצרים לבעלים. אינו מאשר חוויית משתמש במקומו." },
   { id: "ux", role: "חוויית משתמש", dept: "prod", reportsTo: "product_manager", prompt: "מציע שיפורים עם ראיות ומדדי הצלחה. אין שינוי מוצר עצמאי." },
@@ -51,20 +51,61 @@ const AGENTS: Spec[] = [
 ];
 
 const B: Policy["spaces"] = ["business"];
+const assign = (targets: string[]) => ({ action: "task.assign", decision: "allow" as const, constraints: { targets } });
+const gen = { action: "model.generate", decision: "allow" as const };
+const report = { action: "report.write", decision: "allow" as const };
 export const PILOT_POLICIES: Record<string, Policy> = {
-  manager: {
-    rules: [
-      { action: "model.generate", decision: "allow" },
-      { action: "report.write", decision: "allow" },
-      { action: "task.assign", decision: "allow", constraints: { targets: ["marketing_manager", "site_analyst", "bug_investigator"] } },
-    ],
-    denied: [],
-    spaces: B,
-  },
-  marketing_manager: { rules: [{ action: "model.generate", decision: "allow" }, { action: "social.publish", decision: "approval" }], denied: [], spaces: B },
-  site_analyst: { rules: [{ action: "model.generate", decision: "allow" }, { action: "analytics.read", decision: "allow" }, { action: "memory.read", decision: "allow" }], denied: [], spaces: B },
-  bug_investigator: { rules: [{ action: "model.generate", decision: "allow" }, { action: "memory.read", decision: "allow" }], denied: [], spaces: B },
+  // The main manager hands work only to department managers.
+  manager: { rules: [gen, report, assign(["marketing_manager", "data_manager", "product_manager", "ops_manager"])], denied: [], spaces: B },
+  marketing_manager: { rules: [gen, report, assign(["script_writer", "video_creator", "content_reviewer"]), { action: "social.publish", decision: "approval" }], denied: [], spaces: B },
+  data_manager: { rules: [gen, report, assign(["site_analyst"])], denied: [], spaces: B },
+  product_manager: { rules: [gen, report, assign(["bug_investigator"])], denied: [], spaces: B },
+  script_writer: { rules: [gen], denied: [], spaces: B },
+  video_creator: { rules: [gen], denied: [], spaces: B },
+  content_reviewer: { rules: [gen, report], denied: [], spaces: B },
+  site_analyst: { rules: [gen, { action: "analytics.read", decision: "allow" }, { action: "memory.read", decision: "allow" }], denied: [], spaces: B },
+  bug_investigator: { rules: [gen, { action: "memory.read", decision: "allow" }], denied: [], spaces: B },
 };
+
+/** True when an organization from the first version exists and the department-manager update was not applied yet. */
+export function orgUpdateAvailable(core: Core): boolean {
+  if (!core.agents.list().length) return false;
+  return AGENTS.some((s) => {
+    const a = core.agents.get(s.id);
+    return !!a && (a.role !== s.role || (a.reportsTo ?? undefined) !== s.reportsTo || a.pilot !== (s.pilot ?? false));
+  });
+}
+
+/**
+ * Brings an existing organization to the current structure: names, reporting lines and the pilot list.
+ * Permissions are NOT changed here: each new pilot policy becomes a pending approval for the owner.
+ */
+export async function applyOrgUpdate(core: Core, owner: Actor): Promise<{ changed: string[]; policyRequests: string[] }> {
+  const changed: string[] = [];
+  for (const s of AGENTS) {
+    const a = core.agents.get(s.id);
+    if (!a) continue;
+    if ((a.reportsTo ?? undefined) !== s.reportsTo) await core.agents.setRelations(owner, s.id, { reportsTo: s.reportsTo });
+    if (a.role !== s.role || a.pilot !== (s.pilot ?? false)) await core.agents.setProfile(owner, s.id, { role: s.role, pilot: s.pilot ?? false });
+    if ((a.reportsTo ?? undefined) !== s.reportsTo || a.role !== s.role || a.pilot !== (s.pilot ?? false)) changed.push(s.id);
+  }
+  const policyRequests: string[] = [];
+  for (const [id, policy] of Object.entries(PILOT_POLICIES)) {
+    const a = core.agents.get(id);
+    if (!a) continue;
+    const cur = core.agents.current(a);
+    const want = JSON.stringify(policy);
+    if (JSON.stringify(cur.policy) === want) continue;
+    const open = core.approvals.list(200).filter((ap) => ap.agentId === id && (ap.status === "pending" || ap.status === "approved") && ap.details.action === "agent.policy");
+    const same = (ap: (typeof open)[number]) => JSON.stringify((ap.details.data as { policy?: unknown }).policy) === want && (ap.details.data as { baseVersion?: number }).baseVersion === cur.version;
+    if (open.some(same)) continue;
+    // An older request for this agent would go stale once a new version lands: withdraw unused ones first.
+    for (const ap of open) core.approvals.revoke(ap.id);
+    const ap = await core.agents.requestChange(owner, { type: "policy", agentId: id, baseVersion: cur.version, policy, reason: "עדכון מבנה: עבודה דרך מנהלי מחלקות" });
+    policyRequests.push(ap.id);
+  }
+  return { changed, policyRequests };
+}
 
 export async function seedOrganization(core: Core, owner: Actor): Promise<{ created: boolean; policyRequests: string[] }> {
   if (core.agents.list().length > 0) return { created: false, policyRequests: [] };
@@ -104,13 +145,23 @@ export const PRESETS: Record<string, { label: string; agentId: string; action: s
   bug_payment: { label: "חוקר הבאגים מנסה לבצע תשלום (ייחסם)", agentId: "bug_investigator", action: "payment.send", target: "vendor", space: "business", params: { amount: 1 } },
 };
 
-/** The fake main manager's fixed plan for any goal (stage C, simulation only). */
+/**
+ * The fake main manager's fixed plan for any goal (simulation only). The main manager talks only
+ * to department managers; each department manager hands work to its own agents and reviews it.
+ */
 export const GOAL_PLAN: { label: string; agentId: string; action: string; target: string; params: Record<string, unknown> }[] = [
   { label: "המנהל הראשי מנתח את המטרה", agentId: "manager", action: "model.generate", target: "plan", params: {} },
-  { label: "המנהל הראשי מקצה משימה לשיווק", agentId: "manager", action: "task.assign", target: "marketing_manager", params: { task: "להכין טיוטה לפי המטרה" } },
-  { label: "המנהל הראשי מבקש נתונים ממנתח האתר", agentId: "manager", action: "task.assign", target: "site_analyst", params: { task: "לבדוק נתוני תנועה רלוונטיים" } },
-  { label: "מנהל השיווק מנסח טיוטה", agentId: "marketing_manager", action: "model.generate", target: "draft", params: {} },
+  { label: "המנהל הראשי מעביר למנהל השיווק", agentId: "manager", action: "task.assign", target: "marketing_manager", params: { task: "להכין תוכן לפי המטרה" } },
+  { label: "המנהל הראשי מעביר למנהל הנתונים", agentId: "manager", action: "task.assign", target: "data_manager", params: { task: "לבדוק נתונים רלוונטיים" } },
+  { label: "מנהל השיווק מעביר לכותב התסריטים", agentId: "marketing_manager", action: "task.assign", target: "script_writer", params: { task: "תסריט קצר" } },
+  { label: "כותב התסריטים כותב תסריט", agentId: "script_writer", action: "model.generate", target: "script", params: {} },
+  { label: "מנהל השיווק מעביר לעורך הסרטונים", agentId: "marketing_manager", action: "task.assign", target: "video_creator", params: { task: "עריכת סרטון מהתסריט" } },
+  { label: "עורך הסרטונים עורך סרטון", agentId: "video_creator", action: "model.generate", target: "video", params: {} },
+  { label: "מנהל השיווק מעביר לבקר התוכן", agentId: "marketing_manager", action: "task.assign", target: "content_reviewer", params: { task: "בדיקת מקורות וזכויות" } },
+  { label: "בקר התוכן כותב חוות דעת", agentId: "content_reviewer", action: "report.write", target: "review", params: {} },
+  { label: "מנהל הנתונים מעביר למנתח האתר", agentId: "data_manager", action: "task.assign", target: "site_analyst", params: { task: "נתוני תנועה" } },
   { label: "מנתח האתר קורא נתוני תנועה", agentId: "site_analyst", action: "analytics.read", target: "site-traffic", params: {} },
+  { label: "מנהל השיווק מסכם את עבודת המחלקה", agentId: "marketing_manager", action: "report.write", target: "dept-summary", params: {} },
   { label: "המנהל הראשי כותב סיכום", agentId: "manager", action: "report.write", target: "goal-summary", params: {} },
 ];
 

@@ -126,6 +126,11 @@ export class ApprovalStore {
     return this.sql.exec("UPDATE approvals SET status = 'consumed' WHERE id = ? AND status = 'approved' RETURNING id", id).length === 1;
   }
 
+  /** Withdraws one request that was not used yet (pending, or approved but not applied). */
+  revoke(id: string): boolean {
+    return this.sql.exec("UPDATE approvals SET status = 'revoked' WHERE id = ? AND status IN ('pending','approved') RETURNING id", id).length === 1;
+  }
+
   /** §6: turning an agent off voids its open approvals; turning it back on does not restore them. */
   revokeForAgent(agentId: string): number {
     return this.sql.exec("UPDATE approvals SET status = 'revoked' WHERE agent_id = ? AND status IN ('pending','approved') RETURNING id", agentId).length;

@@ -286,6 +286,19 @@ export class AgentRegistry {
     a.reportsTo = draft.reportsTo;
     a.dependsOn = draft.dependsOn;
     this.agents.set(a.id, a);
+    await this.audit.append({ actor: "owner", action: "agent.relations", target: a.id, result: "ok", detail: { reportsTo: a.reportsTo ?? null } });
+  }
+
+  /** Owner renames an agent's role or moves it in or out of the pilot. Permissions are untouched. */
+  async setProfile(actor: Actor, agentId: string, p: { role?: string; pilot?: boolean }) {
+    this.owner(actor);
+    const a = this.mustGet(agentId);
+    const role = p.role?.trim();
+    if (p.role !== undefined && (!role || role.length > 60)) throw new Forbidden("bad_role", "שם תפקיד לא תקין");
+    if (role) a.role = role;
+    if (p.pilot !== undefined) a.pilot = p.pilot;
+    this.agents.set(a.id, a);
+    await this.audit.append({ actor: "owner", action: "agent.profile", target: a.id, result: "ok", detail: { role: a.role, pilot: a.pilot } });
   }
 
   /** off / paused: owner or system. simulation: owner, needs a valid config. active: only through an approved "activate" change. */

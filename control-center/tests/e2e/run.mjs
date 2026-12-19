@@ -96,7 +96,7 @@ async function main() {
   await page.waitForSelector("#boot");
   await page.click("#boot");
   await page.waitForSelector("[data-approve]");
-  check("organization created; 4 pilot permission requests pending", (await page.locator("[data-approve]").count()) === 4, await msg());
+  check("organization created; 9 pilot permission requests pending", (await page.locator("[data-approve]").count()) === 9, await msg());
   const offCount = await page.locator("td", { hasText: /^כבוי$/ }).count();
   check("all 19 agents start off, with no permissions", offCount === 19, offCount + " off");
   await shot("02-org-created");
@@ -110,11 +110,12 @@ async function main() {
     const m = await msg();
     if (!m.includes("הוחל")) { console.log("apply said:", m); break; }
   }
-  check("pilot permissions approved and applied as new versions", (await page.locator("text=אין הרשאות").count()) === 15);
-  for (const id of ["manager", "marketing_manager", "site_analyst", "bug_investigator"]) {
+  check("pilot permissions approved and applied as new versions", (await page.locator("text=אין הרשאות").count()) === 10);
+  const PILOTS = ["manager", "marketing_manager", "data_manager", "product_manager", "script_writer", "video_creator", "content_reviewer", "site_analyst", "bug_investigator"];
+  for (const id of PILOTS) {
     await step(page.locator(`[data-agent="${id}"][data-mode="simulation"]`));
   }
-  check("4 pilot agents switched to simulation", (await page.locator("td", { hasText: /^סימולציה$/ }).count()) === 4);
+  check("9 pilot agents switched to simulation", (await page.locator("td", { hasText: /^סימולציה$/ }).count()) === 9);
 
   // ---------- simulations through the real policy gate ----------
   let r = await sim("manager_report");
@@ -155,62 +156,82 @@ async function main() {
   await startServer();
   await page.goto(ORIGIN + "/basic");
   await page.waitForSelector("#kill");
-  check("after server restart: still logged in, state kept", (await page.locator("td", { hasText: /^סימולציה$/ }).count()) === 4);
+  check("after server restart: still logged in, state kept", (await page.locator("td", { hasText: /^סימולציה$/ }).count()) === 9);
   check("after restart: audit chain still intact", (await page.locator("text=השרשרת תקינה").count()) === 1);
   r = await sim("mkt_publish");
   check("after restart: the published post is still not repeated", r.status === "duplicate");
 
-  // ---------- the HUD (stage C) ----------
+  // ---------- the home screen: main manager, department managers, agents ----------
   const hudHeaders = (await raw("/")).headers;
   check("HUD is served with a strict CSP (no inline scripts or styles)", (hudHeaders.get("content-security-policy") || "").includes("script-src 'self'") && !(hudHeaders.get("content-security-policy") || "").includes("unsafe"));
   const cspErrors = [];
   page.on("console", (m) => { if (m.type() === "error" && /Content Security Policy|Refused/.test(m.text())) cspErrors.push(m.text()); });
   await page.goto(ORIGIN + "/");
-  await page.waitForSelector("#node-mkt .nm");
-  check("HUD shows the 6 department slots and the core", (await page.locator(".node").count()) === 6 && (await page.locator("#core").count()) === 1);
-  check("HUD shows real state: 4/4 pilots in simulation", (await page.locator("#kpis").innerText()).includes("4/4"));
-  await page.fill("#goaltext", "להכין קמפיין לחנוכה");
-  await page.click("#goal button");
-  await page.waitForSelector("#hot line", { timeout: 10000 });
-  check("a goal to the manager lights a transfer line", true);
-  await page.waitForFunction(() => document.querySelector("#log").innerText.includes("כתיבת דוח"), null, { timeout: 30000 });
-  const logText = await page.locator("#log").innerText();
-  check("manager log shows the real steps in Hebrew", logText.includes("הקצאת משימה") && logText.includes("מנהל שיווק"), logText.slice(0, 120));
-  await shot("05-hud-goal");
-  await page.click("#node-data");
-  await page.waitForFunction(() => document.querySelector("#sector").innerText.includes("מנתח אתר"));
-  check("selecting a department shows its agents", true);
-  await page.locator('#sector [data-id="site_analyst"][data-mode="off"]').click();
-  await page.waitForFunction(() => document.querySelector('#sector [data-id="site_analyst"][data-mode="off"]')?.getAttribute("aria-pressed") === "true");
+  await page.waitForSelector("#d-mkt .deptbtn");
+  const deptReady = () => page.waitForFunction(() => window.__hudIdle());
+  check("home shows the main manager and 5 department managers around it", (await page.locator(".dept").count()) === 5 && (await page.locator("#core").count()) === 1);
+  check("department cards name the department manager", (await page.locator("#d-mkt").innerText()).includes("מנהל שיווק") && (await page.locator("#d-data").innerText()).includes("מנהל נתונים ומחקר"));
+  const status = await page.locator("#status").innerText();
+  check("status shows real state: 3 departments and 5 agents in simulation", status.includes("3 מחלקות") && status.includes("5 סוכנים פועלים"), status);
+  check("the marketing department is open with its 4 agents", (await page.locator("#dept-h").innerText()).includes("שיווק ומכירות") && (await page.locator(".pagent").count()) === 4 && (await page.locator("#pa-video_creator").innerText()).includes("עורך סרטונים"));
+  check("goals are not invented: an honest empty state", (await page.locator("#goals").innerText()).includes("עוד לא הגדרת יעדים"));
+  await page.fill("#goaltext", "שלושה סרטונים לשבוע");
+  await page.click("#goal button.primary");
+  await page.waitForFunction(() => document.querySelector("#chat").innerText.includes("העברתי למנהלי המחלקות"), null, { timeout: 15000 });
+  const said1 = await page.locator("#chat").innerText();
+  check("the manager answers in the chat: all 13 steps ran", said1.includes("13 צעדים בוצעו") && !said1.includes("נחסמו"), said1.slice(-90));
+  await page.waitForFunction(() => document.querySelector(".packet.go, .packet.back"), null, { timeout: 15000 });
+  check("work moving between managers lights a packet on the line", true);
+  await deptReady();
+  const steps = (await page.evaluate(() => window.__hudSteps())).join(" | ");
+  check("'thinking now' shows the real steps in Hebrew, through the department managers", steps.includes("מנהל ראשי · הקצאת משימה ← מנהל שיווק") && steps.includes("מנהל שיווק · הקצאת משימה ← כותב תסריטים") && steps.includes("מנהל נתונים ומחקר · הקצאת משימה ← מנתח אתר"), steps.slice(0, 160));
+  await page.waitForFunction(() => document.querySelector("#outputs").innerText.includes("סיכום מטרה"), null, { timeout: 15000 });
+  check("outputs come from what the agents really finished", (await page.locator("#outputs").innerText()).includes("בוצע בסימולציה"));
+  await shot("05-home-goal");
+  await page.click('[data-act="open-dept"][data-id="data"]');
+  await page.waitForFunction(() => document.querySelector("#dept-h").innerText.includes("נתונים ומחקר") && document.querySelector("#pa-site_analyst"));
+  check("opening a department shows its manager and agents", (await page.locator("#pm").innerText()).includes("מנהל נתונים ומחקר"));
+  await page.click('#pa-site_analyst [data-act="agent-switch"]');
+  await page.waitForFunction(() => document.querySelector('#pa-site_analyst [data-act="agent-switch"]')?.getAttribute("aria-checked") === "false");
+  check("an agent switch turns one agent off", true);
   await page.fill("#goaltext", "בדיקה עם מנתח כבוי");
-  await page.click("#goal button");
-  await page.waitForFunction(() => document.querySelector("#log").innerText.includes("נחסם: הסוכן כבוי"), null, { timeout: 30000 });
-  check("an agent that is off shows as blocked in the HUD", true);
-  await page.waitForTimeout(1600);
-  await page.waitForFunction(() => window.__hudIdle(), null, { timeout: 40000 });
-  await page.locator('#sector [data-id="site_analyst"][data-mode="simulation"]').click();
-  await page.waitForFunction(() => document.querySelector('#sector [data-id="site_analyst"][data-mode="simulation"]')?.getAttribute("aria-pressed") === "true");
+  await page.click("#goal button.primary");
+  await page.waitForFunction(() => document.querySelector("#chat").innerText.includes("1 נחסמו"), null, { timeout: 15000 });
+  check("an agent that is off is blocked by the server, and the manager says so", true);
+  await deptReady();
+  await page.click('#d-data [data-act="dept-switch"]');
+  await page.waitForFunction(() => document.querySelector('#d-data [data-act="dept-switch"]')?.getAttribute("aria-checked") === "false");
+  check("a department switch pauses the department manager", (await page.locator("#d-data").innerText()).includes("המחלקה כבויה"));
+  await page.click('#d-data [data-act="dept-switch"]');
+  await page.waitForFunction(() => document.querySelector('#d-data [data-act="dept-switch"]')?.getAttribute("aria-checked") === "true");
+  await page.click('#pa-site_analyst [data-act="agent-switch"]');
+  await page.waitForFunction(() => document.querySelector('#pa-site_analyst [data-act="agent-switch"]')?.getAttribute("aria-checked") === "true");
+  check("switching the department and the agent back on", (await page.locator("#status").innerText()).includes("5 סוכנים פועלים"));
   await page.click('[data-act="kill"]');
   await page.waitForFunction(() => document.body.classList.contains("halt"));
-  check("emergency stop from the HUD turns the whole screen to halt", !(await page.locator("#haltbar").isHidden()));
-  await shot("06-hud-halt");
+  check("emergency stop from the home screen turns the whole screen to halt", !(await page.locator("#haltbar").isHidden()) && (await page.locator("#status").innerText()).includes("עצירת חירום"));
+  await shot("06-home-halt");
   await page.click('[data-act="resume"]');
   await page.waitForFunction(() => !document.body.classList.contains("halt"));
-  check("resume from the HUD", true);
+  check("resume from the home screen", true);
   await page.waitForTimeout(1500);
   const visible = (await page.evaluate(() => document.querySelector(".wrap").innerText)).replace(/https?:\/\/\S+/g, "");
   const latin = (visible.match(/[A-Za-z]{2,}/g) || []);
-  check("HUD text is Hebrew only (no English words)", latin.length === 0, latin.slice(0, 8).join(","));
-  for (const tab of ["approvals", "agents", "audit"]) {
+  check("home text is Hebrew only (no English words)", latin.length === 0, latin.slice(0, 8).join(","));
+  const fit = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check("desktop: nothing sticks out sideways", fit <= 1, String(fit));
+  for (const tab of ["depts", "approvals", "audit", "settings"]) {
     await page.click(`[data-act="tab"][data-id="${tab}"]`);
-    await page.waitForSelector(`#tab-${tab} table`);
-    const tt = await page.locator(`#tab-${tab}`).innerText();
+    await page.waitForSelector(`#tab-${tab} .hud`);
+    const tt = (await page.locator(`#tab-${tab}`).innerText()).replace(/https?:\/\/\S+/g, "");
     const l2 = tt.match(/[A-Za-z]{2,}/g) || [];
     check(`tab "${tab}" opens and is Hebrew only`, l2.length === 0, l2.slice(0, 5).join(","));
   }
-  await page.click('[data-act="tab"][data-id="hud"]');
-  check("no CSP violations in the HUD", cspErrors.length === 0, cspErrors[0] || "");
-  await shot("07-hud");
+  check("the departments tab shows who reports to whom", (await page.locator("#tab-depts").innerText()).includes("מדווח למנהל נתונים ומחקר"));
+  await page.click('[data-act="tab"][data-id="home"]');
+  check("no CSP violations on the home screen", cspErrors.length === 0, cspErrors[0] || "");
+  await page.waitForTimeout(400);
+  await shot("07-home");
   await page.goto(ORIGIN + "/basic");
   await page.waitForSelector("#logout");
 
@@ -219,21 +240,24 @@ async function main() {
   const mctx = await browser.newContext({ ...devices["iPhone 13"], storageState: await ctx.storageState() });
   const mp = await mctx.newPage();
   await mp.goto(ORIGIN + "/");
-  await mp.waitForSelector("#mlist .mnode");
+  await mp.waitForSelector("#mdepts .mdept");
   const m = await mp.evaluate(() => {
     const vis = (sel) => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().height > 0; };
     const y = (sel) => document.querySelector(sel).getBoundingClientRect().top;
-    const btns = [...document.querySelectorAll("#mbar button")].map((b) => b.getBoundingClientRect().height);
-    return { overflow: document.documentElement.scrollWidth - window.innerWidth, map: vis("#map"), list: vis("#mlist"), nodes: document.querySelectorAll("#mlist .mnode").length,
-      bar: vis("#mbar"), btnMin: Math.min(...btns), order: y("#p-voice") < y("#p-ap") && y("#p-ap") < y("#p-log") && y("#p-log") < y("#p-map") };
+    const btns = [...document.querySelectorAll("#tabs button")].map((b) => b.getBoundingClientRect().height);
+    const nav = document.querySelector("#tabs").getBoundingClientRect();
+    return { overflow: document.documentElement.scrollWidth - window.innerWidth, map: vis("#map"), list: vis("#mdepts"), depts: document.querySelectorAll("#mdepts .mdept").length, bigmic: vis("#bigmic"),
+      bar: Math.abs(nav.bottom - window.innerHeight) < 2, btnMin: Math.min(...btns), order: y("#p-talk") < y("#p-need") && y("#p-need") < y("#p-mdepts") && y("#p-mdepts") < y("#p-out") };
   });
   check("phone: no horizontal scrolling", m.overflow <= 1, String(m.overflow));
-  check("phone: compact department list replaces the big map", !m.map && m.list && m.nodes === 5);
-  check("phone: bottom bar with talk and stop, large enough to tap", m.bar && m.btnMin >= 44, String(m.btnMin));
-  check("phone: order is voice, approvals, manager log, departments", m.order);
-  await mp.click("#m-node-data");
-  await mp.waitForFunction(() => document.querySelector("#sector")?.innerText.includes("מנתח אתר"));
-  check("phone: tapping a department shows its agents", true);
+  check("phone: a department list replaces the big map", !m.map && m.list && m.depts === 5);
+  check("phone: the brain is the big talk button", m.bigmic);
+  check("phone: tabs at the bottom, large enough to tap", m.bar && m.btnMin >= 44, String(m.btnMin));
+  check("phone: order is talk, needs you, departments, outputs", m.order);
+  if ((await mp.locator('#m-mkt [aria-expanded="true"]').count())) await mp.click('#m-mkt [data-act="open-dept"]');
+  await mp.click('#m-data [data-act="open-dept"]');
+  await mp.waitForFunction(() => document.querySelector("#m-data")?.innerText.includes("מנתח אתר"));
+  check("phone: tapping a department opens its agents with switches", (await mp.locator('#m-data .msub [role="switch"]').count()) === 3);
   const mtext = (await mp.evaluate(() => document.querySelector(".wrap").innerText)).replace(/https?:\/\/\S+/g, "");
   const ml = mtext.match(/[A-Za-z]{2,}/g) || [];
   check("phone: Hebrew only", ml.length === 0, ml.slice(0, 5).join(","));
@@ -266,15 +290,15 @@ async function main() {
     window.SpeechRecognition = FakeRec;
   });
   await vpage.goto(ORIGIN + "/");
-  await vpage.waitForSelector('[data-act="voice-toggle"]');
+  await vpage.waitForSelector('.mic[data-act="voice-toggle"]');
   const talk = async (phrase) => {
     await vpage.evaluate((p) => { window.__said = []; window.__next = p; }, phrase);
-    await vpage.click('[data-act="voice-toggle"]');
+    await vpage.click('.mic[data-act="voice-toggle"]');
     await vpage.waitForFunction(() => window.__said.length > 0, null, { timeout: 10000 });
     return vpage.evaluate(() => window.__said.join(" | "));
   };
   let said = await talk("מה המצב");
-  check("voice: a status question gets a spoken answer", said.includes("סוכני פיילוט"), said);
+  check("voice: a status question gets a spoken answer", said.includes("3 מתוך 4 מחלקות פועלות"), said);
   said = await talk("תאשר את הבקשה");
   check("voice: approvals by voice are refused", said.includes("אישורים לא נעשים בקול"), said);
   said = await talk("אה");
@@ -285,6 +309,8 @@ async function main() {
   await vpage.click('[data-act="voice-confirm"]');
   await vpage.waitForFunction(() => window.__said.some((x) => x.includes("קיבלתי")), null, { timeout: 15000 });
   check("voice: after confirmation the goal runs and the manager answers", true, (await vpage.evaluate(() => window.__said.join(" "))).slice(0, 80));
+  await vpage.click('[data-act="tab"][data-id="settings"]');
+  await vpage.waitForSelector("#vset");
   await vpage.locator(".vset summary").click();
   await vpage.selectOption("#voicesel", "he-b");
   await vpage.locator("#vrate").evaluate((el) => { el.value = "1.2"; el.dispatchEvent(new Event("change", { bubbles: true })); });
@@ -294,7 +320,7 @@ async function main() {
   check("voice: the chosen voice and speed are used", used === "he-b@1.2", used);
   const kept = await vpage.evaluate(() => [localStorage.getItem("cc_voice"), localStorage.getItem("cc_rate")].join(","));
   check("voice: the choice is remembered on this device", kept === "he-b,1.2", kept);
-  const vtext = (await vpage.locator("#voice").innerText()).replace(/https?:\/\/\S+/g, "");
+  const vtext = ((await vpage.locator("#p-voiceset").innerText()) + (await vpage.locator("#p-talk").count() ? "" : "")).replace(/https?:\/\/\S+/g, "");
   const vl = vtext.match(/[A-Za-z]{2,}/g) || [];
   check("voice panel is Hebrew only", vl.length === 0, vl.join(","));
   await vpage.close();
@@ -350,6 +376,7 @@ async function main() {
   check("during the stop the assistant cannot run a goal", r1.isError === true);
   await page.goto(ORIGIN + "/");
   await page.waitForFunction(() => document.body.classList.contains("halt"));
+  await page.click('[data-act="tab"][data-id="settings"]');
   await page.waitForFunction(() => document.querySelector("#assistants")?.innerText.includes("עוזר בדיקה"));
   check("HUD shows the stop and the connected assistant", true);
   await page.click('[data-act="resume"]');
@@ -391,7 +418,7 @@ async function main() {
   // personal key (for assistants without OAuth login)
   await page.click('[data-act="newkey"]');
   await page.waitForFunction(() => /pcc_/.test(document.querySelector("#assistants")?.innerText || ""));
-  const pkey = (await page.locator("#assistants .ap .url").innerText()).trim();
+  const pkey = (await page.locator("#assistants .confirm .url").innerText()).trim();
   const pk = await (await raw("/mcp", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + pkey }, body: JSON.stringify({ jsonrpc: "2.0", id: 5, method: "tools/list" }) })).json();
   check("a personal key created in the HUD works for MCP", (pk.result?.tools || []).length === 7);
   const pre = await raw("/mcp", { method: "OPTIONS", headers: { origin: "https://assistant.example", "access-control-request-method": "POST", "access-control-request-headers": "authorization, content-type" } });
@@ -403,10 +430,9 @@ async function main() {
   await page.waitForFunction(() => document.querySelector("#assistants")?.innerText.includes("אין עוזרים מחוברים"));
   const pk2 = await raw("/mcp", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + pkey }, body: JSON.stringify({ jsonrpc: "2.0", id: 6, method: "tools/list" }) });
   check("a disconnected personal key stops working", pk2.status === 401);
-  await page.locator('#sector').waitFor();
-  await page.click("#node-prod");
-  await page.waitForSelector('#sector [data-id="bug_investigator"][data-mode="simulation"]');
-  await page.locator('#sector [data-id="bug_investigator"][data-mode="simulation"]').click();
+  await page.click('[data-act="tab"][data-id="depts"]');
+  await page.locator('#tab-depts [data-id="bug_investigator"][data-mode="simulation"]').click();
+  await page.waitForFunction(() => document.querySelector('#tab-depts [data-id="bug_investigator"][data-mode="simulation"]')?.getAttribute("aria-pressed") === "true");
   await page.goto(ORIGIN + "/basic");
   await page.waitForSelector("#logout");
 

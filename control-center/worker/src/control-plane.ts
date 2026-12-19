@@ -9,7 +9,7 @@ import { Auth, AuthError, type Session } from "./auth";
 import { DEV } from "./dev-config";
 import { doSql } from "./do-sql";
 import { page } from "./page";
-import { PRESETS, runGoal, seedOrganization } from "./seed";
+import { applyOrgUpdate, orgUpdateAvailable, PRESETS, runGoal, seedOrganization } from "./seed";
 import { OAuth, OAuthError } from "./oauth";
 import { McpServer } from "./mcp";
 import { consentPage } from "./consent-page";
@@ -126,6 +126,12 @@ export class ControlPlane extends DurableObject<Env> {
       if (route === "POST /api/bootstrap") {
         this.needStepUp(session);
         return json(await seedOrganization(this.core, owner));
+      }
+      if (route === "POST /api/org/update") {
+        // Names, reporting lines and the pilot list change at once; new permissions only become pending requests.
+        this.needStepUp(session);
+        if (!orgUpdateAvailable(this.core)) return json({ changed: [], policyRequests: [] });
+        return json(await applyOrgUpdate(this.core, owner));
       }
       if (route === "POST /api/kill") {
         // Stopping never needs a step-up.
@@ -339,6 +345,14 @@ export class ControlPlane extends DurableObject<Env> {
       liveAdapters: c.adapters.liveCount(),
       systemUsage: c.budget.usage("system"),
       systemLimit: c.budget.getLimit("system") ?? null,
+      orgUpdateAvailable: orgUpdateAvailable(c),
+      // Work the agents finished, read from the audit log (which keeps no content, only what was done).
+      outputs: c.audit
+        .list(400)
+        .reverse()
+        .filter((e) => e.actor.startsWith("agent:") && e.result === "succeeded" && ["report.write", "model.generate", "analytics.read", "social.publish"].includes(e.action))
+        .slice(0, 6)
+        .map((e) => ({ ts: e.ts, agentId: e.actor.slice(6), action: e.action, target: e.target })),
     };
   }
 
