@@ -15,7 +15,7 @@ const ACTION = {
   "analytics.read": "קריאת נתוני אתר", "memory.read": "קריאה מהזיכרון", "payment.send": "תשלום", "message.send": "שליחת הודעה", "code.push": "שינוי קוד",
   "kill_switch.engage": "עצירת חירום", "kill_switch.release": "חידוש פעילות", "agent.mode": "שינוי מצב סוכן", "agent.create": "יצירת סוכן",
   "department.create": "יצירת מחלקה", "agent.policy.request": "בקשת הרשאות", "agent.policy.apply": "החלת הרשאות", "agent.policy": "שינוי הרשאות",
-  "agent.activate": "הפעלת סוכן", "assistant.connect": "חיבור עוזר חיצוני", "assistant.revoke": "ניתוק עוזר חיצוני", "assistant.key_created": "יצירת מפתח אישי לעוזר", "assistant.deny": "דחיית חיבור עוזר", "assistant.get_status": "עוזר: קריאת מצב", "assistant.list_agents": "עוזר: רשימת סוכנים", "assistant.list_pending_approvals": "עוזר: בקשות ממתינות", "assistant.recent_activity": "עוזר: יומן פעילות", "assistant.send_goal_to_manager": "עוזר: מטרה למנהל", "assistant.set_agent_mode": "עוזר: שינוי מצב סוכן", "assistant.emergency_stop": "עוזר: עצירת חירום", "agent.rollback": "שחזור גרסה", "agent.relations": "שינוי שיוך למנהל", "agent.profile": "עדכון שם או פיילוט", "agent.update_config": "עדכון הגדרות", "agent.archive": "ארכוב סוכן",
+  "agent.activate": "הפעלת סוכן", "assistant.connect": "חיבור עוזר חיצוני", "assistant.revoke": "ניתוק עוזר חיצוני", "assistant.key_created": "יצירת מפתח אישי לעוזר", "assistant.deny": "דחיית חיבור עוזר", "assistant.get_status": "עוזר: קריאת מצב", "assistant.list_agents": "עוזר: רשימת סוכנים", "assistant.list_pending_approvals": "עוזר: בקשות ממתינות", "assistant.recent_activity": "עוזר: יומן פעילות", "assistant.send_goal_to_manager": "עוזר: מטרה למנהל", "assistant.set_agent_mode": "עוזר: שינוי מצב סוכן", "assistant.emergency_stop": "עוזר: עצירת חירום", "assistant.open_tasks": "עוזר: קריאת משימות פתוחות", "assistant.save_draft": "עוזר: שמירת טיוטה", "brain.draft": "המוח כתב טיוטה", "agent.rollback": "שחזור גרסה", "agent.relations": "שינוי שיוך למנהל", "agent.profile": "עדכון שם או פיילוט", "agent.update_config": "עדכון הגדרות", "agent.archive": "ארכוב סוכן",
   "competitor.add": "הוספת מתחרה", "competitor.delete": "מחיקת מתחרה", "inspiration.add": "שמירה בבנק ההשראה", "inspiration.delete": "מחיקה מבנק ההשראה",
   "goal.create": "הוספת יעד", "goal.delete": "מחיקת יעד", "budget.set": "שינוי תקציב", "department.budget": "שינוי תקציב מחלקה",
   "approval.approve": "אישור", "approval.reject": "דחייה", "auth.login": "כניסה", "auth.passkey_registered": "רישום מפתח גישה",
@@ -81,6 +81,8 @@ function targetHe(t) {
   if (/^goal_/.test(t)) return "יעד";
   if (/^comp_/.test(t)) return "מתחרה";
   if (/^idea_/.test(t)) return "פריט השראה";
+  if (/^out_/.test(t)) return "תוצר";
+  if (t === "work") return "המשימות הפתוחות";
   if (/^cl_/.test(t)) return "עוזר חיצוני";
   if (t === "manager") return "המנהל הראשי";
   if (t === "agents") return "רשימת הסוכנים";

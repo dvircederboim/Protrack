@@ -449,7 +449,9 @@ async function main() {
   check("MCP initialize", init.result?.serverInfo?.name === "protrack-control");
   const tl = await rpc("tools/list", {});
   const names = (tl.result?.tools || []).map((t) => t.name);
-  check("MCP lists exactly the 7 allowed tools; no approve/activate/resume", names.length === 7 && !names.some((n) => /approve|reject|activate|resume|policy/.test(n)), names.join(","));
+  check("MCP lists exactly the 9 allowed tools; no approve/activate/resume/publish", names.length === 9 && !names.some((n) => /approve|reject|activate|resume|policy|publish/.test(n)), names.join(","));
+  const ot = (await rpc("tools/call", { name: "open_tasks", arguments: {} })).result;
+  check("assistant reads open tasks (Hebrew)", !ot.isError && ot.content[0].text.includes("יעדי השבוע"), ot.content[0].text.slice(0, 200));
   const call = async (name, args = {}) => (await rpc("tools/call", { name, arguments: args })).result;
   let r1 = await call("get_status");
   check("assistant reads status (Hebrew)", !r1.isError && r1.content[0].text.includes("סוכני פיילוט"), r1.content[0].text.split("\n")[0]);
@@ -509,7 +511,7 @@ async function main() {
   await page.waitForFunction(() => /pcc_/.test(document.querySelector("#assistants")?.innerText || ""));
   const pkey = (await page.locator("#assistants .confirm .url").innerText()).trim();
   const pk = await (await raw("/mcp", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + pkey }, body: JSON.stringify({ jsonrpc: "2.0", id: 5, method: "tools/list" }) })).json();
-  check("a personal key created in the HUD works for MCP", (pk.result?.tools || []).length === 7);
+  check("a personal key created in the HUD works for MCP", (pk.result?.tools || []).length === 9);
   const pre = await raw("/mcp", { method: "OPTIONS", headers: { origin: "https://assistant.example", "access-control-request-method": "POST", "access-control-request-headers": "authorization, content-type" } });
   check("browser-based assistants pass CORS preflight", pre.status === 204 && pre.headers.get("access-control-allow-origin") === "*");
   await page.click('[data-act="hidekey"]');

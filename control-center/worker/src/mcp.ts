@@ -26,6 +26,8 @@ const TOOLS = [
   { name: "recent_activity", description: "הפעילות האחרונה מיומן הביקורת.", inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 50 } }, additionalProperties: false } },
   { name: "send_goal_to_manager", description: "שולח מטרה למנהל הראשי. כל צעד עובר בשכבת ההרשאות; פעולות רגישות יחכו לאישור הבעלים.", inputSchema: { type: "object", properties: { text: { type: "string", minLength: 1, maxLength: 300 } }, required: ["text"], additionalProperties: false } },
   { name: "set_agent_mode", description: "משהה או מכבה סוכן. אי אפשר להפעיל סוכן מכאן: הפעלה רק אצל הבעלים.", inputSchema: { type: "object", properties: { agent_id: { type: "string" }, mode: { type: "string", enum: ["paused", "off"] } }, required: ["agent_id", "mode"], additionalProperties: false } },
+  { name: "open_tasks", description: "מה מחכה למוח: טיוטות שעדיין אין בהן תוכן, יעדי השבוע, רעיונות מבנק ההשראה שעוד לא שומשו, והמתחרים במעקב. קריאה בלבד.", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
+  { name: "save_draft", description: "שומר טקסט שכתבת כטיוטה בחדר הבקרה: לתוך טיוטה קיימת (output_id מתוך open_tasks) או כטיוטה חדשה מסוג תסריט, תוכנית, ניתוח או סיכום. טיוטה לא מתפרסמת: הבעלים בודק ומאשר. בלי מספרים, מחירים או ציטוטים שלא קיבלת מהבעלים.", inputSchema: { type: "object", properties: { output_id: { type: "string" }, kind: { type: "string", enum: ["script", "plan", "analysis", "summary"] }, title: { type: "string", minLength: 1, maxLength: 120 }, body: { type: "string", minLength: 1, maxLength: 12000 } }, required: ["title", "body"], additionalProperties: false } },
   { name: "emergency_stop", description: "עצירת חירום: חוסם את כל הסוכנים בשרת. חידוש רק אצל הבעלים עם מפתח גישה.", inputSchema: { type: "object", properties: { reason: { type: "string", maxLength: 200 } }, additionalProperties: false } },
 ];
 
@@ -65,7 +67,7 @@ export class McpServer {
             protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOLS[0],
             capabilities: { tools: { listChanged: false } },
             serverInfo: { name: "protrack-control", version: "1.0.0" },
-            instructions: "חדר הבקרה של פרוטרק, במצב סימולציה. אפשר לקרוא מצב, לשלוח מטרה למנהל הראשי, להשהות סוכן ולהפעיל עצירת חירום. אישורים, הרשאות והפעלה נשארים אצל הבעלים.",
+            instructions: "חדר הבקרה של פרוטרק, במצב סימולציה. אתה יכול לשמש כמוח: open_tasks מראה מה מחכה, ו-save_draft שומר מה שכתבת כטיוטה. אפשר גם לקרוא מצב, לשלוח מטרה למנהל הראשי, להשהות סוכן ולהפעיל עצירת חירום. פרסום, אישורים, הרשאות והפעלה נשארים אצל הבעלים.",
           });
         }
         case "ping":
@@ -151,6 +153,28 @@ export class McpServer {
         if (!c.agents.get(id)) throw new Forbidden("agent_not_found", "סוכן לא קיים");
         await c.agents.setMode(actor, id, mode);
         return `${roleOf(id)} עבר למצב ${MODE[mode]}.`;
+      }
+      case "open_tasks": {
+        if (!this.work) throw new Forbidden("unavailable", "לא זמין");
+        const t = this.work.openTasks();
+        await log("work");
+        const out: string[] = [];
+        out.push("טיוטות שמחכות לתוכן:");
+        out.push(...(t.drafts.length ? t.drafts.map((d) => `· ${d.id} · ${d.title} · ${d.body.filter((l) => l.startsWith("המטרה:") || l.startsWith("·")).join(" ")}`) : ["· אין"]));
+        out.push("יעדי השבוע:");
+        out.push(...(t.goals.length ? t.goals.map((g) => `· ${g.title}: ${g.done} מתוך ${g.target}`) : ["· אין"]));
+        out.push("רעיונות מבנק ההשראה (ללמוד מבנה, לא להעתיק):");
+        out.push(...(t.ideas.length ? t.ideas.map((i) => `· ${i.title}${i.hook ? ` · פתיחה: ${i.hook}` : ""}${i.note ? ` · ${i.note}` : ""}${i.competitor ? ` · ${i.competitor}` : ""}`) : ["· אין"]));
+        out.push("מתחרים במעקב:");
+        out.push(...(t.competitors.length ? t.competitors.map((x) => `· ${x.name}${x.note ? ` · ${x.note}` : ""} · ${x.links.map((l: { url: string }) => l.url).join(" ")}`) : ["· אין"]));
+        out.push("הנחיה: כותבים בעברית, בקול של פרוטרק (חם, קצר, גוף שני). לא ממציאים נתונים, מחירים, ציטוטים או המלצות של לקוחות.");
+        return out.join("\n");
+      }
+      case "save_draft": {
+        if (!this.work) throw new Forbidden("unavailable", "לא זמין");
+        const o = this.work.saveDraft({ outputId: a.output_id, kind: a.kind, title: a.title, body: a.body }, actorName(actor));
+        await log(o.id, { kind: o.kind });
+        return `נשמר כטיוטה: ${o.title}. הבעלים יראה אותה במסך הבית, בעמודת התוצרים.`;
       }
       case "emergency_stop": {
         await c.control.engage(actor, String(a.reason ?? "עצירת חירום מעוזר חיצוני").slice(0, 200));

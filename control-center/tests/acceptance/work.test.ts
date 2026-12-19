@@ -201,3 +201,37 @@ describe("owner decisions at work", () => {
     expect((await t.work.tick()).some((x) => x.startsWith("research"))).toBe(false);
   });
 });
+
+describe("the brain: an assistant writes drafts", () => {
+  it("lists open drafts and saves text into one, or as a new draft; never publishes", async () => {
+    const { McpServer } = await import("../../worker/src/mcp");
+    const t = await org();
+    const { core, work } = t;
+    t.clock.set(SUNDAY(9, 5));
+    await work.contentRun("2026-12-20");
+    const mcp = new McpServer(core, work);
+    const call = async (name: string, args: Record<string, unknown> = {}) => {
+      const r = await mcp.handle(new Request("https://x/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }) }), { clientId: "cl_t", name: "test" });
+      const j = (await r.json()) as { result: { content: { text: string }[]; isError?: boolean } };
+      return j.result;
+    };
+    const open = await call("open_tasks");
+    expect(open.content[0]!.text).toContain("טיוטות שמחכות לתוכן");
+    const draft = work.openTasks().drafts[0]!;
+    expect(draft).toBeTruthy();
+    const saved = await call("save_draft", { output_id: draft.id, title: "תסריט: 3 טעויות בשיחת מעקב", body: "פתיחה: ...\nסצנה 1" });
+    expect(saved.isError).toBeFalsy();
+    const after = work.list(50).find((o) => o.id === draft.id)!;
+    expect(after.status).toBe("draft");
+    expect(after.body[0]).toContain("נכתב על ידי המוח");
+    expect(work.openTasks().drafts.some((d) => d.id === draft.id)).toBe(false);
+    const fresh = await call("save_draft", { kind: "script", title: "תסריט חדש", body: "שורה" });
+    expect(fresh.isError).toBeFalsy();
+    expect(work.list(50).some((o) => o.title === "תסריט חדש" && o.agentId === "script_writer" && o.status === "draft")).toBe(true);
+    const bad = await call("save_draft", { kind: "post", title: "x", body: "y" });
+    expect(bad.isError).toBe(true);
+    await core.control.engage(t.owner(), "בדיקה");
+    expect((await call("save_draft", { kind: "script", title: "x", body: "y" })).isError).toBe(true);
+    expect(core.audit.list(200).some((e) => e.action === "brain.draft")).toBe(true);
+  });
+});

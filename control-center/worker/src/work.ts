@@ -5,6 +5,7 @@
 
 import type { Core } from "../../packages/core/src/index";
 import { newId, type Sql } from "../../packages/core/src/sql";
+import { Forbidden } from "../../packages/core/src/types";
 import { DECISIONS, dayNoOf, heDate, HE_WEEKDAY, local, weekStart } from "./decisions";
 import { FORMATS, Inspiration } from "./inspiration";
 
@@ -45,6 +46,9 @@ const KIND_OF: Record<string, OutputKind> = {
 };
 const KIND_HE: Record<OutputKind, string> = { plan: "תוכנית", script: "תסריט", video: "סרטון", review: "חוות דעת", summary: "סיכום", analysis: "ניתוח נתונים", report: "דוח", post: "פוסט וידאו" };
 const NO_BRAIN = "עדיין לא מחובר מוח (מודל שפה), ולכן אין כאן תוכן אמיתי. זו טיוטת סימולציה.";
+const BRAIN_NOTE = "נכתב על ידי המוח (Claude, דרך עוזר שחיברת). טיוטה בלבד: שום דבר לא מתפרסם בלי אישורך.";
+/** Which agent a brain draft belongs to. */
+const DRAFT_AGENT: Partial<Record<OutputKind, string>> = { script: "script_writer", plan: "marketing_manager", analysis: "market_research", summary: "marketing_manager" };
 
 export interface Step {
   label: string;
@@ -148,6 +152,46 @@ export class Work {
       } else body = [NO_BRAIN];
       this.add({ agentId: r.agentId, dept: deptOf(r.agentId), kind, title: `${KIND_HE[kind]} · ${role}`, body: [`המטרה: ${goal}`, ...body], status: "draft", taskId });
     }
+  }
+
+  // ---------- the brain (an assistant the owner connected) ----------
+  /** What is waiting for a brain: drafts that still say no model is connected, this week's goals, unused ideas and competitors. */
+  openTasks() {
+    const drafts = this.sql
+      .exec("SELECT * FROM outputs WHERE status = 'draft' AND instr(body, ?) > 0 ORDER BY ts DESC, rowid DESC LIMIT 20", NO_BRAIN)
+      .map((r) => this.row(r));
+    return { drafts, goals: this.goals(), ideas: this.insp.ideas(200).filter((i) => !i.usedAt).slice(0, 10), competitors: this.insp.competitors() };
+  }
+
+  /**
+   * Saves text an assistant wrote as a draft: either into an open simulation draft, or as a new one.
+   * A draft is never published: a post still needs the owner's approval in the HUD.
+   */
+  saveDraft(d: { outputId?: unknown; kind?: unknown; title?: unknown; body?: unknown }, by: string): Output {
+    if (this.core.control.killSwitch) throw new Forbidden("kill_switch", "עצירת חירום פעילה");
+    const title = String(d.title ?? "").replace(/\s+/g, " ").trim();
+    if (!title || title.length > 120) throw new Forbidden("bad_input", "כותרת: 1 עד 120 תווים");
+    const raw = Array.isArray(d.body) ? d.body.map(String) : String(d.body ?? "").split("\n");
+    const lines = raw.map((l) => l.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trimEnd()).filter((l, i, a) => l.trim() || (i > 0 && a[i - 1]!.trim()));
+    if (!lines.length || lines.length > 80 || lines.some((l) => l.length > 600) || lines.join("").length > 12_000) throw new Forbidden("bad_input", "תוכן: עד 80 שורות, עד 600 תווים בשורה");
+    const body = [BRAIN_NOTE, ...lines];
+    if (d.outputId !== undefined && d.outputId !== null && d.outputId !== "") {
+      const r = this.sql.exec("SELECT * FROM outputs WHERE id = ?", String(d.outputId))[0];
+      if (!r) throw new Forbidden("not_found", "תוצר לא קיים");
+      const o = this.row(r);
+      if (o.status !== "draft") throw new Forbidden("not_draft", "אפשר לכתוב רק לתוך טיוטה");
+      this.sql.exec("UPDATE outputs SET title = ?, body = ? WHERE id = ?", title, JSON.stringify(body), o.id);
+      this.core.audit.append({ actor: by, action: "brain.draft", target: o.id, result: "ok", detail: { kind: o.kind, title } });
+      return { ...o, title, body };
+    }
+    const kind = String(d.kind ?? "") as OutputKind;
+    const agentId = DRAFT_AGENT[kind];
+    if (!agentId) throw new Forbidden("bad_kind", "סוג לא נתמך: תסריט, תוכנית, ניתוח או סיכום");
+    const agent = this.core.agents.get(agentId) ?? this.core.agents.get("manager");
+    if (!agent) throw new Forbidden("no_org", "עדיין לא הוקם מבנה ארגוני");
+    const o = this.add({ agentId: agent.id, dept: agent.departmentId, kind, title, body, status: "draft" });
+    this.core.audit.append({ actor: by, action: "brain.draft", target: o.id, result: "ok", detail: { kind, title } });
+    return o;
   }
 
   // ---------- goals ----------
