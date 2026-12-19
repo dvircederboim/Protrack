@@ -3777,15 +3777,17 @@ IC.st63='<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4l-5.1 2.7 1-5.6-4.1-4
 IC.chv63='<path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/>';
 const CATN63={l:"ירידה במשקל",c:"חיטוב",b:"עלייה במסת שריר",r:"שיקום והחלמה"},CATO63="lcbr";
 let RL63=null,rlLoad63=false,rcQ63="";
-const rcF63={cat:"",types:[],kosher:false,veg:false,vegan:false,gf:false,liked:false,sort:""};
+const MTN63={b:"ארוחות בוקר",l:"ארוחות צהריים",d:"ארוחות ערב",s:"נשנושים",w:"מתוקים ועוגיות"};
+const rcF63={cat:"",meal:"",types:[],kosher:false,veg:false,vegan:false,gf:false,liked:false,sort:""};
 function rlGet63(){if(RL63)return RL63;if(!rlLoad63){rlLoad63=true;import("./recipes-lib.js").then(m=>{RL63=m.default;render();if(modal?.t==="rcl63"||modal?.t==="rcf63")renderModal()}).catch(()=>{rlLoad63=false})}return null}
 const lk63=()=>S.settings.rcLike63||(S.settings.rcLike63={});
 const hid63=()=>role==="coach"?(S.settings.rcHide63||[]):(((S.coachRecipes||[]).find(x=>x&&x.id==="_cfg")||{}).hide||[]);
 const own63=()=>(recipes22()||[]).filter(x=>x&&x.id!=="_cfg");
-function act63(){const f=rcF63;return(f.cat?1:0)+f.types.length+(f.kosher?1:0)+(f.veg?1:0)+(f.vegan?1:0)+(f.gf?1:0)+(f.liked?1:0)+(f.sort?1:0)}
+function act63(){const f=rcF63;return(f.cat?1:0)+(f.meal?1:0)+f.types.length+(f.kosher?1:0)+(f.veg?1:0)+(f.vegan?1:0)+(f.gf?1:0)+(f.liked?1:0)+(f.sort?1:0)}
 function rlList63(){const L=rlGet63();if(!L)return null;const q=rcQ63.trim(),f=rcF63,hide=hid63();
  let r=L.filter(x=>[...x.cat].some(c=>!hide.includes(c)));
  if(f.cat)r=r.filter(x=>x.cat.includes(f.cat));
+ if(f.meal)r=r.filter(x=>x.mt===f.meal);
  if(f.types.length)r=r.filter(x=>f.types.some(t=>x.t.startsWith(t)));
  if(f.kosher)r=r.filter(x=>x.t.includes("כשר")&&!x.t.includes("לא כשר"));
  if(f.veg)r=r.filter(x=>/צמחוני|טבעוני/.test(x.t));
@@ -3796,16 +3798,18 @@ function rlList63(){const L=rlGet63();if(!L)return null;const q=rcQ63.trim(),f=r
  if(f.sort==="p")r=r.slice().sort((a,b)=>b.p-a.p);else if(f.sort==="k")r=r.slice().sort((a,b)=>a.k-b.k);
  return r}
 const rlImg63=x=>`./recipes/r${x.i}.jpg`;
-function rlCard63(x){const l=lk63()[x.i];return`<button class="rl63" data-act="rl63Open" data-arg="${x.i}"><span class="rl63-i"><img alt="" loading="lazy" src="${rlImg63(x)}" onerror="this.parentNode.style.display='none'">${l?`<i class="rl63-s" aria-label="אהבתי">${ic("st63")}</i>`:""}</span><span class="rl63-b"><b>${esc(x.n)}</b><small>${x.k} קל׳ · ${x.p} ג׳ חלבון</small><small>${x.c} ג׳ פחמימות · ${x.f} ג׳ שומן</small><em>${esc(x.t)}</em></span></button>`}
+const rlEm63=x=>{const t=[x.mt?MTN63[x.mt]:"",x.t,x.ca?"ערכים מחושבים":""].filter(Boolean).join(" · ");return t?`<em>${esc(t)}</em>`:""};
+function rlCard63(x){const l=lk63()[x.i];return`<button class="rl63${x.ni?" noimg":""}" data-act="rl63Open" data-arg="${x.i}">${x.ni?"":`<span class="rl63-i"><img alt="" loading="lazy" src="${rlImg63(x)}" onerror="this.parentNode.style.display='none'">${l?`<i class="rl63-s" aria-label="אהבתי">${ic("st63")}</i>`:""}</span>`}<span class="rl63-b"><b>${esc(x.n)}</b><small>${x.k} קל׳ · ${x.p} ג׳ חלבון</small><small>${x.c} ג׳ פחמימות · ${x.f} ג׳ שומן</small>${rlEm63(x)}</span></button>`}
 const FLAGS63={kosher:"כשר",veg:"צמחוני",vegan:"טבעוני",gf:"ללא גלוטן",liked:"אהבתי"};
-function rlTags63(){const f=rcF63,t=[];if(f.cat)t.push(["cat",CATN63[f.cat]]);f.types.forEach(x=>t.push(["type:"+x,x]));Object.keys(FLAGS63).forEach(k=>{if(f[k])t.push([k,FLAGS63[k]])});if(f.sort)t.push(["sort",f.sort==="p"?"הכי הרבה חלבון":"הכי פחות קלוריות"]);
+function rlTags63(){const f=rcF63,t=[];if(f.cat)t.push(["cat",CATN63[f.cat]]);if(f.meal)t.push(["meal",MTN63[f.meal]]);f.types.forEach(x=>t.push(["type:"+x,x]));Object.keys(FLAGS63).forEach(k=>{if(f[k])t.push([k,FLAGS63[k]])});if(f.sort)t.push(["sort",f.sort==="p"?"הכי הרבה חלבון":"הכי פחות קלוריות"]);
  return t.length?`<div class="act63">${t.map(([k,n])=>`<button data-act="rcfx63" data-arg="${esc(k)}" aria-label="הסרת סינון ${esc(n)}">${esc(n)} ✕</button>`).join("")}</div>`:""}
 function rlBody63(){const L=rlList63();if(!L)return`<p class="s13 m40 mt16">טוען מתכונים…</p>`;
  const q=rcQ63.trim(),filt=act63()>0,own=own63().filter(x=>!q||String(x.name||"").includes(q)),hide=hid63();
  let h=rlTags63();
  if(!q&&!filt){
   if(own.length)h+=`<div class="rl63-sec"><div class="row"><h3 style="flex:1">מהמאמן</h3><span class="s12 m40">${own.length} מתכונים</span></div><div class="rc22-g mt8">${own.map(rcCard22).join("")}</div></div>`;
-  CATO63.split("").filter(c=>!hide.includes(c)).forEach(c=>{const items=L.filter(x=>x.cat.includes(c));if(items.length)h+=`<div class="rl63-sec"><div class="row"><h3 style="flex:1">${CATN63[c]}</h3><span class="s12 m40">${items.length} מתכונים</span></div><div class="rc22-g mt8">${items.map(rlCard63).join("")}</div></div>`})}
+  CATO63.split("").filter(c=>!hide.includes(c)).forEach(c=>{const items=L.filter(x=>x.cat.includes(c)&&!x.mt);if(items.length)h+=`<div class="rl63-sec"><div class="row"><h3 style="flex:1">${CATN63[c]}</h3><span class="s12 m40">${items.length} מתכונים</span></div><div class="rc22-g mt8">${items.map(rlCard63).join("")}</div></div>`});
+  Object.keys(MTN63).forEach(m=>{const items=L.filter(x=>x.mt===m);if(items.length)h+=`<div class="rl63-sec"><div class="row"><h3 style="flex:1">חיטוב · ${MTN63[m]}</h3><span class="s12 m40">${items.length} מתכונים</span></div><div class="rc22-g mt8">${items.map(rlCard63).join("")}</div></div>`})}
  else{const n=L.length+(filt?0:own.length);
   h+=`<div class="row mt12"><span class="s12 m40">${n} מתכונים</span></div>`;
   if(!n)h+=`<div class="card empty mt12"><span class="ico">${ic("food")}</span><p class="s13 m40">לא נמצאו מתכונים. נסו חיפוש אחר או פחות סינונים.</p></div>`;
@@ -3814,17 +3818,17 @@ function rlBody63(){const L=rlList63();if(!L)return`<p class="s13 m40 mt16">טו
 function rlTop63(){const n=act63();return`<div class="sbar63"><label class="srch63">${ic("search")}<input id="rcq63" type="search" enterkeyhint="search" autocomplete="off" placeholder="חיפוש מתכון או מצרך" value="${esc(rcQ63)}" aria-label="חיפוש מתכון"></label><button class="fbi63" data-act="rcf63Open" aria-label="סינון${n?` · ${n} פעילים`:""}">${ic("fl63")}${n?`<i>${n}</i>`:""}</button></div><div id="rcres63">${rlBody63()}</div>`}
 const _vm63=V.menu;V.menu=function(){let h=_vm63();if(nTab22!=="rc")return h;
  const k=h.search(/<div class="rc22-g mt12">|<div class="card empty mt12">/);if(k<0)return h;
- h=h.slice(0,k)+rlTop63();const tot=(RL63?RL63.length:48);
+ h=h.slice(0,k)+rlTop63();const tot=(RL63?RL63.length:98);
  return h.replace(/(data-arg="rc"[^>]*>)מתכונים(?: · \d+)?/,`$1מתכונים · ${own63().length+tot}`)};
 document.addEventListener("input",e=>{if(e.target?.id==="rcq63"){rcQ63=e.target.value;const b=document.getElementById("rcres63");if(b)b.innerHTML=rlBody63()}});
 function rlView63(x){const l=lk63()[x.i],ing=x.ing.map(g=>g[0]==="#"?`<h4 class="rl63-g">${esc(g.slice(1))}</h4>`:`<div>${esc(g)}</div>`).join("");
  const meta=[x.sv,x.tm&&"זמן הכנה: "+x.tm,x.df&&"דרגת קושי: "+x.df].filter(Boolean).join(" · ");
- return`<img class="rc22-hero" alt="" src="${rlImg63(x)}" onerror="this.style.display='none'"><h3 style="font-size:21px">${esc(x.n)}</h3><p class="s13 m55 mt4" style="line-height:1.6">${esc(x.d)}</p>
- <p class="s12 m40 mt8">${[...x.cat].map(c=>CATN63[c]).join(" · ")} · ${esc(x.t)}</p>
- <div class="rl63-n mt12"><div><b class="num">${x.k}</b><small>קל׳</small></div><div><b class="num">${x.p}</b><small>חלבון</small></div><div><b class="num">${x.c}</b><small>פחמימות</small></div><div><b class="num">${x.f}</b><small>שומן</small></div></div><p class="s12 m40 mt4" style="text-align:center">ערכים למנה אחת</p>
+ return`${x.ni?"":`<img class="rc22-hero" alt="" src="${rlImg63(x)}" onerror="this.style.display='none'">`}<h3 style="font-size:21px">${esc(x.n)}</h3>${x.d?`<p class="s13 m55 mt4" style="line-height:1.6">${esc(x.d)}</p>`:""}
+ <p class="s12 m40 mt8">${[[...x.cat].map(c=>CATN63[c]).join(" · "),x.mt?MTN63[x.mt]:"",x.t].filter(Boolean).map(esc).join(" · ")}</p>
+ <div class="rl63-n mt12"><div><b class="num">${x.k}</b><small>קל׳</small></div><div><b class="num">${x.p}</b><small>חלבון</small></div><div><b class="num">${x.c}</b><small>פחמימות</small></div><div><b class="num">${x.f}</b><small>שומן</small></div></div><p class="s12 m40 mt4" style="text-align:center">${x.ca?"ערכים למנה אחת, מחושבים לפי כמויות המרכיבים (סטייה של כ־5%)":"ערכים למנה אחת"}</p>
  ${meta?`<p class="s12 m40 mt8">${esc(meta)}</p>`:""}
  <h3 class="mt16">מצרכים</h3><div class="rc22-ing">${ing}</div>
- <h3 class="mt16">אופן ההכנה</h3>${x.st.map((s,i)=>`<p class="s14 mt8" style="line-height:1.6"><b>${i+1}.</b> ${esc(s)}</p>`).join("")}
+ <h3 class="mt16">אופן ההכנה</h3>${x.st.map((s,i)=>`<p class="s14 mt8" style="line-height:1.6">${x.st.length>1?`<b>${i+1}.</b> `:""}${esc(s)}</p>`).join("")}
  ${x.tp.length?`<div class="mt12">${x.tp.map(t=>`<p class="s13 m55 mt8" style="line-height:1.6">${esc(t)}</p>`).join("")}</div>`:""}
  ${role==="coach"?"":`<div class="rl63-like"><div><b>הכנת את המתכון?</b><small>סימון כוכב עוזר לנו להמליץ לך על מתכונים דומים</small></div><button class="rl63-star ${l?"on":""}" data-act="rl63Like" data-arg="${x.i}" aria-pressed="${!!l}" aria-label="אהבתי">${ic("st63")}</button></div>`}`}
 const chip63=(on,act,arg,t)=>`<button class="ch63${on?" on":""}" aria-pressed="${on}" data-act="${act}" data-arg="${arg}">${t}</button>`;
@@ -3834,6 +3838,7 @@ const _rm63=renderModal;renderModal=function(){const t=modal?.t;if(t!=="rcl63"&&
  const f=rcF63,vis=CATO63.split("").filter(c=>!hid63().includes(c)),n=(rlList63()||[]).length;
  mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="סינון"><div class="row"><h3 style="flex:1">סינון</h3><button class="s12 red" data-act="rcfc63" style="min-height:36px">ניקוי הכל</button></div>
  <h4 class="rl63-g">קטגוריה</h4><div class="w63">${chip63(!f.cat,"rcfs63","cat:","הכל")}${vis.map(c=>chip63(f.cat===c,"rcfs63","cat:"+c,CATN63[c])).join("")}</div>
+ <h4 class="rl63-g">סוג ארוחה</h4><div class="w63">${chip63(!f.meal,"rcfs63","meal:","הכל")}${Object.keys(MTN63).map(m=>chip63(f.meal===m,"rcfs63","meal:"+m,MTN63[m])).join("")}</div>
  <h4 class="rl63-g">כשרות ותזונה</h4><div class="w63">${chip63(f.kosher,"rcfs63","flag:kosher","כשר")}${["בשרי","חלבי","פרווה"].map(x=>chip63(f.types.includes(x),"rcfs63","type:"+x,x)).join("")}${chip63(f.veg,"rcfs63","flag:veg","צמחוני")}${chip63(f.vegan,"rcfs63","flag:vegan","טבעוני")}${chip63(f.gf,"rcfs63","flag:gf","ללא גלוטן")}</div>
  ${role==="coach"?"":`<h4 class="rl63-g">הכנתי ואהבתי</h4><div class="w63">${chip63(f.liked,"rcfs63","flag:liked","רק מתכונים שאהבתי")}</div>`}
  <h4 class="rl63-g">מיון</h4><div class="w63">${chip63(f.sort==="p","rcfs63","sort:p","חלבון, מהגבוה לנמוך")}${chip63(f.sort==="k","rcfs63","sort:k","קלוריות, מהנמוך לגבוה")}</div>
@@ -3844,14 +3849,14 @@ Object.assign(A,{
  rl63Log(id){const x=(RL63||[]).find(r=>r.i===+id);if(!x)return;logQuick22(x.n,x.k,x.p);modal=null;renderModal();render()},
  rcf63Open(){modal={t:"rcf63"};renderModal()},
  rcfd63(){modal=null;renderModal();render()},
- rcfc63(){Object.assign(rcF63,{cat:"",types:[],kosher:false,veg:false,vegan:false,gf:false,liked:false,sort:""});renderModal()},
+ rcfc63(){Object.assign(rcF63,{cat:"",meal:"",types:[],kosher:false,veg:false,vegan:false,gf:false,liked:false,sort:""});renderModal()},
  rcfs63(a){const [k,v]=String(a).split(":"),f=rcF63;
-  if(k==="cat")f.cat=v;else if(k==="sort")f.sort=f.sort===v?"":v;else if(k==="type")f.types=f.types.includes(v)?f.types.filter(x=>x!==v):[...f.types,v];else if(k==="flag")f[v]=!f[v];renderModal()},
- rcfx63(a){const f=rcF63,s=String(a);if(s==="cat")f.cat="";else if(s==="sort")f.sort="";else if(s.startsWith("type:"))f.types=f.types.filter(x=>x!==s.slice(5));else f[s]=false;render()},
+  if(k==="cat")f.cat=v;else if(k==="meal")f.meal=v;else if(k==="sort")f.sort=f.sort===v?"":v;else if(k==="type")f.types=f.types.includes(v)?f.types.filter(x=>x!==v):[...f.types,v];else if(k==="flag")f[v]=!f[v];renderModal()},
+ rcfx63(a){const f=rcF63,s=String(a);if(s==="cat")f.cat="";else if(s==="meal")f.meal="";else if(s==="sort")f.sort="";else if(s.startsWith("type:"))f.types=f.types.filter(x=>x!==s.slice(5));else f[s]=false;render()},
  rcHide63(c){const h=S.settings.rcHide63||(S.settings.rcHide63=[]);const i=h.indexOf(c);if(i<0)h.push(c);else h.splice(i,1);store.meta();render();pushRecipes22()}});
 /* coach: which library categories the trainees see */
 const _vms63=V.menus;if(_vms63)V.menus=function(){const h=_vms63(),hide=S.settings.rcHide63||[];
- const card=`<div class="card c4-p mt16"><h3>ספריית מתכונים</h3><p class="s12 m40 mt4">48 מתכונים עם תמונה, ערכים והוראות הכנה. מכבים קטגוריה כדי להסתיר אותה מהמתאמנים שלך.</p>${CATO63.split("").map(c=>`<div class="row rl63-cr"><div style="flex:1"><b>${CATN63[c]}</b></div><button class="sw63${hide.includes(c)?"":" on"}" role="switch" aria-checked="${!hide.includes(c)}" aria-label="${CATN63[c]}" data-act="rcHide63" data-arg="${c}"><i></i></button></div>`).join("")}</div>`;
+ const card=`<div class="card c4-p mt16"><h3>ספריית מתכונים</h3><p class="s12 m40 mt4">98 מתכונים עם ערכים והוראות הכנה. מכבים קטגוריה כדי להסתיר אותה מהמתאמנים שלך.</p>${CATO63.split("").map(c=>`<div class="row rl63-cr"><div style="flex:1"><b>${CATN63[c]}</b></div><button class="sw63${hide.includes(c)?"":" on"}" role="switch" aria-checked="${!hide.includes(c)}" aria-label="${CATN63[c]}" data-act="rcHide63" data-arg="${c}"><i></i></button></div>`).join("")}</div>`;
  const k=h.indexOf('<div class="card c4-p mt16 rc22-sec">');return k<0?h+card:h.slice(0,k)+card+h.slice(k)};
 /* before / after slider on the progress page */
 function pp63set(c,p){c.style.setProperty("--p",p+"%");const s=c.querySelector("[role=slider]");if(s)s.setAttribute("aria-valuenow",Math.round(p))}
