@@ -170,20 +170,20 @@ function buildHud() {
   <section class="kpis" aria-label="מצב כללי" id="kpis"></section>
   <div id="tab-hud" class="grid3">
     <aside class="side">
-      <section class="panel" aria-labelledby="sec-h"><div class="hd"><h2 id="sec-h">מחלקה</h2><span class="tag">מחלקה נבחרת</span></div><div id="sector"></div></section>
-      <section class="panel" aria-labelledby="bud-h"><div class="hd"><h2 id="bud-h">עלות היום</h2><span class="tag">תקציב</span></div><div class="gauge" id="gauge"></div></section>
-      <section class="panel" aria-labelledby="voice-h"><div class="hd"><h2 id="voice-h">דיבור עם המנהל</h2><span class="tag">קול</span></div><div class="bars" id="bars" aria-hidden="true"></div><div id="voice"></div></section>
+      <section class="panel" id="p-sec" aria-labelledby="sec-h"><div class="hd"><h2 id="sec-h">מחלקה</h2><span class="tag">מחלקה נבחרת</span></div><div id="sector"></div></section>
+      <section class="panel" id="p-bud" aria-labelledby="bud-h"><div class="hd"><h2 id="bud-h">עלות היום</h2><span class="tag">תקציב</span></div><div class="gauge" id="gauge"></div></section>
+      <section class="panel" id="p-voice" aria-labelledby="voice-h"><div class="hd"><h2 id="voice-h">דיבור עם המנהל</h2><span class="tag">קול</span></div><div class="bars" id="bars" aria-hidden="true"></div><div id="voice"></div></section>
     </aside>
     <div class="center">
-      <div class="mapbox"><div class="map" id="map"></div></div>
-      <section class="panel" aria-labelledby="log-h"><div class="hd"><h2 id="log-h">יומן המנהל הראשי</h2><span class="tag">חי · מודל דמה</span></div>
+      <div class="mapbox" id="p-map"><div class="map" id="map"></div><div class="mlist" id="mlist" aria-label="מחלקות"></div></div>
+      <section class="panel" id="p-log" aria-labelledby="log-h"><div class="hd"><h2 id="log-h">יומן המנהל הראשי</h2><span class="tag">חי · מודל דמה</span></div>
         <form id="goal" class="row"><label for="goaltext" class="sr">מטרה למנהל הראשי</label><input id="goaltext" class="field" maxlength="300" placeholder="מטרה למנהל הראשי, למשל: להכין קמפיין לחנוכה" required><button class="btn primary">שלח למנהל</button></form>
         <div class="log" id="log" aria-live="polite"></div></section>
     </div>
     <aside class="side">
-      <section class="panel" aria-labelledby="ap-h"><div class="hd"><h2 id="ap-h">ממתין לאישורך</h2><span class="tag">אבטחה</span></div><div id="aplist"></div></section>
-      <section class="panel" aria-labelledby="al-h"><div class="hd"><h2 id="al-h">התראות והחלטות</h2><span class="tag">מקובץ</span></div><div id="alerts"></div></section>
-      <section class="panel" aria-labelledby="as-h"><div class="hd"><h2 id="as-h">עוזרים חיצוניים</h2><span class="tag">חיבור</span></div><div id="assistants"></div></section>
+      <section class="panel" id="p-ap" aria-labelledby="ap-h"><div class="hd"><h2 id="ap-h">ממתין לאישורך</h2><span class="tag">אבטחה</span></div><div id="aplist"></div></section>
+      <section class="panel" id="p-al" aria-labelledby="al-h"><div class="hd"><h2 id="al-h">התראות והחלטות</h2><span class="tag">מקובץ</span></div><div id="alerts"></div></section>
+      <section class="panel" id="p-as" aria-labelledby="as-h"><div class="hd"><h2 id="as-h">עוזרים חיצוניים</h2><span class="tag">חיבור</span></div><div id="assistants"></div></section>
     </aside>
   </div>
   <div id="tab-approvals" hidden></div>
@@ -244,6 +244,8 @@ function render() {
   $("#pendingbar").hidden = !pc.length;
   $("#pendingbar").innerHTML = pc.map((r) => `<div class="pbar"><span><b>בקשת חיבור מעוזר: ${esc(r.clientName)}</b> · ודא שהקוד זהה לקוד אצל העוזר</span><span class="code num">${esc(r.code.slice(0, 3) + " " + r.code.slice(3))}</span>
     <span class="row"><button class="btn primary sm" data-act="pending-approve" data-id="${esc(r.id)}">אשר עם מפתח גישה</button><button class="btn sm" data-act="pending-deny" data-id="${esc(r.id)}">דחה</button></span></div>`).join("");
+  $("#mbar").innerHTML = `<button class="btn primary" data-act="voice-toggle">${VOICE.listening ? "מקשיב…" : "לחץ ודבר"}</button>${st.killSwitch ? '<button class="btn kill" data-act="resume">חידוש פעילות</button>' : '<button class="btn kill" data-act="kill">עצירת חירום</button>'}`;
+  $("#mbar").hidden = false;
   $("#topchips").innerHTML = `<span class="chip">סביבה: ${esc(ENV[st.env] || st.env)}</span><span class="chip"><span class="dot"></span>מצב: ${st.killSwitch ? "עצירה" : "סימולציה"}</span>
     ${st.killSwitch ? '<button class="btn kill" data-act="resume">חידוש פעילות · מפתח גישה</button>' : '<button class="btn kill" data-act="kill">עצירת חירום</button>'}<button class="btn sm" data-act="logout">יציאה</button>`;
   const tabs = [["hud", "מרכז השליטה"], ["approvals", "אישורים"], ["agents", "סוכנים"], ["audit", "יומן ביקורת"]];
@@ -259,12 +261,27 @@ function render() {
     kpi("יומן ביקורת", st.audit.brokenAt === null ? "תקין" : "שבור", `${st.audit.count} רשומות`);
 
   $("#ringtext").textContent = `ליבת הבקרה של פרוטרק · מצב ${st.killSwitch ? "עצירה" : "סימולציה"} · סוכני פיילוט ${pilots.filter((a) => a.mode === "simulation").length} מתוך ${pilots.length} · מתאמים חיים 0 · יומן ביקורת ${st.audit.brokenAt === null ? "תקין" : "שבור"} · `;
-  renderNodes(); renderSector(); renderApprovals(); renderAlerts(); renderAssistants(); if (!VOICE.listening) renderVoice(); renderGauge(); renderLog(); renderTicker();
+  renderNodes(); renderMobileList(); renderSector(); renderApprovals(); renderAlerts(); renderAssistants(); if (!VOICE.listening) renderVoice(); renderGauge(); renderLog(); renderTicker();
   if (S.tab === "approvals") renderApprovalsTab();
   if (S.tab === "agents") renderAgentsTab();
   if (S.tab === "audit") renderAuditTab();
 }
 const kpi = (label, v, sub) => `<div class="panel kpi"><div class="muted">${esc(label)}</div><div class="v num">${esc(v)}</div><div class="dim">${esc(sub)}</div></div>`;
+
+function renderMobileList() {
+  const st = S.st, box = $("#mlist"); if (!box) return;
+  const dept = Object.fromEntries(st.departments.map((d) => [d.id, d]));
+  const core = `<div class="mcore" id="m-core"><span class="mdot"></span><span><b>המנהל הראשי</b> · <span id="m-corestate">${$("#corestate")?.textContent || "מנטר"}</span></span></div>`;
+  box.innerHTML = core + SLOTS.filter((id) => id !== "new").map((id, i) => {
+    const d = dept[id]; if (!d) return "";
+    const ag = st.agents.filter((a) => a.departmentId === id);
+    const on = ag.filter((a) => a.mode === "simulation" || a.mode === "active").length;
+    return `<button class="mnode ${S.sel === id ? "sel" : ""} ${ag.length ? "" : "locked"}" id="m-node-${id}" data-act="select" data-id="${id}" aria-pressed="${S.sel === id}">
+      <span class="nm"><span>${esc(d.name)}</span><span class="num tag">0${i + 1}</span></span>
+      <span class="segs">${ag.map((a) => `<span class="${a.mode === "simulation" || a.mode === "active" ? "on" : ""}"></span>`).join("") || "<span></span>"}</span>
+      <span class="dim">${ag.length ? `${on} פועלים · ${ag.length - on} כבויים` : "נעולה · נשארת בידיך"}</span></button>`;
+  }).join("");
+}
 
 function renderNodes() {
   const st = S.st;
@@ -393,8 +410,9 @@ function voiceToggle() {
     VOICE.heard = (final || interim).trim(); renderVoice();
   };
   rec.onerror = (e) => { VOICE.note = e.error === "not-allowed" ? "אין הרשאה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן." : "שגיאה בזיהוי הדיבור. נסה שוב."; };
-  rec.onend = () => { VOICE.listening = false; $("#bars")?.classList.remove("talk"); renderVoice(); if (final.trim()) interpret(final.trim(), conf); };
+  rec.onend = () => { VOICE.listening = false; const mb = document.querySelector('#mbar [data-act="voice-toggle"]'); if (mb) mb.textContent = "לחץ ודבר"; $("#bars")?.classList.remove("talk"); renderVoice(); if (final.trim()) interpret(final.trim(), conf); };
   VOICE.rec = rec; VOICE.listening = true; VOICE.heard = ""; VOICE.note = ""; VOICE.pending = null;
+  const mb = document.querySelector('#mbar [data-act="voice-toggle"]'); if (mb) mb.textContent = "מקשיב…";
   $("#bars")?.classList.add("talk");
   renderVoice();
   try { rec.start(); } catch { VOICE.listening = false; renderVoice(); }
@@ -498,6 +516,10 @@ async function show(v) {
   banner.textContent = (v.kind === "bad" ? "נחסם · " : v.kind === "wait" ? "ממתין לאישורך · " : v.from ? "העברה · " : "פעולה · ") + v.text;
   banner.classList.toggle("bad", v.kind === "bad");
   $("#corestate").textContent = v.kind === "bad" && v.core ? "חוסם" : v.from === "core" ? "משדר" : v.to === "core" ? "קולט" : "מנטר";
+  if ($("#m-corestate")) $("#m-corestate").textContent = $("#corestate").textContent;
+  $("#m-core")?.classList.toggle("hot", v.core && v.kind !== "bad");
+  $("#m-core")?.classList.toggle("bad", v.core && v.kind === "bad");
+  if (v.from && v.from !== "core") $("#m-node-" + v.from)?.classList.add(v.kind === "bad" ? "bad" : "hot");
   core.classList.toggle("hot", v.core && v.kind !== "bad");
   core.classList.toggle("bad", v.core && v.kind === "bad");
   bars.classList.toggle("talk", v.core);
@@ -519,11 +541,12 @@ async function show(v) {
   if (!RM.matches) { for (let i = 0; i <= last.text.length; i += 3) { last.shown = last.text.slice(0, i); renderLog(); await sleep(18); } }
   last.shown = last.text; renderLog();
   await sleep(RM.matches ? 250 : 700);
-  if (v.to && v.to !== "core" && v.kind !== "bad") $("#node-" + v.to)?.classList.add("hot");
+  if (v.to && v.to !== "core" && v.kind !== "bad") { $("#node-" + v.to)?.classList.add("hot"); $("#m-node-" + v.to)?.classList.add("hot"); }
   await sleep(RM.matches ? 150 : 500);
   line?.remove();
   packet.className = "packet";
-  SLOTS.forEach((id) => $("#node-" + id)?.classList.remove("hot", "bad"));
+  SLOTS.forEach((id) => { $("#node-" + id)?.classList.remove("hot", "bad"); $("#m-node-" + id)?.classList.remove("hot", "bad"); });
+  $("#m-core")?.classList.remove("hot", "bad"); if ($("#m-corestate")) $("#m-corestate").textContent = "מנטר";
   core.classList.remove("hot", "bad"); bars.classList.remove("talk");
   $("#corestate").textContent = "מנטר";
 }

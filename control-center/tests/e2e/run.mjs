@@ -214,6 +214,34 @@ async function main() {
   await page.goto(ORIGIN + "/basic");
   await page.waitForSelector("#logout");
 
+  // ---------- phone layout ----------
+  const { devices } = require("playwright");
+  const mctx = await browser.newContext({ ...devices["iPhone 13"], storageState: await ctx.storageState() });
+  const mp = await mctx.newPage();
+  await mp.goto(ORIGIN + "/");
+  await mp.waitForSelector("#mlist .mnode");
+  const m = await mp.evaluate(() => {
+    const vis = (sel) => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().height > 0; };
+    const y = (sel) => document.querySelector(sel).getBoundingClientRect().top;
+    const btns = [...document.querySelectorAll("#mbar button")].map((b) => b.getBoundingClientRect().height);
+    return { overflow: document.documentElement.scrollWidth - window.innerWidth, map: vis("#map"), list: vis("#mlist"), nodes: document.querySelectorAll("#mlist .mnode").length,
+      bar: vis("#mbar"), btnMin: Math.min(...btns), order: y("#p-voice") < y("#p-ap") && y("#p-ap") < y("#p-log") && y("#p-log") < y("#p-map") };
+  });
+  check("phone: no horizontal scrolling", m.overflow <= 1, String(m.overflow));
+  check("phone: compact department list replaces the big map", !m.map && m.list && m.nodes === 5);
+  check("phone: bottom bar with talk and stop, large enough to tap", m.bar && m.btnMin >= 44, String(m.btnMin));
+  check("phone: order is voice, approvals, manager log, departments", m.order);
+  await mp.click("#m-node-data");
+  await mp.waitForFunction(() => document.querySelector("#sector")?.innerText.includes("מנתח אתר"));
+  check("phone: tapping a department shows its agents", true);
+  const mtext = (await mp.evaluate(() => document.querySelector(".wrap").innerText)).replace(/https?:\/\/\S+/g, "");
+  const ml = mtext.match(/[A-Za-z]{2,}/g) || [];
+  check("phone: Hebrew only", ml.length === 0, ml.slice(0, 5).join(","));
+  const man = await (await raw("/manifest.webmanifest")).json();
+  check("installable: app manifest with icons", man.display === "standalone" && man.icons.length >= 2 && (await raw("/icons/icon-192.png")).status === 200);
+  if (shots) { await mp.screenshot({ path: join(shots, "11-phone-top.png") }); await mp.screenshot({ path: join(shots, "12-phone-full.png"), fullPage: true }); }
+  await mctx.close();
+
   // ---------- voice (browser speech; recognition and synthesis are simulated here) ----------
   const vpage = await ctx.newPage();
   await vpage.addInitScript(() => {
