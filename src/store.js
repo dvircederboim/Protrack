@@ -335,6 +335,25 @@ export async function loadTraineeData(traineeUid, light = false) {
   return { workouts, weights, meals, plan, menu, messages, runs, measures, chat, photos };
 }
 
+// Result cards: the first and the latest weight (2 reads) and, when asked, the first and latest photo (2 reads).
+export async function loadResult(traineeUid, withPhotos = false) {
+  if (isDemoUid(traineeUid)) {
+    const d = await demo.data(traineeUid);
+    const ws = (d.weights || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+    const ps = (d.photos || []).filter((p) => p.src).sort((a, b) => (a.date < b.date ? -1 : 1));
+    return { w0: ws[0] || null, w1: ws.length > 1 ? ws[ws.length - 1] : null, p0: withPhotos ? ps[0] || null : null, p1: withPhotos && ps.length > 1 ? ps[ps.length - 1] : null };
+  }
+  const { f, db } = F;
+  const one = async (c, dir) => (await f.getDocs(f.query(f.collection(db, "users", traineeUid, c), f.orderBy("date", dir), f.limit(1)))).docs.map((x) => x.data())[0] || null;
+  const [w0, w1] = await Promise.all([one("weights", "asc"), one("weights", "desc")]);
+  const out = { w0, w1: w1 && w0 && w1.date !== w0.date ? w1 : null, p0: null, p1: null };
+  if (withPhotos) {
+    const [p0, p1] = await Promise.all([one("photos", "asc").catch(() => null), one("photos", "desc").catch(() => null)]);
+    out.p0 = p0; out.p1 = p1 && p0 && p1.date !== p0.date ? p1 : null;
+  }
+  return out;
+}
+
 // Coach CRM: the coach's own record of a trainee (notes, goal, payment) lives under the coach.
 export async function updateTrainee(email, patch) {
   if (DEMO) { const t = demoBuild().list.find((x) => x.email === email); if (t) Object.assign(t, patch); return; }
