@@ -19,5 +19,13 @@ class_name = "Foods"
 tag = "v2"
 new_sqlite_classes = ["Foods"]
 
+[[durable_objects.bindings]]
+name = "LIMITER"
+class_name = "Limiter"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Limiter"]
+
 [ai]
 binding = "AI"
