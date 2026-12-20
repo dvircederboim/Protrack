@@ -1,0 +1,97 @@
+name: Control center PRODUCTION (Cloudflare, manual only)
+
+# Deploys the separate control-center Worker "protrack-control" in production mode.
+# It never runs by itself: only the owner starts it (Actions → this workflow → Run workflow),
+# types PRODUCTION to confirm, and the "production" GitHub environment can require his approval.
+# It never touches the Protrack site, its Firebase, or the protrack-push worker.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type PRODUCTION to deploy"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: control-center-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event.inputs.confirm == 'PRODUCTION'
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: control-center
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit and acceptance tests
+        run: npm test
+      - name: Check required secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CONTROL_SETUP_TOKEN_PROD: ${{ secrets.CONTROL_SETUP_TOKEN_PROD }}
+        run: |
+          missing=""
+          [ -z "$CLOUDFLARE_API_TOKEN" ] && missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -z "$CLOUDFLARE_ACCOUNT_ID" ] && missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -z "$CONTROL_SETUP_TOKEN_PROD" ] && missing="$missing CONTROL_SETUP_TOKEN_PROD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing secrets:$missing. Nothing was deployed."
+            exit 1
+          fi
+          if [ ${#CONTROL_SETUP_TOKEN_PROD} -lt 24 ]; then
+            echo "::error::CONTROL_SETUP_TOKEN_PROD must be at least 24 characters. Nothing was deployed."
+            exit 1
+          fi
+      - name: Deploy (production)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npx wrangler deploy --env production
+      - name: Set the setup token (value never printed)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CONTROL_SETUP_TOKEN_PROD: ${{ secrets.CONTROL_SETUP_TOKEN_PROD }}
+          WRANGLER_SEND_METRICS: "false"
+        run: printf '%s' "$CONTROL_SETUP_TOKEN_PROD" | npx wrangler secret put SETUP_TOKEN --env production
+      - name: Instagram secrets, only if the owner added them (values never printed)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          if [ -z "$IG_ACCESS_TOKEN" ] || [ -z "$IG_USER_ID" ]; then
+            echo "No Instagram secrets: production runs without a live Instagram adapter."
+            exit 0
+          fi
+          printf '%s' "$IG_ACCESS_TOKEN" | npx wrangler secret put IG_ACCESS_TOKEN --env production
+          printf '%s' "$IG_USER_ID" | npx wrangler secret put IG_USER_ID --env production
+      - name: Instagram comment notifications, only if the owner added them (values never printed)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
+          IG_WEBHOOK_VERIFY_TOKEN: ${{ secrets.IG_WEBHOOK_VERIFY_TOKEN }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          if [ -z "$IG_APP_SECRET" ] || [ -z "$IG_WEBHOOK_VERIFY_TOKEN" ]; then
+            echo "No webhook secrets: comment notifications stay off, so no automatic replies."
+            exit 0
+          fi
+          printf '%s' "$IG_APP_SECRET" | npx wrangler secret put IG_APP_SECRET --env production
+          printf '%s' "$IG_WEBHOOK_VERIFY_TOKEN" | npx wrangler secret put IG_WEBHOOK_VERIFY_TOKEN --env production

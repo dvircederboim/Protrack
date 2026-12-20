@@ -1,0 +1,81 @@
+# Protrack AI Control Center — separate Worker. Not connected to the protrack-push worker.
+# Local only for now: `npm run dev`. Deploying needs the owner's explicit approval.
+name = "protrack-control"
+main = "worker/src/index.ts"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+
+# The HUD (web/) is served as static files; API, auth and the basic page go to the Worker.
+[assets]
+directory = "./web"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/auth/*", "/oauth/*", "/.well-known/*", "/mcp", "/basic"]
+
+[[durable_objects.bindings]]
+name = "CONTROL"
+class_name = "ControlPlane"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ControlPlane"]
+
+# Local development values. SETUP_TOKEN lives in .dev.vars (not committed).
+[vars]
+ENV = "dev"
+RP_ID = "localhost"
+ORIGIN = "http://localhost:8787"
+
+# ---------- staging (simulation only, owner passkey) ----------
+# Deployed by .github/workflows/control-center-staging.yml. ENV is not "prod", so live
+# adapters cannot even be registered: every action runs against mock adapters.
+[env.staging]
+name = "protrack-control-staging"
+workers_dev = true
+preview_urls = false
+
+[env.staging.vars]
+ENV = "staging"
+RP_ID = "protrack-control-staging.dvircederboim.workers.dev"
+ORIGIN = "https://protrack-control-staging.dvircederboim.workers.dev"
+
+[env.staging.assets]
+directory = "./web"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/auth/*", "/oauth/*", "/.well-known/*", "/mcp", "/basic"]
+
+[[env.staging.durable_objects.bindings]]
+name = "CONTROL"
+class_name = "ControlPlane"
+
+[[env.staging.migrations]]
+tag = "v1"
+new_sqlite_classes = ["ControlPlane"]
+
+# ---------- production (prepared, NOT deployed) ----------
+# Deployed only by hand, by the owner: .github/workflows/control-center-production.yml
+# (workflow_dispatch, GitHub environment "production"). ENV = "prod" is the only place a live
+# adapter can be registered, and the Instagram adapter appears only when the owner has put
+# IG_ACCESS_TOKEN and IG_USER_ID in the secret store. Its own Durable Object: no data from staging.
+[env.production]
+name = "protrack-control"
+workers_dev = true
+preview_urls = false
+
+[env.production.vars]
+ENV = "prod"
+RP_ID = "protrack-control.dvircederboim.workers.dev"
+ORIGIN = "https://protrack-control.dvircederboim.workers.dev"
+
+[env.production.assets]
+directory = "./web"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/auth/*", "/oauth/*", "/.well-known/*", "/mcp", "/basic"]
+
+[[env.production.durable_objects.bindings]]
+name = "CONTROL"
+class_name = "ControlPlane"
+
+[[env.production.migrations]]
+tag = "v1"
+new_sqlite_classes = ["ControlPlane"]
