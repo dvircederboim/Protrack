@@ -59,7 +59,7 @@ const report = { action: "report.write", decision: "allow" as const };
 export const PILOT_POLICIES: Record<string, Policy> = {
   // The main manager hands work only to department managers.
   manager: { rules: [gen, report, assign(["marketing_manager", "data_manager", "product_manager", "ops_manager"])], denied: [], spaces: B },
-  marketing_manager: { rules: [gen, report, assign(["script_writer", "video_creator", "content_reviewer"]), { action: "social.publish", decision: "approval" }], denied: [], spaces: B },
+  marketing_manager: { rules: [gen, report, assign(["script_writer", "video_creator", "content_reviewer"]), { action: "social.publish", decision: "approval" }, { action: "social.private_reply", decision: "preapproved", constraints: { targets: ["instagram"], maxPerDay: 50 } }], denied: [], spaces: B },
   data_manager: { rules: [gen, report, assign(["site_analyst", "market_research"])], denied: [], spaces: B },
   product_manager: { rules: [gen, report, assign(["bug_investigator"])], denied: [], spaces: B },
   script_writer: { rules: [gen], denied: [], spaces: B },
@@ -73,10 +73,26 @@ export const PILOT_POLICIES: Record<string, Policy> = {
 /** True when an organization from the first version exists and the department-manager update was not applied yet. */
 export function orgUpdateAvailable(core: Core): boolean {
   if (!core.agents.list().length) return false;
-  return AGENTS.some((s) => {
+  const structure = AGENTS.some((s) => {
     const a = core.agents.get(s.id);
     return !!a && (a.role !== s.role || (a.reportsTo ?? undefined) !== s.reportsTo || a.pilot !== (s.pilot ?? false));
   });
+  return structure || policyUpdates(core).length > 0;
+}
+
+/** Pilot agents whose current policy differs from the one in this version, with no open request for it yet. */
+function policyUpdates(core: Core): string[] {
+  const out: string[] = [];
+  for (const [id, policy] of Object.entries(PILOT_POLICIES)) {
+    const a = core.agents.get(id);
+    if (!a) continue;
+    const cur = core.agents.current(a);
+    const want = JSON.stringify(policy);
+    if (JSON.stringify(cur.policy) === want) continue;
+    const open = core.approvals.list(200).some((ap) => ap.agentId === id && (ap.status === "pending" || ap.status === "approved") && ap.details.action === "agent.policy" && JSON.stringify((ap.details.data as { policy?: unknown }).policy) === want && (ap.details.data as { baseVersion?: number }).baseVersion === cur.version);
+    if (!open) out.push(id);
+  }
+  return out;
 }
 
 /**

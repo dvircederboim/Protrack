@@ -275,12 +275,16 @@ export class Work {
   }
 
   /** After the owner decides on a post: approved runs it once through the gate; rejected is recorded. */
-  async afterDecision(approvalId: string, decision: "approve" | "reject") {
+  async afterDecision(approvalId: string, decision: "approve" | "reject", hooks: { published?: (o: Output & { req?: unknown }, output: unknown) => void; rejected?: (o: Output) => void } = {}) {
     const o = this.byApproval(approvalId);
     if (!o || o.status !== "waiting") return undefined;
-    if (decision === "reject") { this.setStatus(o.id, "rejected"); return "rejected"; }
+    if (decision === "reject") { this.setStatus(o.id, "rejected"); hooks.rejected?.(o); return "rejected"; }
     const r = await this.core.gate.execute(o.req as never, { reason: o.title });
-    if (r.status === "executed" || r.status === "duplicate") { this.setStatus(o.id, "published"); return "published"; }
+    if (r.status === "executed" || r.status === "duplicate") {
+      this.setStatus(o.id, "published");
+      hooks.published?.(o, r.status === "executed" ? r.output : r.previous.output);
+      return "published";
+    }
     return r.status;
   }
 

@@ -67,7 +67,8 @@ input.field { min-height: 48px; padding: 0 14px; border-radius: 12px; background
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand b { font-size: 21px; font-weight: 800; }
-.logo { width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid var(--a); color: var(--a); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 14px color-mix(in srgb, var(--a) 40%, transparent); }
+.logo { width: 40px; height: 40px; border-radius: 10px; background: #111; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 14px rgba(225, 29, 46, .35); }
+.logo img { width: 78%; height: 78%; display: block; }
 .status { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #b6ccd5; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--a); box-shadow: 0 0 8px var(--a); }
 nav.tabs { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: rgba(6, 14, 20, .7); }
@@ -252,3 +253,14 @@ body.halt .brain *, body.halt .link, body.halt .breathe, body.halt .bigmic .ring
   .msub .sw { width: 44px; height: 26px; } .msub .sw span { width: 20px; height: 20px; }
   #pendingbar .code { font-size: 26px; }
 }
+
+/* social: carousel slides and approval previews */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.slide { position: relative; display: flex; flex-direction: column; gap: 4px; }
+.slide img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+.slide > .num { position: absolute; top: 4px; inset-inline-start: 4px; background: rgba(0, 0, 0, .7); border-radius: 6px; padding: 0 6px; font-size: 13px; }
+.slide .row { justify-content: space-between; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 4px; max-width: 520px; }
+.thumbs img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 6px; display: block; }
+.cappv { white-space: pre-line; font-size: 14px; color: var(--t2, #b9c4cc); max-height: 7.5em; overflow: auto; border-inline-start: 2px solid var(--line); padding-inline-start: 10px; }

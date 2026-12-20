@@ -317,13 +317,60 @@ async function main() {
   check("home text is Hebrew only (no English words)", latin.length === 0, latin.slice(0, 8).join(","));
   const fit = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check("desktop: nothing sticks out sideways", fit <= 1, String(fit));
-  for (const tab of ["depts", "ideas", "approvals", "audit", "settings"]) {
+  for (const tab of ["depts", "ideas", "social", "approvals", "audit", "settings"]) {
     await page.click(`[data-act="tab"][data-id="${tab}"]`);
     await page.waitForSelector(`#tab-${tab} .hud`);
     const tt = (await page.locator(`#tab-${tab}`).innerText()).replace(/https?:\/\/\S+/g, "");
     const l2 = tt.match(/[A-Za-z]{2,}/g) || [];
     check(`tab "${tab}" opens and is Hebrew only`, l2.length === 0, l2.slice(0, 5).join(","));
   }
+  // ---------- carousel post and automatic private reply ----------
+  await page.click('[data-act="tab"][data-id="social"]');
+  await page.waitForSelector("#carouselform");
+  const pics = await page.evaluate(() => [0, 1, 2].map((i) => {
+    const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+    const g = c.getContext("2d"); g.fillStyle = ["#111", "#E11D2E", "#333"][i]; g.fillRect(0, 0, 1080, 1350);
+    return c.toDataURL("image/png").split(",")[1];
+  }));
+  await page.setInputFiles("#cr-files", pics.map((b, i) => ({ name: `s${i + 1}.png`, mimeType: "image/png", buffer: Buffer.from(b, "base64") })));
+  await page.waitForFunction(() => document.querySelectorAll("#tab-social .slide img").length === 3, null, { timeout: 15000 });
+  const img1 = await page.locator("#tab-social .slide img").first().getAttribute("src");
+  const served = await page.evaluate(async (u) => { const r = await fetch(u); return r.headers.get("content-type") + " " + (await r.arrayBuffer()).byteLength; }, img1);
+  check("slides are uploaded, converted to JPEG and served for Instagram", served.startsWith("image/jpeg") && Number(served.split(" ")[1]) > 1000, served);
+  check("an image upload from a foreign origin is refused", (await raw("/api/media", { method: "POST", headers: { origin: "https://evil.example", "content-type": "image/jpeg" }, body: "x" })).status === 403);
+  await page.click('#tab-social [data-act="slide-del"][data-id="2"]');
+  check("a slide can be removed before sending", (await page.locator("#tab-social .slide").count()) === 2);
+  await page.fill("#cr-caption", "המתאמן שלך לא עזב בגלל התוכנית.");
+  await page.click("#carouselform .btn.primary");
+  await page.waitForFunction(() => document.querySelector("#msg").textContent.includes("נשלח לאישור"));
+  await page.click('[data-act="tab"][data-id="approvals"]');
+  await page.waitForSelector("#tab-approvals .thumbs img");
+  const apText = await page.locator("#tab-approvals").innerText();
+  check("the approval shows the slides, the caption and the reply word", (await page.locator("#tab-approvals .thumbs img").count()) === 2 && apText.includes("המתאמן שלך לא עזב") && apText.includes("״תוכנית״"));
+  await page.locator('#tab-approvals [data-act="approve"]').first().click();
+  await page.waitForFunction(() => /פורסם|אושר/.test(document.querySelector("#msg").textContent), null, { timeout: 15000 });
+  check("after approval the carousel is published (mock adapter only)", (await msg()).includes("פורסם בסימולציה"), await msg());
+  await page.click('[data-act="tab"][data-id="social"]');
+  await page.waitForSelector("#replyform");
+  check("the reply message starts with the approved text", (await page.inputValue("#rp-msg")).startsWith("היי, תודה שהגבת!"));
+  await page.check("#rp-on");
+  await page.fill("#rp-cap", "50");
+  await page.click("#replyform .btn.primary");
+  await page.waitForFunction(() => document.querySelector("#msg").textContent.includes("הגדרות המענה נשמרו"), null, { timeout: 15000 });
+  await page.waitForSelector("#tryform");
+  await page.fill("#try-text", "״תוכנית״!");
+  await page.click("#tryform .btn");
+  await page.waitForFunction(() => document.querySelector("#msg").textContent.includes("תוצאת הניסיון"));
+  const try1 = await msg();
+  await page.fill("#try-text", "מחיר?");
+  await page.click("#tryform .btn");
+  await page.waitForFunction((a) => document.querySelector("#msg").textContent !== a, try1);
+  const try2 = await msg();
+  check("a comment with the word gets one private reply (simulated)", try1.includes("נשלח"), try1);
+  check("a comment without the word gets nothing", !try2.includes("נשלח"), try2);
+  const hook = await raw("/webhooks/instagram", { method: "POST", headers: { "content-type": "application/json", "x-hub-signature-256": "sha256=00" }, body: "{}" });
+  check("an unsigned Instagram notification is refused", hook.status === 401 || hook.status === 403 || hook.status === 503, String(hook.status));
+  await shot("10-social");
   check("the departments tab shows who reports to whom", (await page.locator("#tab-depts").innerText()).includes("מדווח למנהל נתונים ומחקר"));
   await page.click('[data-act="tab"][data-id="home"]');
   check("no CSP violations on the home screen", cspErrors.length === 0, cspErrors[0] || "");

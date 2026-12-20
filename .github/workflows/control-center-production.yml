@@ -81,3 +81,17 @@ jobs:
           fi
           printf '%s' "$IG_ACCESS_TOKEN" | npx wrangler secret put IG_ACCESS_TOKEN --env production
           printf '%s' "$IG_USER_ID" | npx wrangler secret put IG_USER_ID --env production
+      - name: Instagram comment notifications, only if the owner added them (values never printed)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
+          IG_WEBHOOK_VERIFY_TOKEN: ${{ secrets.IG_WEBHOOK_VERIFY_TOKEN }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          if [ -z "$IG_APP_SECRET" ] || [ -z "$IG_WEBHOOK_VERIFY_TOKEN" ]; then
+            echo "No webhook secrets: comment notifications stay off, so no automatic replies."
+            exit 0
+          fi
+          printf '%s' "$IG_APP_SECRET" | npx wrangler secret put IG_APP_SECRET --env production
+          printf '%s' "$IG_WEBHOOK_VERIFY_TOKEN" | npx wrangler secret put IG_WEBHOOK_VERIFY_TOKEN --env production

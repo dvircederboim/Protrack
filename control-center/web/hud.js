@@ -20,6 +20,7 @@ const ACTION = {
   "goal.create": "הוספת יעד", "goal.delete": "מחיקת יעד", "budget.set": "שינוי תקציב", "department.budget": "שינוי תקציב מחלקה",
   "approval.approve": "אישור", "approval.reject": "דחייה", "auth.login": "כניסה", "auth.passkey_registered": "רישום מפתח גישה",
   "auth.recovery_code_used": "כניסה עם קוד שחזור", recover: "שחזור אחרי קריסה",
+  "social.private_reply": "הודעה פרטית למגיב", "carousel.create": "פוסט גלילה חדש", "reply.settings": "הגדרות מענה אוטומטי", "webhook.refused": "התראה מאינסטגרם נדחתה",
 };
 const REASON = {
   kill_switch: "עצירת חירום", agent_off: "הסוכן כבוי", agent_paused: "הסוכן מושהה", agent_unknown: "סוכן לא קיים", policy_denied: "אסור במדיניות",
@@ -35,7 +36,10 @@ const DECISION = { allow: "מותר", preapproved: "מאושר מראש", approv
 const ENV = { dev: "פיתוח", test: "בדיקות", staging: "טרום-ייצור", prod: "ייצור" };
 
 // ---------- state ----------
-const S = { session: null, st: null, tab: "home", open: "mkt", lastSeq: 0, queue: [], running: false, log: [], chat: [], timers: [], built: false, panelSig: "", mapSig: "", openOut: new Set(), outSig: "" };
+const REPLY_RESULT = { sent: "נשלח", off: "דולג: המענה כבוי", too_old: "דולג: עברו 7 ימים", already: "דולג: כבר קיבל", cap: "דולג: הגיע לתקרה", unknown_outcome: "לא ידוע אם נשלח", failed: "נכשל", other_word: "דולג: מילה אחרת", not_marked: "דולג: פוסט בלי מענה", own_comment: "דולג: תגובה שלך", seen: "דולג: כבר טופל" };
+const replyResultHe = (r) => r.startsWith("blocked:") ? "נחסם: " + (REASON[r.slice(8)] || r.slice(8)) : REPLY_RESULT[r] || r;
+const DEFAULT_REPLY = "היי, תודה שהגבת!\nProTrack זו מערכת למאמנים אונליין: אתה בונה תוכנית פעם אחת, המתאמן רואה אותה בטלפון, ואתה רואה מי התאמן ומי צריך דחיפה.\nאפשר להיכנס ולראות איך זה נראה כאן:\nhttps://dvircederboim.github.io/Protrack/\nכמה מתאמנים אונליין יש לך היום? אשמח להראות לך איך זה ייראה אצלך.";
+const S = { slides: [], uploading: 0, session: null, st: null, tab: "home", open: "mkt", lastSeq: 0, queue: [], running: false, log: [], chat: [], timers: [], built: false, panelSig: "", mapSig: "", openOut: new Set(), outSig: "" };
 
 // ---------- network ----------
 async function api(path, data) {
@@ -151,6 +155,7 @@ async function boot() {
     if (t.dataset.change === "voice") { VOICE.voiceURI = t.value; localStorage.setItem("cc_voice", t.value); }
     if (t.dataset.change === "rate") { VOICE.rate = Number(t.value); localStorage.setItem("cc_rate", t.value); }
     if (t.dataset.change === "pitch") { VOICE.pitch = Number(t.value); localStorage.setItem("cc_pitch", t.value); }
+    if (t.dataset.change === "slides") addSlides([...t.files]).catch((err) => say(err.message, true)).finally(() => { t.value = ""; });
   });
   document.addEventListener("submit", onSubmit);
   document.addEventListener("toggle", (e) => { const d = e.target.closest?.("[data-out]"); if (d) d.open ? S.openOut.add(d.dataset.out) : S.openOut.delete(d.dataset.out); }, true);
@@ -224,6 +229,7 @@ function buildHome() {
   </div>
   <div id="tab-depts" hidden></div>
   <div id="tab-ideas" hidden></div>
+  <div id="tab-social" hidden></div>
   <div id="tab-approvals" hidden></div>
   <div id="tab-audit" hidden></div>
   <div id="tab-settings" hidden></div>`;
@@ -280,13 +286,14 @@ function render() {
   const agentsOn = st.agents.filter((a) => isOn(a) && a.id !== "manager" && a.reportsTo !== "manager").length;
   $("#status").textContent = st.killSwitch ? "עצירת חירום פעילה" : `${ENV[st.env] || st.env} · סימולציה · ${deptOn} מחלקות · ${agentsOn} סוכנים פועלים`;
   $("#topctl").innerHTML = (st.killSwitch ? '<button class="btn kill" data-act="resume">חידוש פעילות</button>' : '<button class="btn kill" data-act="kill">עצירת חירום</button>') + '<button class="btn sm ghost" data-act="logout">יציאה</button>';
-  const tabs = [["home", "בית"], ["depts", "מחלקות"], ["ideas", "השראה"], ["approvals", "אישורים"], ["audit", "יומן"], ["settings", "הגדרות"]];
+  const tabs = [["home", "בית"], ["depts", "מחלקות"], ["ideas", "השראה"], ["social", "רשתות"], ["approvals", "אישורים"], ["audit", "יומן"], ["settings", "הגדרות"]];
   const pend = st.approvals.filter((a) => a.status === "pending").length;
   $("#tabs").innerHTML = tabs.map(([id, n]) => `<button data-act="tab" data-id="${id}" ${S.tab === id ? 'aria-current="page"' : ""}>${n}${id === "approvals" && pend ? ` <span class="badge num">${pend}</span>` : ""}</button>`).join("");
   for (const [id] of tabs) $("#tab-" + id).hidden = S.tab !== id;
   if (S.tab === "home") { renderMap(); renderPanel(); renderMobileDepts(); renderNeed(); renderOutputs(); renderGoals(); renderReports(); renderChat(); renderThought(); if (!VOICE.listening) renderVoice(); }
   if (S.tab === "depts") renderDeptsTab();
   if (S.tab === "ideas") renderIdeasTab();
+  if (S.tab === "social") renderSocialTab();
   if (S.tab === "approvals") renderApprovalsTab();
   if (S.tab === "audit") renderAuditTab();
   if (S.tab === "settings") renderSettingsTab();
@@ -367,8 +374,8 @@ function renderNeed() {
   if (st.agents.length && want !== undefined && lim !== want) html += `<div class="needitem"><b>תקרת תקציב: ${want} ₪ לחודש</b><span class="sub">זו ההחלטה שלך. כרגע התקרה במערכת היא ${lim ?? "—"}. השינוי נשמר עם מפתח גישה.</span><button class="btn primary" data-act="budget-set" data-id="${want}">קבע ${want} ₪ לחודש</button></div>`;
   const fresh = newAlerts();
   if (fresh.length) html += `<div class="needitem alert"><b>התראות (${fresh.length})</b>${fresh.slice(0, 3).map((x) => `<span class="sub">${esc(heFix(x.message))} · ${time(x.at)}</span>`).join("")}<button class="btn sm" data-act="alerts-seen" data-id="${fresh[0].id}">ראיתי</button></div>`;
-  if (st.orgUpdateAvailable) html += `<div class="needitem"><b>עדכון מבנה הארגון</b><span class="sub">כל סוכן עובד דרך מנהל המחלקה שלו, ומחקר שוק ומתחרים מצטרף לפיילוט. ההרשאות החדשות יחכו לאישור שלך, אחת אחת.</span><button class="btn primary" data-act="org-update">עדכן עם מפתח גישה</button></div>`;
-  html += items.slice(0, 3).map((a) => `<div class="needitem"><span class="sub">${esc(agentName(a.agentId))}</span><b>${esc(ACTION[a.action] || a.action)} ← ${esc(targetHe(a.target))}</b><span class="sub">${esc(a.reason)}${a.risk ? " · " + esc(a.risk) : ""}</span>
+  if (st.orgUpdateAvailable) html += `<div class="needitem"><b>עדכון הארגון</b><span class="sub">יש שינוי במבנה או הרשאה חדשה, למשל מענה אוטומטי בהודעה פרטית למנהל השיווק. כל הרשאה חדשה תחכה לאישור שלך, אחת אחת.</span><button class="btn primary" data-act="org-update">עדכן עם מפתח גישה</button></div>`;
+  html += items.slice(0, 3).map((a) => `<div class="needitem"><span class="sub">${esc(agentName(a.agentId))}</span><b>${esc(ACTION[a.action] || a.action)} ← ${esc(targetHe(a.target))}</b><span class="sub">${esc(a.reason)}${a.risk ? " · " + esc(a.risk) : ""}</span>${postPreview(a)}
     <div class="row">${a.status === "pending" ? `<button class="btn primary" data-act="approve" data-id="${a.id}">אשר</button><button class="btn" data-act="reject" data-id="${a.id}">דחה</button>` : `<button class="btn primary" data-act="apply" data-id="${a.id}">החל את השינוי</button>`}</div></div>`).join("");
   if (items.length > 3) html += `<button class="btn sm" data-act="tab" data-id="approvals">עוד ${items.length - 3} בקשות במסך האישורים</button>`;
   $("#need").innerHTML = html || `<p class="muted">אין שום דבר שמחכה לך.</p>`;
@@ -377,7 +384,7 @@ function renderNeed() {
 }
 
 /** D-12: these kinds reach the owner at once; seen ones are hidden. */
-const IMMEDIATE = ["budget_warning", "budget_stop", "escalation", "security", "policy_block", "approval_stale", "unknown_outcome"];
+const IMMEDIATE = ["budget_warning", "budget_stop", "escalation", "security", "policy_block", "approval_stale", "unknown_outcome", "reply_cap"];
 function newAlerts() { const st = S.st; return (st.alerts || []).filter((a) => IMMEDIATE.includes(a.kind) && a.id > (st.alertsSeen || 0)); }
 const OUT_STATUS = { draft: ["טיוטה בסימולציה", "ok"], waiting: ["מחכה לאישורך", "wait"], published: ["פורסם בסימולציה", "ok"], rejected: ["נדחה", "bad"] };
 function outRow(o) {
@@ -542,7 +549,7 @@ function renderDeptsTab() {
   if (vals.ad && $("#w-dept")) $("#w-dept").value = vals.ad;
 }
 function renderApprovalsTab() {
-  const rows = S.st.approvals.map((a) => `<tr><td>${esc(agentName(a.agentId))}</td><td>${esc(ACTION[a.action] || a.action)} ← ${esc(targetHe(a.target))}<div class="dim">${esc(a.reason)}</div></td><td>${STATUS[a.status] || a.status}<div class="dim">עד ${new Date(a.expiresAt).toLocaleString("he-IL")}</div></td>
+  const rows = S.st.approvals.map((a) => `<tr><td>${esc(agentName(a.agentId))}</td><td>${esc(ACTION[a.action] || a.action)} ← ${esc(targetHe(a.target))}<div class="dim">${esc(a.reason)}</div>${a.status === "pending" ? postPreview(a) : ""}</td><td>${STATUS[a.status] || a.status}<div class="dim">עד ${new Date(a.expiresAt).toLocaleString("he-IL")}</div></td>
     <td>${a.status === "pending" ? `<div class="row"><button class="btn primary sm" data-act="approve" data-id="${a.id}">אשר</button><button class="btn sm" data-act="reject" data-id="${a.id}">דחה</button></div>` : a.isChange && a.status === "approved" ? `<button class="btn primary sm" data-act="apply" data-id="${a.id}">החל</button>` : ""}</td></tr>`).join("");
   $("#tab-approvals").innerHTML = `<section class="hud"><div class="hdr"><span class="cap">מרכז אישורים</span><span class="dim">${S.st.approvals.length} בקשות</span></div><div class="scroll"><table class="t"><thead><tr><th>סוכן</th><th>פעולה</th><th>מצב</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">אין בקשות.</td></tr>'}</tbody></table></div></section>`;
 }
@@ -593,6 +600,81 @@ function renderIdeasTab() {
   </div>`;
 }
 const EVENT = { pending: "בקשת חיבור ממתינה לאישורך", register: "עוזר נרשם", authorize: "נפתח דף אישור", token: "העוזר קיבל אישור גישה", unauthorized: "פנייה בלי הרשאה תקפה", error: "שגיאה בתהליך החיבור", call: "קריאה מעוזר מחובר" };
+/** The slides, caption and reply word of a post, on its approval card. */
+function postPreview(a) {
+  if (!a.images?.length) return "";
+  return `<div class="thumbs">${a.images.map((id, i) => `<img src="/media/${esc(id)}.jpg" alt="שקופית ${i + 1}" loading="lazy">`).join("")}</div>
+    ${a.caption ? `<div class="cappv">${esc(a.caption)}</div>` : ""}${a.keyword ? `<span class="sub">מענה אוטומטי למי שמגיב ״${esc(a.keyword)}״</span>` : ""}`;
+}
+
+// ---------- social: carousel posts and the automatic private reply ----------
+/** A picture file → JPEG bytes under the server's limit (Instagram takes JPEG). */
+async function toJpeg(file) {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1440 / bmp.width);
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+  const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+  for (const q of [0.92, 0.85, 0.75, 0.6]) {
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", q));
+    if (blob && blob.size <= 1_150_000) return blob;
+  }
+  throw new Error("התמונה גדולה מדי גם אחרי דחיסה");
+}
+async function addSlides(files) {
+  const room = 10 - S.slides.length;
+  if (!files.length) return;
+  if (files.length > room) say(`אפשר עד 10 שקופיות. נוספו ${Math.max(room, 0)} הראשונות.`, true);
+  for (const f of files.slice(0, Math.max(room, 0))) {
+    S.uploading++; renderSocialTab(true);
+    try {
+      const body = await toJpeg(f);
+      const r = await fetch("/api/media", { method: "POST", credentials: "same-origin", headers: { "content-type": "image/jpeg" }, body });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.message || "ההעלאה נכשלה");
+      S.slides.push({ id: j.id, name: f.name });
+    } finally { S.uploading--; }
+  }
+  renderSocialTab(true);
+}
+function renderSocialTab(force) {
+  if (!force && typing("#tab-social")) return;
+  const st = S.st, rp = st.replies || { settings: {}, log: [], posts: [] }, set = rp.settings || {};
+  // Keep what the owner typed across re-renders.
+  const keep = (sel, dflt) => { const e = $(sel); return e ? e.value : dflt; };
+  const cap = keep("#cr-caption", ""), kw = keep("#cr-kw", "תוכנית"), msg = keep("#rp-msg", set.message || DEFAULT_REPLY), capN = keep("#rp-cap", String(set.cap || 50));
+  const slides = S.slides.map((sl, i) => `<div class="slide"><img src="/media/${esc(sl.id)}.jpg" alt="שקופית ${i + 1}"><span class="num">${i + 1}</span>
+    <span class="row"><button type="button" class="btn sm ghost" data-act="slide-up" data-id="${i}" aria-label="הזז קדימה"${i ? "" : " disabled"}>→</button><button type="button" class="btn sm ghost" data-act="slide-del" data-id="${i}" aria-label="הסר שקופית ${i + 1}">✕</button></span></div>`).join("");
+  const posts = (rp.posts || []);
+  $("#tab-social").innerHTML = `<div class="stack">
+  <section class="hud" id="p-carousel"><div class="hdr"><span class="cap">פוסט גלילה חדש</span><span class="dim">${S.slides.length} מתוך 10</span></div>
+    <form id="carouselform" class="stack">
+      <label class="btn" for="cr-files">בחירת שקופיות (לפי הסדר)</label><input id="cr-files" type="file" accept="image/*" multiple data-change="slides" class="vh">
+      ${S.uploading ? `<p class="dim">מעלה ${S.uploading} תמונות…</p>` : ""}
+      ${slides ? `<div class="slides">${slides}</div>` : '<p class="dim">2 עד 10 תמונות, לפי הסדר שבו ייגללו. כל תמונה מוקטנת ונשמרת כאן עד שבוע אחרי הפרסום.</p>'}
+      <label class="dim" for="cr-caption">כיתוב</label><textarea id="cr-caption" class="field" maxlength="2200" rows="5">${esc(cap)}</textarea>
+      <label class="dim" for="cr-kw">מילה שמפעילה מענה אוטומטי (ריק: בלי מענה)</label><input id="cr-kw" class="field" maxlength="30" value="${esc(kw)}">
+      <button class="btn primary"${S.slides.length < 2 || S.uploading ? " disabled" : ""}>שליחה לאישור</button>
+      <p class="dim">מנהל השיווק יבקש אישור עם כל השקופיות והכיתוב. שום דבר לא מתפרסם לפני שתאשר.</p>
+    </form></section>
+  <section class="hud" id="p-reply"><div class="hdr"><span class="cap">מענה אוטומטי</span><span class="dim">${set.enabled ? `פעיל · היום ${rp.sentToday || 0} מתוך ${set.cap}` : "כבוי"}</span></div>
+    <form id="replyform" class="stack">
+      <label class="row"><input type="checkbox" id="rp-on" ${set.enabled ? "checked" : ""}> לשלוח הודעה פרטית אחת למי שמגיב את המילה</label>
+      <label class="dim" for="rp-msg">נוסח ההודעה</label><textarea id="rp-msg" class="field" maxlength="1000" rows="7">${esc(msg)}</textarea>
+      <label class="dim" for="rp-cap">תקרה ביום (עד 50)</label><input id="rp-cap" class="field num" type="number" min="1" max="50" value="${esc(capN)}">
+      <button class="btn primary">שמור עם מפתח גישה</button>
+      ${set.enabled ? '<button type="button" class="btn" data-act="reply-off">כבה עכשיו</button>' : ""}
+      <p class="dim">הנוסח הוא אישור מראש: כל שינוי בו דורש מפתח גישה. הודעה אחת לכל אדם בכל פוסט, בתוך 7 ימים מהתגובה. אין הודעות המשך. עצירת חירום עוצרת גם את המענה.</p>
+      ${rp.webhookReady ? "" : '<p class="dim">החיבור שמודיע על תגובות מאינסטגרם עוד לא הוגדר. צריך סביבת ייצור ושני סודות של אפליקציית מטא (פירוט במסמך הייצור).</p>'}
+    </form></section>
+  <section class="hud" id="p-replylog"><div class="hdr"><span class="cap">יומן המענה</span></div>
+    <div class="list">${(rp.log || []).map((l) => `<div><span>${esc(l.username || "—")} · ״${esc(l.text)}״</span><span class="dim">${esc(replyResultHe(l.result))} · ${time(l.ts)}</span></div>`).join("") || '<div><span class="muted">עדיין אין תגובות.</span></div>'}</div>
+    ${posts.length ? `<div class="dim">פוסטים עם מענה: ${posts.map((p) => `״${esc(p.keyword)}״`).join(", ")}</div>` : ""}
+    ${rp.canTry && posts.length ? `<form id="tryform" class="row"><label class="vh" for="try-text">תגובה לניסיון</label><input id="try-text" class="field" placeholder="תגובה לניסיון, למשל: תוכנית" maxlength="100"><select id="try-post" class="field" aria-label="פוסט">${posts.map((p) => `<option value="${esc(p.mediaKey)}">״${esc(p.keyword)}״</option>`).join("")}</select><button class="btn sm">נסה</button></form><p class="dim">ניסיון בסימולציה: לא נשלח שום דבר החוצה.</p>` : ""}
+  </section>
+  </div>`;
+}
+
 function renderSettingsTab() {
   if (typing("#tab-settings")) return;
   const st = S.st, list = st.assistants || [], url = location.origin + "/mcp";
@@ -791,6 +873,9 @@ async function onClick(ev) {
       case "idea-del": await api(`/api/inspiration/${id}/delete`, {}); say("נמחק מהבנק."); break;
       case "research-run": { const r = await act("/api/research/run", {}); say(r.report ? "דוח ההשראה מוכן והועבר לשיווק." : "הדוח לא הוכן: אחד הסוכנים בדרך לא פועל."); break; }
       case "goal-del": await act(`/api/goals/${id}/delete`, {}); say("היעד נמחק."); break;
+      case "slide-del": S.slides.splice(Number(id), 1); return renderSocialTab(true);
+      case "slide-up": { const i = Number(id); if (i > 0) [S.slides[i - 1], S.slides[i]] = [S.slides[i], S.slides[i - 1]]; return renderSocialTab(true); }
+      case "reply-off": await api("/api/replies/settings", { enabled: false }); say("המענה האוטומטי כבוי."); break;
       default: return;
     }
     await refresh(); render(); poll();
@@ -824,6 +909,19 @@ async function onSubmit(ev) {
     if (f.id === "ideaform") {
       await api("/api/inspiration", { url: $("#i-url").value, title: $("#i-title").value, competitorId: $("#i-comp").value, format: $("#i-format").value, hook: $("#i-hook").value, note: $("#i-note").value });
       say("נשמר בבנק ההשראה."); document.activeElement?.blur(); await refresh(); return render();
+    }
+    if (f.id === "carouselform") {
+      const r = await api("/api/carousel", { media: S.slides.map((x) => x.id), caption: $("#cr-caption").value, keyword: $("#cr-kw").value });
+      S.slides = []; $("#cr-caption").value = ""; document.activeElement?.blur();
+      say(r.approvalId ? "הפוסט נשלח לאישור. הוא מחכה לך במסך האישורים." : "נשמר."); await refresh(); return render();
+    }
+    if (f.id === "replyform") {
+      await act("/api/replies/settings", { enabled: $("#rp-on").checked, message: $("#rp-msg").value, cap: Number($("#rp-cap").value) });
+      document.activeElement?.blur(); say("הגדרות המענה נשמרו."); await refresh(); return renderSocialTab(true);
+    }
+    if (f.id === "tryform") {
+      const r = await api("/api/replies/try", { mediaKey: $("#try-post").value, text: $("#try-text").value });
+      say("תוצאת הניסיון: " + replyResultHe(r.result)); await refresh(); return renderSocialTab(true);
     }
     if (f.id === "budgetform") { const v = Number($("#b-month").value); await act("/api/budget", { monthly: v }); say(`התקרה נקבעה: ${v} ₪ לחודש.`); await refresh(); return render(); }
     if (f.id === "newagent") {

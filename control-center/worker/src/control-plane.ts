@@ -16,6 +16,7 @@ import { FORMATS } from "./inspiration";
 import { OAuth, OAuthError } from "./oauth";
 import { McpServer } from "./mcp";
 import { InstagramAdapter } from "./instagram";
+import { commentsOf, Social, verifySignature } from "./social";
 import { consentPage } from "./consent-page";
 
 export interface Env {
@@ -27,6 +28,10 @@ export interface Env {
   /** Production only, from the secret store. Without both, no live Instagram adapter exists. */
   IG_ACCESS_TOKEN?: string;
   IG_USER_ID?: string;
+  /** Meta app secret: checks that a webhook really came from Instagram. Without it, webhooks are refused. */
+  IG_APP_SECRET?: string;
+  /** The word Meta echoes back once when the webhook is set up. */
+  IG_WEBHOOK_VERIFY_TOKEN?: string;
   ASSETS: Fetcher;
 }
 
@@ -38,6 +43,7 @@ export class ControlPlane extends DurableObject<Env> {
   private oauth: OAuth;
   private mcp: McpServer;
   private work: Work;
+  private social: Social;
   private alarmChecked = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -59,11 +65,12 @@ export class ControlPlane extends DurableObject<Env> {
       this.core.adapters.register(new MockAdapter(name, external, (r) => ({ output: { simulated: true, action: r.action, target: r.target }, actualCost: 0 })));
     }
     if (env.ENV === "prod" && env.IG_ACCESS_TOKEN && env.IG_USER_ID) {
-      this.core.adapters.register(new InstagramAdapter({ accessToken: env.IG_ACCESS_TOKEN, userId: env.IG_USER_ID }));
+      this.core.adapters.register(new InstagramAdapter({ accessToken: env.IG_ACCESS_TOKEN, userId: env.IG_USER_ID, mediaBase: env.ORIGIN }));
     }
     this.auth = new Auth(sql, env, () => Date.now());
     this.oauth = new OAuth(sql, () => Date.now());
     this.work = new Work(this.core, () => Date.now());
+    this.social = new Social(this.core, this.work, () => Date.now(), { ownAccountId: env.IG_USER_ID });
     this.mcp = new McpServer(this.core, this.work);
   }
 
@@ -71,6 +78,7 @@ export class ControlPlane extends DurableObject<Env> {
   async alarm() {
     try {
       await this.work.tick();
+      this.social.purge();
     } finally {
       await this.ctx.storage.setAlarm(Date.now() + 15 * 60_000);
     }
@@ -86,10 +94,18 @@ export class ControlPlane extends DurableObject<Env> {
     await this.ensureAlarm();
     try {
       if (req.method === "GET" && url.pathname === "/basic") return this.html();
+      // ---------- public: slides for Instagram, and Instagram's comment webhook ----------
+      const mm = url.pathname.match(/^\/media\/(m[0-9a-f]{32})\.jpg$/);
+      if (req.method === "GET" && mm) {
+        const bytes = this.social.getMedia(mm[1]!);
+        if (!bytes) return new Response("not found", { status: 404 });
+        return new Response(bytes, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" } });
+      }
+      if (url.pathname === "/webhooks/instagram") return this.webhook(req, url);
       // ---------- external assistants: OAuth 2.1 + MCP (server-to-server, no cookies) ----------
       const pub = await this.assistantRoutes(req, url);
       if (pub) return pub;
-      if (req.method === "POST") this.checkPost(req);
+      if (req.method === "POST") this.checkPost(req, url.pathname === "/api/media");
       const token = cookie(req, COOKIE);
       const session = await this.auth.session(token);
       const route = `${req.method} ${url.pathname}`;
@@ -224,6 +240,32 @@ export class ControlPlane extends DurableObject<Env> {
         const r = await this.work.contentRun(`now-${Date.now()}`);
         return json({ results: r.results, post: r.post?.id ?? null });
       }
+      if (route === "POST /api/media") {
+        // One slide, as raw JPEG bytes (the HUD converts PNG to JPEG before sending).
+        const buf = new Uint8Array(await req.arrayBuffer());
+        const r = await this.social.putMedia(buf);
+        return json(r);
+      }
+      if (route === "POST /api/carousel") {
+        const b = await body<{ media?: unknown; caption?: unknown; keyword?: unknown }>(req);
+        const r = await this.social.createCarousel(b);
+        await this.core.audit.append({ actor: "owner", action: "carousel.create", target: r.output.id, result: "ok", detail: { slides: Array.isArray(b.media) ? b.media.length : 0 } });
+        return json({ id: r.output.id, approvalId: r.approvalId });
+      }
+      if (route === "POST /api/replies/settings") {
+        // The reply text is a standing approval: changing it needs a fresh passkey. Turning it off never does.
+        const b = await body<{ enabled?: unknown; cap?: unknown; message?: unknown }>(req);
+        if (!(b.enabled === false && b.message === undefined && b.cap === undefined)) this.needStepUp(session);
+        const s = this.social.setSettings(b);
+        await this.core.audit.append({ actor: "owner", action: "reply.settings", target: "instagram", result: "ok", detail: { enabled: s.enabled, cap: s.cap, messageHash: s.message ? (await sha(s.message)).slice(0, 16) : null } });
+        return json(s);
+      }
+      if (route === "POST /api/replies/try" && this.env.ENV !== "prod") {
+        // Outside production only: play a comment as if Instagram had sent it, to see the flow.
+        const b = await body<{ mediaKey?: string; text?: string }>(req);
+        const result = await this.social.handleComment({ id: `try_${Date.now()}`, fromId: `try_${Math.floor(Math.random() * 1e6)}`, username: "בדיקה", mediaKey: String(b.mediaKey ?? ""), text: String(b.text ?? "").slice(0, 300), ts: Date.now() });
+        return json({ result });
+      }
       if (route === "POST /api/budget") {
         // Budget changes are the owner's only, with a fresh passkey.
         this.needStepUp(session);
@@ -275,7 +317,10 @@ export class ControlPlane extends DurableObject<Env> {
         const ap = this.core.approvals.decide(owner, m[1]!, b.decision);
         await this.core.audit.append({ actor: "owner", action: `approval.${b.decision}`, target: ap.id, result: "ok", actionHash: ap.actionHash });
         // A post the owner approved runs once now; a rejected one is marked.
-        const post = await this.work.afterDecision(ap.id, b.decision);
+        const post = await this.work.afterDecision(ap.id, b.decision, {
+          published: (o, output) => this.social.onPublished(o, output),
+          rejected: (o) => this.social.onRejected(o.id),
+        });
         return json({ ...ap, post });
       }
       m = url.pathname.match(/^\/api\/approvals\/([a-z0-9_]+)\/apply$/);
@@ -430,6 +475,25 @@ export class ControlPlane extends DurableObject<Env> {
     return undefined;
   }
 
+  /** Instagram's comment notifications. Verified with the app secret; anything else is refused. */
+  private async webhook(req: Request, url: URL): Promise<Response> {
+    if (req.method === "GET") {
+      const ok = url.searchParams.get("hub.mode") === "subscribe" && !!this.env.IG_WEBHOOK_VERIFY_TOKEN && url.searchParams.get("hub.verify_token") === this.env.IG_WEBHOOK_VERIFY_TOKEN;
+      return ok ? new Response(url.searchParams.get("hub.challenge") ?? "", { headers: { "content-type": "text/plain" } }) : new Response("forbidden", { status: 403 });
+    }
+    if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
+    const raw = await req.text();
+    if (raw.length > 256_000) return new Response("too large", { status: 413 });
+    if (!this.env.IG_APP_SECRET || !(await verifySignature(raw, req.headers.get("x-hub-signature-256"), this.env.IG_APP_SECRET))) {
+      await this.core.audit.append({ actor: "system:webhook", action: "webhook.refused", target: "instagram", result: "blocked:bad_signature" });
+      return new Response("forbidden", { status: 403 });
+    }
+    let parsed: unknown;
+    try { parsed = JSON.parse(raw); } catch { return new Response("bad json", { status: 400 }); }
+    for (const c of commentsOf(parsed, Date.now())) await this.social.handleComment(c);
+    return new Response("ok");
+  }
+
   private needStepUp(s: Session) {
     if (!s.stepUpAt || Date.now() - s.stepUpAt > DEV.stepUpWindowMs) throw new Forbidden("step_up_required", "נדרש אימות מפתח גישה מחדש");
   }
@@ -439,9 +503,10 @@ export class ControlPlane extends DurableObject<Env> {
   }
 
   /** CSRF defence: state-changing requests must be JSON from our own origin. */
-  private checkPost(req: Request) {
+  private checkPost(req: Request, image = false) {
     if (req.headers.get("origin") !== this.env.ORIGIN) throw new AuthError(403, "bad_origin", "בקשה ממקור לא מורשה.");
-    if (!(req.headers.get("content-type") ?? "").startsWith("application/json")) throw new AuthError(415, "json_only", "נדרש JSON.");
+    const ct = req.headers.get("content-type") ?? "";
+    if (image ? ct !== "image/jpeg" : !ct.startsWith("application/json")) throw new AuthError(415, "json_only", image ? "נדרשת תמונת JPEG." : "נדרש JSON.");
   }
 
   private async state() {
@@ -456,7 +521,7 @@ export class ControlPlane extends DurableObject<Env> {
       killSwitch: c.control.killSwitch,
       departments: c.agents.listDepartments(),
       agents,
-      approvals: c.approvals.list(50).map((a) => ({ id: a.id, agentId: a.agentId, status: a.status, action: a.details.action, target: a.details.target, reason: a.details.reason, risk: a.details.risk, cost: a.details.cost, expiresAt: a.expiresAt, isChange: a.details.action.startsWith("agent.") })),
+      approvals: c.approvals.list(50).map((a) => ({ id: a.id, agentId: a.agentId, status: a.status, action: a.details.action, target: a.details.target, reason: a.details.reason, risk: a.details.risk, cost: a.details.cost, expiresAt: a.expiresAt, isChange: a.details.action.startsWith("agent."), images: this.social.imagesOf(a.details.data), caption: a.details.action === "social.publish" ? String((a.details.data as { caption?: unknown }).caption ?? "") : undefined, keyword: a.details.action === "social.publish" ? String((a.details.data as { keyword?: unknown }).keyword ?? "") : undefined })),
       alerts: c.alerts.list(30),
       audit: { count: c.audit.count(), brokenAt: await c.audit.verify(), recent: c.audit.list(25).reverse() },
       presets: Object.entries(PRESETS).map(([id, p]) => ({ id, label: p.label })),
@@ -478,6 +543,7 @@ export class ControlPlane extends DurableObject<Env> {
       alertsSeen: Number(c.sql.exec<{ value: string }>("SELECT value FROM kv WHERE key = 'alerts_seen'")[0]?.value ?? 0),
       decisions: DECISIONS,
       brain: this.work.brainUsage(),
+      replies: { settings: this.social.settings(), sentToday: this.social.sentToday(), log: this.social.log(12), posts: this.social.posts(), webhookReady: !!(this.env.IG_APP_SECRET && this.env.IG_WEBHOOK_VERIFY_TOKEN), canTry: this.env.ENV !== "prod" },
       schedule: { next: this.work.nextRuns(), last: this.work.lastRuns() },
     };
   }
@@ -523,4 +589,9 @@ async function body<T>(req: Request): Promise<T> {
   } catch {
     throw new AuthError(400, "bad_json", "JSON לא תקין.");
   }
+}
+
+async function sha(text: string): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
