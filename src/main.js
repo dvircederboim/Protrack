@@ -137,7 +137,7 @@ home(){const p=prog(CY()[S.settings.cycle_index%CY().length]);
  return`<p class="s13 m40">${new Date().toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"})}</p>
  <h1>מה בתוכנית היום?</h1>${coachHome()}
  <div class="card p20 mt24"><div class="row"><span class="pill">האימון הבא</span><span class="s13 m40">אימון ${p.letter}</span></div>
- <h2 class="mt16">${p.name}</h2><p class="s13 m40 mt4">${p.exercises.length} תרגילים · ${totalSets(p)} סטים</p>
+ <h2 class="mt16">${esc(p.name)}</h2><p class="s13 m40 mt4">${p.exercises.length} תרגילים · ${totalSets(p)} סטים</p>
  <button class="btn mt20" data-act="start" data-arg="${p.key}">התחל אימון</button></div>
  <div class="grid2 mt12">${tile(`<bdi>${weekly()}/${S.profile?.days||5}</bdi>`,"אימונים השבוע")}${tile(streak()+" ימים","ברצף")}</div>
  <p class="s12 m30 mt24 mb12">עוד היום</p>
@@ -145,10 +145,10 @@ home(){const p=prog(CY()[S.settings.cycle_index%CY().length]);
 workouts(){return`<h1>האימונים שלי</h1><p class="s13 m40 mt4">סבב של ${CY().length===2?"שני":NUMW[CY().length]} אימונים: ${CY().map(k=>PG()[k].letter+"׳").join(" ")}${S.plan?` · ${esc(S.plan.label)}`:""}</p>
  <div class="stack mt24">${CY().map(k=>{const p=prog(k);return`<button class="card p20" style="display:block;width:100%" data-act="go" data-arg="detail:${k}">
  <div class="row"><span class="s12 red">אימון ${p.letter}</span><span class="s12 m40">${p.exercises.length} תרגילים</span></div>
- <h2 class="mt8" style="font-size:20px">${p.name}</h2>
+ <h2 class="mt8" style="font-size:20px">${esc(p.name)}</h2>
  <div class="row mt16"><span class="s12 m40">${totalSets(p)} סטים</span><span class="tag" style="border:1px solid var(--line);color:#fff;padding:6px 16px">פתח</span></div></button>`}).join("")}</div>`},
 detail(){const p=prog(arg),prev=lastWorkoutFor(p.key);
- return`${back("workouts")}<p class="s12 red">אימון ${p.letter}</p><h1>${p.name}</h1><p class="s13 m40 mt4">${p.exercises.length} תרגילים · ${totalSets(p)} סטים</p>
+ return`${back("workouts")}<p class="s12 red">אימון ${p.letter}</p><h1>${esc(p.name)}</h1><p class="s13 m40 mt4">${p.exercises.length} תרגילים · ${totalSets(p)} סטים</p>
  <p class="s12 m30 mt24 mb12">זמן מנוחה</p>${chipsRest()}
  <div class="stack mt24">${p.exercises.map((e,i)=>{const bw=e.weight==="bw",bt=bestText(e.name,bw);return`<div class="card" style="padding:14px 16px">
  <div class="row" style="align-items:flex-start"><div><p class="s15">${esc(e.name)}</p><p class="s12 red mt4">${esc(e.muscles)}</p></div><span class="tag" dir="ltr">${e.sets} × ${esc(e.repsLabel)}</span></div>
@@ -160,7 +160,7 @@ session(){const sets=sess.sets,ci=sets.findIndex(s=>!s.done),cur=sets[ci],p=prog
  if(!cur)return`<p class="s13 m40">שומר…</p>`;
  const done=sets.filter(s=>s.done).length,next=sets[ci+1],prev=lastWorkoutFor(sess.key),bt=bestText(cur.exerciseName,cur.bodyweight);
  const nl=!next?"סיום האימון":next.exerciseIndex===cur.exerciseIndex?`סט ${next.setNumber} מתוך ${next.setsCount}`:next.exerciseName;
- return`${back("home")}<div class="row s12 m40"><span>אימון ${p.letter} · ${p.name}</span><span dir="ltr">${done}/${sets.length} סטים</span></div>
+ return`${back("home")}<div class="row s12 m40"><span>אימון ${p.letter} · ${esc(p.name)}</span><span dir="ltr">${done}/${sets.length} סטים</span></div>
  <div class="bar"><i style="width:${done/sets.length*100}%"></i></div>
  <div class="mt32"><p class="s12 m30">סט <span dir="ltr">${cur.setNumber}/${cur.setsCount}</span></p>
  <h1 style="font-size:28px">${esc(cur.exerciseName)}</h1><p class="s13 red mt4">${esc(cur.muscles)}</p>
