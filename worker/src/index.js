@@ -48,7 +48,7 @@ export default {
     } catch (e) { console.error(e); res = json({ error: "server error" }, 500); }
     return cors(req, res);
   },
-  // Every 15 minutes: reminders that are due (log a meal, weigh in, the weekly one).
+  // Every 5 minutes: reminders that are due (breakfast, dinner, weigh in, the weekly one).
   async scheduled(event, env, ctx) {
     ctx.waitUntil(env.NOTIF.get(env.NOTIF.idFromName("all")).fetch("https://do/tick", { method: "POST", body: "{}" }));
   },
