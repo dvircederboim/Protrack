@@ -2094,7 +2094,7 @@ V.messages=function(){if(!traineesLoaded){loadTrainees();return`<p class="s13 m4
 /* ---------- new version available: offer a refresh ---------- */
 const myBundle=[...document.scripts].map(s=>s.src).find(s=>/assets\/index-/.test(s))||"";
 async function checkUpdate(){if(!myBundle||!import.meta.env.PROD)return;try{const h=await (await fetch("./?v="+Date.now(),{cache:"no-store"})).text(),m=h.match(/assets\/index-[^"']+\.js/);
- if(m&&!myBundle.includes(m[0])&&!document.getElementById("updBar")){const d=document.createElement("div");d.id="updBar";d.className="upd-bar";d.innerHTML=`<span>יש גרסה חדשה של האפליקציה</span><button onclick="location.reload()">רענון</button>`;document.body.appendChild(d)}}catch(e){}}
+ if(m&&!myBundle.includes(m[0])&&!document.getElementById("updBar")){const d=document.createElement("div");d.id="updBar";d.className="upd-bar";d.innerHTML=`<span>יש גרסה חדשה של האפליקציה</span><button data-act="reloadApp">רענון</button>`;document.body.appendChild(d)}}catch(e){}}
 setTimeout(checkUpdate,4000);setInterval(checkUpdate,5*60000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
 
 /* ================= v8: WhatsApp look + C1 composer ================= */
@@ -3799,7 +3799,7 @@ function rlList63(){const L=rlGet63();if(!L)return null;const q=rcQ63.trim(),f=r
  return r}
 const rlImg63=x=>`./recipes/r${x.i}.jpg`;
 const rlEm63=x=>{const t=[x.mt?MTN63[x.mt]:"",x.t,x.ca?"ערכים מחושבים":""].filter(Boolean).join(" · ");return t?`<em>${esc(t)}</em>`:""};
-function rlCard63(x){const l=lk63()[x.i];return`<button class="rl63${x.ni?" noimg":""}" data-act="rl63Open" data-arg="${x.i}">${x.ni?"":`<span class="rl63-i"><img alt="" loading="lazy" src="${rlImg63(x)}" onerror="this.parentNode.style.display='none'">${l?`<i class="rl63-s" aria-label="אהבתי">${ic("st63")}</i>`:""}</span>`}<span class="rl63-b"><b>${esc(x.n)}</b><small>${x.k} קל׳ · ${x.p} ג׳ חלבון</small><small>${x.c} ג׳ פחמימות · ${x.f} ג׳ שומן</small>${rlEm63(x)}</span></button>`}
+function rlCard63(x){const l=lk63()[x.i];return`<button class="rl63${x.ni?" noimg":""}" data-act="rl63Open" data-arg="${x.i}">${x.ni?"":`<span class="rl63-i"><img alt="" loading="lazy" src="${rlImg63(x)}" data-eh="p">${l?`<i class="rl63-s" aria-label="אהבתי">${ic("st63")}</i>`:""}</span>`}<span class="rl63-b"><b>${esc(x.n)}</b><small>${x.k} קל׳ · ${x.p} ג׳ חלבון</small><small>${x.c} ג׳ פחמימות · ${x.f} ג׳ שומן</small>${rlEm63(x)}</span></button>`}
 const FLAGS63={kosher:"כשר",veg:"צמחוני",vegan:"טבעוני",gf:"ללא גלוטן",liked:"אהבתי"};
 function rlTags63(){const f=rcF63,t=[];if(f.cat)t.push(["cat",CATN63[f.cat]]);if(f.meal)t.push(["meal",MTN63[f.meal]]);f.types.forEach(x=>t.push(["type:"+x,x]));Object.keys(FLAGS63).forEach(k=>{if(f[k])t.push([k,FLAGS63[k]])});if(f.sort)t.push(["sort",f.sort==="p"?"הכי הרבה חלבון":"הכי פחות קלוריות"]);
  return t.length?`<div class="act63">${t.map(([k,n])=>`<button data-act="rcfx63" data-arg="${esc(k)}" aria-label="הסרת סינון ${esc(n)}">${esc(n)} ✕</button>`).join("")}</div>`:""}
@@ -3823,7 +3823,7 @@ const _vm63=V.menu;V.menu=function(){let h=_vm63();if(nTab22!=="rc")return h;
 document.addEventListener("input",e=>{if(e.target?.id==="rcq63"){rcQ63=e.target.value;const b=document.getElementById("rcres63");if(b)b.innerHTML=rlBody63()}});
 function rlView63(x){const l=lk63()[x.i],ing=x.ing.map(g=>g[0]==="#"?`<h4 class="rl63-g">${esc(g.slice(1))}</h4>`:`<div>${esc(g)}</div>`).join("");
  const meta=[x.sv,x.tm&&"זמן הכנה: "+x.tm,x.df&&"דרגת קושי: "+x.df].filter(Boolean).join(" · ");
- return`${x.ni?"":`<img class="rc22-hero" alt="" src="${rlImg63(x)}" onerror="this.style.display='none'">`}<h3 style="font-size:21px">${esc(x.n)}</h3>${x.d?`<p class="s13 m55 mt4" style="line-height:1.6">${esc(x.d)}</p>`:""}
+ return`${x.ni?"":`<img class="rc22-hero" alt="" src="${rlImg63(x)}" data-eh="s">`}<h3 style="font-size:21px">${esc(x.n)}</h3>${x.d?`<p class="s13 m55 mt4" style="line-height:1.6">${esc(x.d)}</p>`:""}
  <p class="s12 m40 mt8">${[[...x.cat].map(c=>CATN63[c]).join(" · "),x.mt?MTN63[x.mt]:"",x.t].filter(Boolean).map(esc).join(" · ")}</p>
  <div class="rl63-n mt12"><div><b class="num">${x.k}</b><small>קל׳</small></div><div><b class="num">${x.p}</b><small>חלבון</small></div><div><b class="num">${x.c}</b><small>פחמימות</small></div><div><b class="num">${x.f}</b><small>שומן</small></div></div><p class="s12 m40 mt4" style="text-align:center">${x.ca?"ערכים למנה אחת, מחושבים לפי כמויות המרכיבים (סטייה של כ־5%)":"ערכים למנה אחת"}</p>
  ${meta?`<p class="s12 m40 mt8">${esc(meta)}</p>`:""}
@@ -3924,6 +3924,9 @@ Object.assign(A,{leave67(){modal={t:"confirm4",k:"leave67",title:"להתנתק �
 const _yes68=A.yes4;A.yes4=function(){if(modal?.k!=="leave67")return _yes68();modal=null;renderModal();
  store.leaveCoach().then(()=>{coachLink67=null;toast("התנתקת מהמאמן");render()}).catch(e=>{console.error(e);toast("הניתוק נכשל. בדוק את החיבור ונסה שוב")})};
 const coachRow68=()=>coachLink67&&role!=="coach"?`<button class="lr" data-act="leave67"><span class="lr-i">${ic("out")}</span><span>התנתקות מהמאמן${coachLink67.coachName?" · "+esc(coachLink67.coachName):""}</span></button>`:"";
+/* v69: no inline event handlers (the page now has a content security policy that forbids them). */
+Object.assign(A,{reloadApp(){location.reload()},logoutApp(){document.dispatchEvent(new Event("pt-logout"))}});
+document.addEventListener("error",e=>{const t=e.target;if(t?.tagName!=="IMG"||!t.dataset?.eh)return;(t.dataset.eh==="p"?t.parentNode:t).style.display="none"},true);
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
@@ -3943,7 +3946,7 @@ store.init(async u=>{
  const within=(pr,ms)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(Object.assign(new Error("timeout"),{code:"timeout"})),ms))]);
  try{S=await within(store.load(),15000)}catch(e){console.error(e);
   const why=e?.code==="timeout"?"החיבור למסד הנתונים לא הגיב.":e?.code==="permission-denied"?"אין הרשאה לקרוא את הנתונים.":"טעינת הנתונים נכשלה"+(e?.code?" ("+e.code+")":"")+".";
-  app.innerHTML=`<div class="wrap"><h1>לא הצלחנו לטעון את הנתונים</h1><p class="s14 m55 mt12" style="line-height:1.7">${why} בדרך כלל זה אומר שב-Firebase עוד לא נוצר Firestore Database, או שהחוקים שלו לא פורסמו.</p><button class="btn mt24" onclick="location.reload()">נסה שוב</button><button class="ghost mt8" onclick="document.dispatchEvent(new Event('pt-logout'))">התנתקות</button></div>`;
+  app.innerHTML=`<div class="wrap"><h1>לא הצלחנו לטעון את הנתונים</h1><p class="s14 m55 mt12" style="line-height:1.7">${why} בדרך כלל זה אומר שב-Firebase עוד לא נוצר Firestore Database, או שהחוקים שלו לא פורסמו.</p><button class="btn mt24" data-act="reloadApp">נסה שוב</button><button class="ghost mt8" data-act="logoutApp">התנתקות</button></div>`;
   return}
  if(newCoach){newCoach=false;await within(store.setRole("coach"),8000).catch(()=>{});S.settings.onboarded=true}
  role=await within(store.roleOf(),8000).catch(()=>"athlete");
