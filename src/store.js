@@ -162,7 +162,10 @@ export async function loadOlder(S) {
 }
 
 /* ---------- write ---------- */
+// main.js plugs in here (notifications): put = a record was saved, sent = the coach sent something to a trainee
+export const hooks = { put: null, sent: null };
 export function put(col, rec) {
+  try { hooks.put?.(col, rec); } catch { /* never block a save */ }
   if (!cloud) return saveLocal();
   const { f, db } = F;
   fire(f.setDoc(f.doc(db, "users", uid, col, rec.id), clean(rec)));
@@ -345,6 +348,7 @@ export async function sendToTrainee(traineeUid, name, data) {
   if (isDemoUid(traineeUid)) { demoBuild().data[traineeUid][name] = data; return; }
   const { f, db } = F;
   await f.setDoc(f.doc(db, "users", traineeUid, "coach", name), clean({ ...data, updated: new Date().toISOString(), coachUid: uid }));
+  try { hooks.sent?.(traineeUid, name); } catch { /* the notice is a bonus */ }
 }
 
 // Trainee side: read what the coach sent.
