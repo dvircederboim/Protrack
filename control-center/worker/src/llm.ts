@@ -61,11 +61,17 @@ async function post(f: Fetch, url: string, headers: Record<string, string>, body
   }
   return { status: res.status, data };
 }
+/** The provider's own reason, short, with anything that looks like a key removed. */
+function reason(data: any): string {
+  const e = data?.error ?? data?.[0]?.error;
+  const parts = [e?.status, e?.message, ...(e?.details ?? []).map((d: any) => d?.reason)].filter(Boolean).map(String);
+  return [...new Set(parts)].join(" · ").replace(/(AIza|AQ\.|sk-ant-)[\w.-]+/g, "[מפתח]").slice(0, 300);
+}
 function failed(status: number, data: any): BrainError {
-  if (status === 401 || status === 403) return new BrainError("bad_key", "המפתח נדחה. בדוק שהעתקת אותו נכון ושהשירות מופעל בחשבון.");
+  const why = reason(data);
+  if (status === 401 || status === 403) return new BrainError("bad_key", `המפתח נדחה (${status}). ${why ? `גוגל/הספק כתבו: ${why}` : "בדוק שהעתקת אותו נכון ושהשירות מופעל בחשבון."}`);
   if (status === 429) return new BrainError("rate_limit", "המודל ביקש להאט (מכסה או קצב). ננסה שוב בהרצה הבאה.");
-  const msg = String(data?.error?.message ?? "").slice(0, 200);
-  return new BrainError("model_error", `המודל החזיר שגיאה ${status}${msg ? `: ${msg}` : ""}`);
+  return new BrainError("model_error", `המודל החזיר שגיאה ${status}${why ? `: ${why}` : ""}`);
 }
 
 /**
@@ -91,7 +97,9 @@ function geminiWriter(key: string, model: string, f: Fetch) {
         if (!text) throw new BrainError("empty", c?.finishReason === "SAFETY" ? "המודל סירב לכתוב את הטיוטה הזו" : "המודל החזיר תשובה ריקה");
         return text;
       }
-      last = failed(r.status, r.data);
+      const e = failed(r.status, r.data);
+      // Keep both reasons: the owner sees what each Google route said.
+      last = last ? new BrainError(e.code, `Vertex AI: ${e.message} | Gemini API: ${last.message}`.slice(0, 590)) : e;
       // Only a refused key is worth trying on the other route.
       if (!(r.status === 400 || r.status === 401 || r.status === 403 || r.status === 404)) break;
     }
