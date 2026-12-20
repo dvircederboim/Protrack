@@ -1194,7 +1194,7 @@ V.me=function(){if(role==="coach")return _meCoach();
  ${S.coachPlan?`<p class="gl">המאמן</p><div class="card"><div class="lr">${avatar(cn,"r")}<span>${esc(cn)}</span><span class="lr-v">${vu?"תוכנית עד "+new Date(vu).toLocaleDateString("he-IL",{day:"numeric",month:"numeric"}):""}</span></div></div>`:""}
  <p class="gl">אימון</p><div class="card"><button class="lr" data-act="restSheet"><span class="lr-i">${ic("clock")}</span><span>מנוחה בין סטים</span><span class="lr-v">${rs} שנ׳ ${ch}</span></button>
  <button class="lr" data-act="tglVib" role="switch" aria-checked="${S.settings.vibrate!==false}"><span class="lr-i">${ic("vib")}</span><span>רטט בסוף המנוחה</span><span class="tgl${S.settings.vibrate!==false?"":" off"}"></span></button></div>
- <p class="gl">חשבון</p><div class="card">${store.cloud?`<button class="lr" data-act="pwSheet"><span class="lr-i">${ic("padlock")}</span><span>שינוי סיסמה</span><span class="lr-v">${ch}</span></button>`:""}<button class="lr" data-act="legal66"><span class="lr-i">${ic("padlock")}</span><span>תנאי שימוש ופרטיות</span><span class="lr-v">${ch}</span></button><button class="lr" data-act="logout" style="color:var(--red2)"><span class="lr-i" style="color:var(--red2)">${ic("out")}</span><span>התנתקות</span></button></div>
+ <p class="gl">חשבון</p><div class="card">${store.cloud?`<button class="lr" data-act="pwSheet"><span class="lr-i">${ic("padlock")}</span><span>שינוי סיסמה</span><span class="lr-v">${ch}</span></button>`:""}${coachRow68()}<button class="lr" data-act="legal66"><span class="lr-i">${ic("padlock")}</span><span>תנאי שימוש ופרטיות</span><span class="lr-v">${ch}</span></button><button class="lr" data-act="logout" style="color:var(--red2)"><span class="lr-i" style="color:var(--red2)">${ic("out")}</span><span>התנתקות</span></button></div>
  ${installHint()}<p class="note mt24" style="text-align:center">ProTrack · גרסה ${APP_VERSION}</p>`};
 function pwModal(){return`<h3>שינוי סיסמה</h3><p class="s12 m40 mt4">אחרי השינוי, המאמן לא יראה את הסיסמה החדשה.</p>
  <label class="auth-l mt12">הסיסמה הנוכחית<input id="pwCur" class="field sm" type="password" autocomplete="current-password" dir="ltr"></label>
@@ -3888,7 +3888,7 @@ const LEGAL66=[
 ["מדיניות פרטיות",[
 "מה נשמר: פרטי החשבון (שם, דוא״ל, ובכניסה עם Google גם תמונת הפרופיל), אימונים, ריצות, משקל, מדידות, ארוחות, תמונות התקדמות, הודעות ומסמכים שחתמתם עליהם.",
 "איפה: ב-Firebase של Google (הזדהות, מסד נתונים ואחסון קבצים). העיבוד עשוי להתבצע גם מחוץ לישראל. הנתונים של כל משתמש מוגנים בכללי גישה, ורק הוא רואה אותם.",
-"מי עוד רואה: מאמן רואה את הנתונים שלכם רק אחרי שאישרתם את ההזמנה שלו. כדי להפסיק את החיבור, בקשו מהמאמן להסיר אתכם.",
+"מי עוד רואה: מאמן רואה את הנתונים שלכם רק אחרי שאישרתם את ההזמנה שלו. אפשר להתנתק בעצמכם בהגדרות (״אני״), או לבקש מהמאמן להסיר אתכם.",
 "שירותים נוספים: התראת סיום מנוחה, מאגר המוצרים וקריאת תמונה של טבלת ערכים תזונתיים עוברים דרך שרת ב-Cloudflare. תמונת הטבלה נשלחת לקריאה ואינה נשמרת בשרת. חיפוש מוצרים ופריטי מזון נשלח גם ל-Open Food Facts ול-USDA. חיבור היומן של Google הוא אופציונלי ונשמר במכשיר שלכם.",
 "אין פרסום, אין כלי מעקב שיווקיים ואין מכירת מידע.",
 "מחיקה: בהגדרות יש מחיקה של כל נתוני האימון. למחיקת החשבון עצמו או לעיון במידע, כתבו אלינו."]],
@@ -3918,6 +3918,12 @@ Object.assign(A,{async all67(){if(!S.windowed||A._all67)return;A._all67=true;toa
  try{await store.loadOlder(S);toast("ההיסטוריה המלאה נטענה")}catch(e){console.error(e);toast("הטעינה נכשלה. נסה שוב")}A._all67=false;render()}});
 const win67=()=>S.windowed&&store.cloud&&role!=="coach"?`<div class="card p16 mt16"><p class="s13 m55" style="line-height:1.7">מוצגים ${store.WIN_DAYS} הימים האחרונים. אימונים, משקל וארוחות ישנים יותר לא נטענו, כדי שהאפליקציה תהיה מהירה.</p><button class="btn2 mt12" data-act="all67">הצג את כל ההיסטוריה</button></div>`:"";
 for(const k of ["progress","workouts"]){const _v=V[k];if(typeof _v==="function")V[k]=function(){const h=_v.apply(this,arguments);return typeof h==="string"?h+win67():h}}
+/* v68: the trainee can disconnect from the coach. */
+let coachLink67=null;
+Object.assign(A,{leave67(){modal={t:"confirm4",k:"leave67",title:"להתנתק מהמאמן?",body:"המאמן יפסיק לראות את האימונים, הארוחות, המשקל והתמונות שלך. מה שהוא כבר שלח לך נשאר אצלך. אפשר לקבל הזמנה חדשה ממנו בהמשך.",ok:"כן, התנתק"};renderModal()}});
+const _yes68=A.yes4;A.yes4=function(){if(modal?.k!=="leave67")return _yes68();modal=null;renderModal();
+ store.leaveCoach().then(()=>{coachLink67=null;toast("התנתקת מהמאמן");render()}).catch(e=>{console.error(e);toast("הניתוק נכשל. בדוק את החיבור ונסה שוב")})};
+const coachRow68=()=>coachLink67&&role!=="coach"?`<button class="lr" data-act="leave67"><span class="lr-i">${ic("out")}</span><span>התנתקות מהמאמן${coachLink67.coachName?" · "+esc(coachLink67.coachName):""}</span></button>`:"";
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
@@ -3941,7 +3947,7 @@ store.init(async u=>{
   return}
  if(newCoach){newCoach=false;await within(store.setRole("coach"),8000).catch(()=>{});S.settings.onboarded=true}
  role=await within(store.roleOf(),8000).catch(()=>"athlete");
- const inv66=role==="coach"?null:await within(store.pendingInvite(),8000).catch(()=>null);
+ const cs67=role==="coach"?null:await within(store.coachState(),8000).catch(()=>null);const inv66=cs67?.pending||null;coachLink67=cs67?.linked||null;
 loadExt();
  if(role!=="coach"){const fc=await within(store.loadFromCoach(),8000).catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;S.coachCheckin=fc.checkin||null;S.coachRecipes=fc.recipes?.list||null;S.coachBrand=fc.brand?.color||null;S.myDocs=await within(store.myDocs(),8000).catch(()=>null);if(fc.plan&&S.settings.coachPlanAt!==fc.plan.updated){S.settings.coachPlanAt=fc.plan.updated;S.settings.cycle_index=0}}
  const fresh=!S.settings.onboarded&&!S.plan&&!S.profile&&!S.coachPlan&&!S.workouts.length&&!S.runs.length&&!store.usernameOf(user?.email);
