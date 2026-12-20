@@ -214,7 +214,7 @@ trainees(){
  if(!store.cloud)return`<h1>מתאמנים</h1><p class="s13 m40 mt16" style="line-height:1.6">מצב מאמן דורש חיבור ל-Firebase. אחרי החיבור תוכל להזמין מתאמנים כאן.</p>`;
  return`<h1>מתאמנים</h1><p class="s13 m40 mt4">${trainees.length?`${trainees.length} מתאמנים`:"עוד אין מתאמנים"}</p>
  <div class="card p16 mt24"><p class="s13 m55">מתאמן חדש</p><p class="s12 m30 mt4" style="line-height:1.6">המתאמן מתחבר עם המייל הזה, והחיבור נוצר אוטומטית.</p>
- <div class="stack mt12"><input id="tName" class="field sm" placeholder="שם"><input id="tMail" class="field sm" type="email" placeholder="אימייל" dir="ltr"><input id="tPhone" class="field sm" type="tel" placeholder="טלפון" dir="ltr"></div>
+ <div class="stack mt12"><input id="tName" class="field sm" placeholder="שם"><input id="tMail" class="field sm" type="email" placeholder="אימייל" dir="ltr"><input id="tPhone" class="field sm" type="tel" placeholder="טלפון" dir="ltr"><input id="tAge" class="field sm" type="number" min="10" max="99" inputmode="numeric" placeholder="גיל (לא חובה)"></div>
  <p id="tErr" class="s12 red mt8" style="min-height:16px"></p><button class="btn mt12" data-act="addTrainee">הזמן מתאמן</button></div>
  <div class="stack mt24">${trainees.map(t=>`<button class="card listrow" data-act="go" data-arg="tr:${esc(t.email)}"><span class="ico red">${ic("user")}</span><span style="flex:1"><span class="s15" style="display:block">${esc(t.name)}</span><span class="s12 m40" dir="ltr" style="display:block;text-align:start">${esc(t.email)}</span></span><span class="m30">${ic("left")}</span></button>`).join("")}</div>`},
 ctrainee(){
@@ -360,7 +360,7 @@ const A={
  pickCat(c){pickCat=c;document.getElementById("pickCats").innerHTML=catChips();document.getElementById("pickList").innerHTML=pickList(pickQ)},
  addTrainee(){const g=id=>document.getElementById(id),err=g("tErr"),mail=g("tMail").value.trim().toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){err.textContent="צריך אימייל תקין.";return}
-  store.addTrainee({email:mail,name:g("tName").value.trim(),phone:g("tPhone").value.trim()}).then(()=>{traineesLoaded=false;toast("המתאמן הוזמן");render()}).catch(e=>{console.error(e);err.textContent="לא הצלחתי להזמין. ייתכן שכבר קיימת הזמנה למייל הזה."})},
+  const age=parseInt(g("tAge")?.value)||0;store.addTrainee({email:mail,name:g("tName").value.trim(),phone:g("tPhone").value.trim()}).then(()=>{if(age>=10&&age<=99){tm74(mail).age=age;store.meta()}traineesLoaded=false;toast("המתאמן הוזמן");render()}).catch(e=>{console.error(e);err.textContent="לא הצלחתי להזמין. ייתכן שכבר קיימת הזמנה למייל הזה."})},
  rmTrainee(em){modal={t:"confirm",k:"rmTrainee",email:em};renderModal()},
  async toggleRole(){const next=role==="coach"?"athlete":"coach";try{await store.setRole(next);role=next;traineesLoaded=false;if(next==="athlete"&&(view==="trainees"||view==="ctrainee"))go("me");else render();toast(next==="coach"?"מצב מאמן הופעל":"מצב מאמן כובה")}catch(e){console.error(e);toast("השינוי נכשל")}},
  rate(n){const w=S.workouts.find(x=>x.id===sess.savedId);if(w&&+n){w.rpe=+n;store.put("workouts",w)}sess=null;go("home");toast("האימון נשמר")},
@@ -4025,6 +4025,92 @@ function nfCard70(){
  else h+=`<p class="gl">שקט</p><div class="card">${row("shabbat","לא להפריע בשבת","משישי ב-16:00 עד מוצאי שבת")}</div>`;
  return h+`<button class="btn2 mt12" data-act="nfTest70">שלח התראת ניסיון</button><button class="btn2 mt8 nfoff70" data-act="nfOff70">כבה את כל ההתראות</button>`}
 const _me73=V.me;V.me=function(){const h=_me73.apply(this,arguments);if(typeof h!=="string"||!store.cloud||!nfSupported70())return h;return role==="coach"?h.replace(/<p class="gl">שפה<\/p>/,nfCard70()+'<p class="gl">שפה</p>'):h.replace('<p class="gl">שפה</p>',nfCard70()+'<p class="gl">שפה</p>')};
+/* ================= v74: result cards (wins filters, before/after card, brand, PNG download) ================= */
+const tm74=e=>((S.settings.tmeta||(S.settings.tmeta={}))[e]||(S.settings.tmeta[e]={}));
+const RS74={};let rsAt74=0,rsBusy74=false,wr74={cat:"big"},ce74=null;
+function loadRes74(){if(rsBusy74||Date.now()-rsAt74<6e5)return;rsBusy74=true;
+ Promise.all(trainees.filter(t=>t.traineeUid).map(t=>store.loadResult(t.traineeUid).then(r=>{RS74[t.email]=r}).catch(e=>console.error(e)))).finally(()=>{rsBusy74=false;rsAt74=Date.now();if(view==="wres")render()})}
+function st74(t){const r=RS74[t.email];if(!r||!r.w0||!r.w1)return null;const d=+r.w1.kg-+r.w0.kg,wk=Math.max(1,Math.round((new Date(r.w1.date)-new Date(r.w0.date))/6048e5));return{d,pct:d/+r.w0.kg*100,wk,fast:Math.abs(d)/wk,w0:r.w0,w1:r.w1}}
+const kg74=d=>`<bdi>${d>0?"+":"−"}${Math.abs(d).toFixed(1)}</bdi> ק״ג`;
+const CAT74=[["big","הכי גדול"],["imp","הכי מרשים"],["fast","הכי מהר"],["built","הכי בנוי ★"],["toned","הכי חטוב ★"],["old","הכי מבוגר"],["young","הכי צעיר"]];
+function rows74(c){const o=[];trainees.forEach(t=>{const s=st74(t),m=tm74(t.email);let v=null,txt="";
+  if(c==="big"&&s){v=Math.abs(s.d);txt=`${kg74(s.d)} · ${s.wk} שבועות`}
+  else if(c==="imp"&&s){v=Math.abs(s.pct);txt=`<bdi>${Math.abs(s.pct).toFixed(1)}%</bdi> ממשקל ההתחלה · ${kg74(s.d)}`}
+  else if(c==="fast"&&s&&s.wk>=4){v=s.fast;txt=`<bdi>${s.fast.toFixed(2)}</bdi> ק״ג בשבוע · ${s.wk} שבועות`}
+  else if(c==="built"||c==="toned"){const r=c==="built"?m.rb:m.rt;v=r||0;txt=r?`<span class="st74">${"★".repeat(r)}${"☆".repeat(5-r)}</span>`:"עוד לא דורג"}
+  else if((c==="old"||c==="young")&&m.age){v=c==="old"?m.age:-m.age;txt=`גיל ${m.age}`}
+  if(v!==null)o.push({t,v,txt})});
+ return o.sort((a,b)=>b.v-a.v)}
+V.wres=function(){if(!traineesLoaded){loadTrainees();return`<p class="s13 m40">טוען…</p>`}
+ loadRes74();const c=wr74.cat,rs=rows74(c);
+ const chips=`<div class="chips74" role="tablist" aria-label="קטגוריה">${CAT74.map(([k,l])=>`<button role="tab" aria-selected="${c===k}" class="${c===k?"on":""}" data-act="wcat74" data-arg="${k}">${l}</button>`).join("")}</div>`;
+ const list=rs.length?rs.map((x,i)=>`<button class="w74" data-act="wcard74" data-arg="${esc(x.t.email)}"><b class="lb18-n${i?"":" top"}">${i+1}</b><span class="crm-av">${esc((x.t.name||"?").trim()[0])}</span><span class="w74-m"><b>${esc(x.t.name)}</b><small>${x.txt}</small></span><span class="m30">${ic("left")}</span></button>`).join(""):`<p class="s13 m40 mt16">${rsBusy74?"טוען תוצאות…":(c==="old"||c==="young")?"עוד לא הוזן גיל. אפשר להוסיף גיל בכרטיס של כל מתאמן, או בהזמנת מתאמן חדש.":"אין עדיין נתונים לקטגוריה הזו."}</p>`;
+ return`${isDesk()?"":back("wins")}`+c4head("תוצאות לשיתוף","לפי כל תקופת המעקב",`<button class="btn2" data-act="go" data-arg="wins">ניצחונות</button>`)+`${chips}<div class="stack mt12">${list}</div><p class="s12 m40 mt16" style="line-height:1.6">לחיצה על מתאמן פותחת כרטיס לפני/אחרי להורדה. ״הכי בנוי״ ו״הכי חטוב״ הם דירוג שלך לפי התמונות, כי אי אפשר לחשב אותם ממספרים.</p>`};
+A.wcat74=k=>{wr74.cat=k;render()};
+WIDE.push("wres");
+{const _w=V.wins;V.wins=function(){const h=_w();return h.replace('<div class="w18g mt16">',`<button class="card c4-p wl74" data-act="go" data-arg="wres">${ic("trophy")}<span style="flex:1"><b>תוצאות לשיתוף</b><small class="s12 m40" style="display:block">הכי גדול, מרשים, בנוי, חטוב, מהר, מבוגר וצעיר. כרטיס לפני/אחרי לאינסטגרם.</small></span><span class="m30">${ic("left")}</span></button><div class="w18g mt16">`)}}
+/* card editor */
+const C74D=[["k1","קלאסי"],["k2","מעוגל"],["k3","כותרת"],["k4","זוהר"],["k5","חץ"]];
+const cardC74=()=>{const b=S.settings.cardBrand||{};return{c1:okHex29(b.c1)?b.c1:brand29(),c2:okHex29(b.c2)?b.c2:"#ffffff",logo:b.logo||null}};
+function nm74(t){const n=(t.name||"").trim();if(ce74.nm==="none"||!n)return"";if(ce74.nm==="full")return n;return n.split(/\s+/).map(w=>w[0]).join(".")+"."}
+function card74(){const t=trainees.find(x=>x.email===ce74.em);if(!t)return"";const r=RS74[ce74.em]||{},s=st74(t)||{},ph=ce74.ph||{},B=cardC74(),e=ce74;
+ const wk=s.wk||"",d=s.d!=null?s.d:null,res=d!=null?`<bdi dir="ltr">${d>0?"+":"−"}${Math.abs(d).toFixed(1)}</bdi> ק״ג`:"",name=nm74(t),a=r.w1?.kg??"",b=r.w0?.kg??"";
+ const P=(img,lab,kg)=>`<div class="ph c74-ph">${img?`<img alt="" src="${esc(img)}">`:`<span class="c74-np">אין תמונה</span>`}<em>${lab}</em><span class="kg">${kg!==""?`${kg}`:""}</span></div>`;
+ const L=B.logo?`<img class="lg" alt="" src="${esc(B.logo)}">`:`<span class="lgph">${esc(e.biz||"הלוגו שלך")}</span>`;
+ const TT=e.title?`<div class="ttl">${esc(e.title)}</div>`:"";
+ const who=name?`התהליך של ${esc(name)} · `:"",wks=wk?`${wk} שבועות`:"";
+ const T={
+ k1:()=>`<div class="ig k1"><div class="dots"></div>${L}${TT}<div class="lab"><span>אחרי</span><span>לפני</span></div><div class="two">${P(ph.src1,"אחרי",a)}${P(ph.src0,"לפני",b)}</div><div class="cap2"><b>${res}</b>${who}${wks}</div></div>`,
+ k2:()=>`<div class="ig k2">${e.title?TT:`<h4>עם תוצאות <span>לא מתווכחים</span></h4>`}<div class="two">${P(ph.src1,"אחרי",a)}${P(ph.src0,"לפני",b)}</div><div class="ft2">${L}</div></div>`,
+ k3:()=>`<div class="ig k3"><div class="bn">${L}<b>${esc(name)}</b></div><div class="two"><div class="col"><span class="tg">אחרי</span>${P(ph.src1,"",a)}<span class="rbn">משקל ${a} ק״ג</span></div><div class="col"><span class="tg">לפני</span>${P(ph.src0,"",b)}<span class="rbn">משקל ${b} ק״ג</span></div></div><div class="bot">${TT}${res} ${wks?`ב־${wks}`:""}</div></div>`,
+ k4:()=>`<div class="ig k4">${L}${TT}<div class="lab"><span>אחרי</span><span>לפני</span></div><div class="two">${P(ph.src1,"",a)}${P(ph.src0,"",b)}</div><div class="pill">${wks||"התוצאה"}</div><small>${res}</small></div>`,
+ k5:()=>`<div class="ig k5">${L}${TT}<div class="lab"><b>אחרי</b><b>לפני</b></div><div class="two">${P(ph.src1,"",a)}${P(ph.src0,"",b)}</div><div class="arr">←</div><div class="res5">${wks?`שינוי של ${wks} · `:""}${res}</div></div>`};
+ const cl=(e.kg?"":" h-kg")+(e.tag?"":" h-tag")+(e.res?"":" h-res")+(e.lg?"":" h-lg");
+ return`<div id="cardOut74" class="cardwrap ${e.size}${cl}" data-bg="${esc(e.bg)}" data-frame="${esc(e.fr)}" data-font="${esc(e.fo)}" style="--b1:${B.c1};--b2:${B.c2};width:${e.size==="sz9"?240:320}px" dir="rtl">${T[e.design]()}</div>`}
+const sel74=(k,v,opts)=>`<select class="field sm" data-in="c74" data-k="${k}">${opts.map(([a,b])=>`<option value="${a}"${a===v?" selected":""}>${b}</option>`).join("")}</select>`;
+V.wcard=function(){if(!ce74)return`<p class="s13 m40">בחר מתאמן.</p>`;const t=trainees.find(x=>x.email===ce74.em);if(!t)return back("wres");const e=ce74,B=cardC74(),m=tm74(t.email),s=st74(t);
+ const chipRow=(k,items)=>`<div class="chips74">${items.map(([a,b])=>`<button class="${e[k]===a?"on":""}" data-act="c74set" data-arg="${k}|${a}">${b}</button>`).join("")}</div>`;
+ const stars=(k)=>[1,2,3,4,5].map(i=>`<button class="star74${(m[k]||0)>=i?" on":""}" data-act="c74rate" data-arg="${k}|${i}" aria-label="${i}">★</button>`).join("");
+ const warn=!s?`<p class="s12 red mt8">חסרות שתי מדידות משקל, לכן אין שורת תוצאה.</p>`:"";
+ return`${isDesk()?"":back("wres")}`+c4head(esc(t.name),"כרטיס לפני/אחרי")+`<div class="w74g">
+ <div><div id="cardArea74">${card74()}</div>${e.loading?`<p class="s12 m40 mt8">טוען תמונות…</p>`:!(e.ph&&(e.ph.src0||e.ph.src1))?`<p class="s12 m40 mt8">אין למתאמן תמונות התקדמות. הכרטיס יוצג בלי תמונות.</p>`:""}${warn}
+ <button class="btn mt12" data-act="c74dl">הורדת התמונה (PNG)</button></div>
+ <div class="stack">
+ <div class="card p16"><p class="s13 m55">עיצוב</p>${chipRow("design",C74D)}<p class="s13 m55 mt12">גודל</p>${chipRow("size",[["sz4","פוסט 4:5"],["sz1","ריבוע 1:1"],["sz9","סטורי 9:16"]])}</div>
+ <div class="card p16 stack"><p class="s13 m55">מראה</p>
+  <label class="s12 m55">רקע${sel74("bg",e.bg,[["","לפי העיצוב"],["black","שחור"],["white","בהיר"],["grad","מדורג בצבע המותג"],["glow","הילה בצבע המותג"],["dots","נקודות"],["stripes","פסים אלכסוניים"]])}</label>
+  <label class="s12 m55">מסגרת לתמונות${sel74("fr",e.fr,[["","לפי העיצוב"],["round","מעוגלת"],["sharp","חדה"],["thick","עבה בצבע המותג"],["glow","זוהרת"]])}</label>
+  <label class="s12 m55">גופן${sel74("fo",e.fo,[["","רגיל"],["wide","עבה ורחב"],["serif","סריף"],["round","עגול"]])}</label>
+  <label class="s12 m55">כותרת על הכרטיס<input class="field sm" data-in="c74" data-k="title" value="${esc(e.title)}" placeholder="למשל: התוצאות מדברות" maxlength="40"></label>
+  <label class="s12 m55">שם המתאמן על הכרטיס${sel74("nm",e.nm,[["ini","ראשי תיבות"],["full","שם מלא"],["none","בלי שם"]])}</label>
+  <div class="c74-tg">${[["kg","משקל על התמונות"],["tag","תוויות לפני/אחרי"],["res","שורת תוצאה"],["lg","לוגו"]].map(([k,l])=>`<label><input type="checkbox" data-in="c74" data-k="${k}"${e[k]?" checked":""}> ${l}</label>`).join("")}</div></div>
+ <div class="card p16 stack"><p class="s13 m55">המותג שלי</p>
+  <div class="row" style="gap:12px"><label class="s12 m55">צבע ראשי<input type="color" class="c74-col" data-in="c74b" data-k="c1" value="${B.c1}"></label><label class="s12 m55">צבע משני<input type="color" class="c74-col" data-in="c74b" data-k="c2" value="${B.c2}"></label></div>
+  <label class="s12 m55">שם העסק (אם אין לוגו)<input class="field sm" data-in="c74" data-k="biz" value="${esc(e.biz||"")}" maxlength="24"></label>
+  <label class="btn2 c74-up">${B.logo?"החלפת לוגו":"העלאת לוגו (PNG / JPG)"}<input type="file" id="logoIn74" accept="image/png,image/jpeg" hidden></label>${B.logo?`<button class="btn2" data-act="c74nologo">הסרת הלוגו</button>`:""}
+  <p class="s12 m40">הלוגו והצבעים נשמרים ויופיעו בכל הכרטיסים.</p></div>
+ <div class="card p16 stack"><p class="s13 m55">פרטי המתאמן (נשמרים אצלך בלבד)</p>
+  <label class="s12 m55">גיל<input class="field sm" type="number" min="10" max="99" inputmode="numeric" data-in="c74age" value="${m.age||""}"></label>
+  <div class="row s13"><span>דירוג ״הכי בנוי״</span><span class="stars74">${stars("rb")}</span></div>
+  <div class="row s13"><span>דירוג ״הכי חטוב״</span><span class="stars74">${stars("rt")}</span></div></div>
+ </div></div>`};
+WIDE.push("wcard");
+IN.c74=(v,el)=>{if(!ce74)return;const k=el.dataset.k;ce74[k]=el.type==="checkbox"?(el.checked?1:0):v;const a=document.getElementById("cardArea74");if(a)a.innerHTML=card74()};
+IN.c74b=(v,el)=>{const b=S.settings.cardBrand||(S.settings.cardBrand={});b[el.dataset.k]=v;store.meta();const a=document.getElementById("cardArea74");if(a)a.innerHTML=card74()};
+IN.c74age=v=>{const n=parseInt(v);tm74(ce74.em).age=n>=10&&n<=99?n:0;store.meta()};
+A.wcard74=em=>{ce74={em,design:"k1",size:"sz4",bg:"",fr:"",fo:"",title:"",nm:"ini",kg:1,tag:1,res:1,lg:1,biz:"",ph:null,loading:true,...(S.settings.cardPref||{}),em};go("wcard");const t=trainees.find(x=>x.email===em);
+ if(t?.traineeUid)store.loadResult(t.traineeUid,true).then(r=>{if(!ce74||ce74.em!==em)return;RS74[em]=r.w0&&r.w1?r:RS74[em]||r;ce74.ph={src0:r.p0?.src||"",src1:r.p1?.src||""};ce74.loading=false;if(view==="wcard")render()}).catch(()=>{if(ce74){ce74.loading=false;render()}});else{ce74.loading=false}};
+A.c74set=a=>{const[k,v]=a.split("|");ce74[k]=v;S.settings.cardPref={...(S.settings.cardPref||{}),design:ce74.design,size:ce74.size};store.meta();render()};
+A.c74rate=a=>{const[k,v]=a.split("|"),m=tm74(ce74.em);m[k]=m[k]===+v?0:+v;store.meta();render()};
+A.c74nologo=()=>{(S.settings.cardBrand||(S.settings.cardBrand={})).logo=null;store.meta();render()};
+document.addEventListener("change",e=>{if(e.target.id!=="logoIn74")return;const f=e.target.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const s=Math.min(1,320/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);(S.settings.cardBrand||(S.settings.cardBrand={})).logo=c.toDataURL("image/png");store.meta();render()};im.onerror=()=>{URL.revokeObjectURL(u);toast("לא הצלחתי לקרוא את הקובץ")};im.src=u});
+function inl74(src,dst){const cs=getComputedStyle(src);let s="";for(const p of cs)s+=`${p}:${cs.getPropertyValue(p)};`;dst.setAttribute("style",s);for(let i=0;i<src.children.length;i++)inl74(src.children[i],dst.children[i])}
+async function png74(){const el=document.getElementById("cardOut74");if(!el)throw new Error("no card");const w=el.offsetWidth,h=el.offsetHeight,c=el.cloneNode(true);inl74(el,c);c.setAttribute("xmlns","http://www.w3.org/1999/xhtml");
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(c)}</foreignObject></svg>`;
+ const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)});
+ const sc=1080/w,cv=document.createElement("canvas");cv.width=1080;cv.height=Math.round(h*sc);const x=cv.getContext("2d");x.scale(sc,sc);x.drawImage(im,0,0,w,h);
+ return await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error("blob")),"image/png"))}
+A.c74dl=async()=>{try{const b=await png74(),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=`protrack-${ce74.design}-${ce74.size.slice(2)}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4e3);toast("התמונה ירדה")}catch(e){console.error(e);toast("לא הצלחתי ליצור את התמונה")}};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
@@ -4052,7 +4138,7 @@ store.init(async u=>{await I18N_READY;
 loadExt();
  if(role!=="coach"){const fc=await within(store.loadFromCoach(),8000).catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;S.coachCheckin=fc.checkin||null;S.coachRecipes=fc.recipes?.list||null;S.coachBrand=fc.brand?.color||null;S.coachAcct=fc.account||null;S.myDocs=await within(store.myDocs(),8000).catch(()=>null);if(fc.plan&&S.settings.coachPlanAt!==fc.plan.updated){S.settings.coachPlanAt=fc.plan.updated;S.settings.cycle_index=0}}
  const fresh=!S.settings.onboarded&&!S.plan&&!S.profile&&!S.coachPlan&&!S.workouts.length&&!S.runs.length&&!store.usernameOf(user?.email);
- await new Promise(r=>setTimeout(r,Math.max(0,2000-(Date.now()-T0))));/* let the splash logo finish drawing */
+ await new Promise(r=>setTimeout(r,Math.max(0,1300-(Date.now()-T0))));
  if(TLINK&&store.usernameOf(user?.email)!==TLINK){view="tlink";render();return}if(TLINK)clearTLink();
  view=role==="coach"?"overview":(pendDocs().length?"sign":"home");if(role!=="coach")chatStart(null);render();resumeCheck9();nfBoot70();
  if(inv66){modal={t:"inv66",inv:inv66};renderModal()}
