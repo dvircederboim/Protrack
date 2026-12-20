@@ -352,8 +352,8 @@ export async function loadFromCoach() {
   if (!cloud) return { plan: null, menu: null, chat: null };
   const { f, db } = F;
   const doc = async (name) => { const d = await f.getDoc(f.doc(db, "users", uid, "coach", name)).catch(() => null); return d?.exists() ? d.data() : null; };
-  const [plan, menu, chat, checkin, recipes, brand] = await Promise.all([doc("plan"), doc("menu"), doc("chat"), doc("checkin"), doc("recipes"), doc("brand")]);
-  return { plan, menu, chat, checkin, recipes, brand };
+  const [plan, menu, chat, checkin, recipes, brand, account] = await Promise.all([doc("plan"), doc("menu"), doc("chat"), doc("checkin"), doc("recipes"), doc("brand"), doc("account")]);
+  return { plan, menu, chat, checkin, recipes, brand, account };
 }
 
 // Trainee side: the state of the link to a coach. `pending` is an invite for this email that the trainee has not

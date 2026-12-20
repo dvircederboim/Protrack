@@ -1661,3 +1661,199 @@ body:not(.desk) nav{background:transparent}
 .pp21-l{position:absolute;top:10px;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:600;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}.pp21-l1{left:10px}.pp21-l2{right:10px}
 /* v-logo: the ProTrack mark (one line, white to red) replaces the old red square */
 .dk-brand i,.spl-l i,.auth-logo i{background:#111 url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22%3E%3Cg stroke-width=%2213%22 stroke-linecap=%22round%22%3E%3Cline x1=%2240.00%22 y1=%2294.00%22 x2=%2240.00%22 y2=%2290.80%22 stroke=%22%23fffdfd%22/%3E%3Cline x1=%2240.00%22 y1=%2290.80%22 x2=%2240.00%22 y2=%2287.60%22 stroke=%22%23fef8f9%22/%3E%3Cline x1=%2240.00%22 y1=%2287.60%22 x2=%2240.00%22 y2=%2284.40%22 stroke=%22%23fdf3f4%22/%3E%3Cline x1=%2240.00%22 y1=%2284.40%22 x2=%2240.00%22 y2=%2281.20%22 stroke=%22%23fdeff0%22/%3E%3Cline x1=%2240.00%22 y1=%2281.20%22 x2=%2240.00%22 y2=%2278.00%22 stroke=%22%23fceaec%22/%3E%3Cline x1=%2240.00%22 y1=%2278.00%22 x2=%2240.00%22 y2=%2274.80%22 stroke=%22%23fce6e7%22/%3E%3Cline x1=%2240.00%22 y1=%2274.80%22 x2=%2240.00%22 y2=%2271.60%22 stroke=%22%23fbe1e3%22/%3E%3Cline x1=%2240.00%22 y1=%2271.60%22 x2=%2240.00%22 y2=%2268.40%22 stroke=%22%23fadcdf%22/%3E%3Cline x1=%2240.00%22 y1=%2268.40%22 x2=%2240.00%22 y2=%2265.20%22 stroke=%22%23fad8db%22/%3E%3Cline x1=%2240.00%22 y1=%2265.20%22 x2=%2240.00%22 y2=%2262.00%22 stroke=%22%23f9d3d6%22/%3E%3Cline x1=%2240.00%22 y1=%2262.00%22 x2=%2240.00%22 y2=%2258.80%22 stroke=%22%23f9ced2%22/%3E%3Cline x1=%2240.00%22 y1=%2258.80%22 x2=%2240.00%22 y2=%2255.60%22 stroke=%22%23f8cace%22/%3E%3Cline x1=%2240.00%22 y1=%2255.60%22 x2=%2240.00%22 y2=%2252.40%22 stroke=%22%23f7c5ca%22/%3E%3Cline x1=%2240.00%22 y1=%2252.40%22 x2=%2240.00%22 y2=%2249.20%22 stroke=%22%23f7c1c5%22/%3E%3Cline x1=%2240.00%22 y1=%2249.20%22 x2=%2240.00%22 y2=%2246.00%22 stroke=%22%23f6bcc1%22/%3E%3Cline x1=%2240.00%22 y1=%2246.00%22 x2=%2240.00%22 y2=%2242.80%22 stroke=%22%23f5b7bd%22/%3E%3Cline x1=%2240.00%22 y1=%2242.80%22 x2=%2240.00%22 y2=%2239.60%22 stroke=%22%23f5b3b8%22/%3E%3Cline x1=%2240.00%22 y1=%2239.60%22 x2=%2240.00%22 y2=%2236.40%22 stroke=%22%23f4aeb4%22/%3E%3Cline x1=%2240.00%22 y1=%2236.40%22 x2=%2240.00%22 y2=%2233.20%22 stroke=%22%23f4a9b0%22/%3E%3Cline x1=%2240.00%22 y1=%2233.20%22 x2=%2240.00%22 y2=%2230.00%22 stroke=%22%23f3a5ac%22/%3E%3Cline x1=%2240.00%22 y1=%2230.00%22 x2=%2242.20%22 y2=%2230.00%22 stroke=%22%23f3a1a8%22/%3E%3Cline x1=%2242.20%22 y1=%2230.00%22 x2=%2244.40%22 y2=%2230.00%22 stroke=%22%23f29ea5%22/%3E%3Cline x1=%2244.40%22 y1=%2230.00%22 x2=%2246.60%22 y2=%2230.00%22 stroke=%22%23f29ba2%22/%3E%3Cline x1=%2246.60%22 y1=%2230.00%22 x2=%2248.80%22 y2=%2230.00%22 stroke=%22%23f1979f%22/%3E%3Cline x1=%2248.80%22 y1=%2230.00%22 x2=%2251.00%22 y2=%2230.00%22 stroke=%22%23f1949c%22/%3E%3Cline x1=%2251.00%22 y1=%2230.00%22 x2=%2253.20%22 y2=%2230.00%22 stroke=%22%23f09199%22/%3E%3Cline x1=%2253.20%22 y1=%2230.00%22 x2=%2255.40%22 y2=%2230.00%22 stroke=%22%23f08e96%22/%3E%3Cline x1=%2255.40%22 y1=%2230.00%22 x2=%2257.60%22 y2=%2230.00%22 stroke=%22%23f08b93%22/%3E%3Cline x1=%2257.60%22 y1=%2230.00%22 x2=%2259.80%22 y2=%2230.00%22 stroke=%22%23ef8790%22/%3E%3Cline x1=%2259.80%22 y1=%2230.00%22 x2=%2262.00%22 y2=%2230.00%22 stroke=%22%23ef848e%22/%3E%3Cline x1=%2262.00%22 y1=%2230.00%22 x2=%2263.10%22 y2=%2230.03%22 stroke=%22%23ee828b%22/%3E%3Cline x1=%2263.10%22 y1=%2230.03%22 x2=%2264.20%22 y2=%2230.12%22 stroke=%22%23ee808a%22/%3E%3Cline x1=%2264.20%22 y1=%2230.12%22 x2=%2265.29%22 y2=%2230.26%22 stroke=%22%23ee7f88%22/%3E%3Cline x1=%2265.29%22 y1=%2230.26%22 x2=%2266.37%22 y2=%2230.46%22 stroke=%22%23ee7d87%22/%3E%3Cline x1=%2266.37%22 y1=%2230.46%22 x2=%2267.44%22 y2=%2230.72%22 stroke=%22%23ee7c85%22/%3E%3Cline x1=%2267.44%22 y1=%2230.72%22 x2=%2268.49%22 y2=%2231.03%22 stroke=%22%23ed7a84%22/%3E%3Cline x1=%2268.49%22 y1=%2231.03%22 x2=%2269.53%22 y2=%2231.39%22 stroke=%22%23ed7882%22/%3E%3Cline x1=%2269.53%22 y1=%2231.39%22 x2=%2270.54%22 y2=%2231.82%22 stroke=%22%23ed7781%22/%3E%3Cline x1=%2270.54%22 y1=%2231.82%22 x2=%2271.53%22 y2=%2232.29%22 stroke=%22%23ed7580%22/%3E%3Cline x1=%2271.53%22 y1=%2232.29%22 x2=%2272.50%22 y2=%2232.81%22 stroke=%22%23ec747e%22/%3E%3Cline x1=%2272.50%22 y1=%2232.81%22 x2=%2273.44%22 y2=%2233.39%22 stroke=%22%23ec727d%22/%3E%3Cline x1=%2273.44%22 y1=%2233.39%22 x2=%2274.34%22 y2=%2234.01%22 stroke=%22%23ec707b%22/%3E%3Cline x1=%2274.34%22 y1=%2234.01%22 x2=%2275.22%22 y2=%2234.68%22 stroke=%22%23ec6f7a%22/%3E%3Cline x1=%2275.22%22 y1=%2234.68%22 x2=%2276.05%22 y2=%2235.39%22 stroke=%22%23ec6d78%22/%3E%3Cline x1=%2276.05%22 y1=%2235.39%22 x2=%2276.85%22 y2=%2236.15%22 stroke=%22%23eb6c77%22/%3E%3Cline x1=%2276.85%22 y1=%2236.15%22 x2=%2277.61%22 y2=%2236.95%22 stroke=%22%23eb6a75%22/%3E%3Cline x1=%2277.61%22 y1=%2236.95%22 x2=%2278.32%22 y2=%2237.78%22 stroke=%22%23eb6874%22/%3E%3Cline x1=%2278.32%22 y1=%2237.78%22 x2=%2278.99%22 y2=%2238.66%22 stroke=%22%23eb6772%22/%3E%3Cline x1=%2278.99%22 y1=%2238.66%22 x2=%2279.61%22 y2=%2239.56%22 stroke=%22%23eb6571%22/%3E%3Cline x1=%2279.61%22 y1=%2239.56%22 x2=%2280.19%22 y2=%2240.50%22 stroke=%22%23ea646f%22/%3E%3Cline x1=%2280.19%22 y1=%2240.50%22 x2=%2280.71%22 y2=%2241.47%22 stroke=%22%23ea626e%22/%3E%3Cline x1=%2280.71%22 y1=%2241.47%22 x2=%2281.18%22 y2=%2242.46%22 stroke=%22%23ea616c%22/%3E%3Cline x1=%2281.18%22 y1=%2242.46%22 x2=%2281.61%22 y2=%2243.47%22 stroke=%22%23ea5f6b%22/%3E%3Cline x1=%2281.61%22 y1=%2243.47%22 x2=%2281.97%22 y2=%2244.51%22 stroke=%22%23ea5d6a%22/%3E%3Cline x1=%2281.97%22 y1=%2244.51%22 x2=%2282.28%22 y2=%2245.56%22 stroke=%22%23e95c68%22/%3E%3Cline x1=%2282.28%22 y1=%2245.56%22 x2=%2282.54%22 y2=%2246.63%22 stroke=%22%23e95a67%22/%3E%3Cline x1=%2282.54%22 y1=%2246.63%22 x2=%2282.74%22 y2=%2247.71%22 stroke=%22%23e95965%22/%3E%3Cline x1=%2282.74%22 y1=%2247.71%22 x2=%2282.88%22 y2=%2248.80%22 stroke=%22%23e95764%22/%3E%3Cline x1=%2282.88%22 y1=%2248.80%22 x2=%2282.97%22 y2=%2249.90%22 stroke=%22%23e85562%22/%3E%3Cline x1=%2282.97%22 y1=%2249.90%22 x2=%2283.00%22 y2=%2251.00%22 stroke=%22%23e85461%22/%3E%3Cline x1=%2283.00%22 y1=%2251.00%22 x2=%2282.97%22 y2=%2252.10%22 stroke=%22%23e8525f%22/%3E%3Cline x1=%2282.97%22 y1=%2252.10%22 x2=%2282.88%22 y2=%2253.20%22 stroke=%22%23e8515e%22/%3E%3Cline x1=%2282.88%22 y1=%2253.20%22 x2=%2282.74%22 y2=%2254.29%22 stroke=%22%23e84f5c%22/%3E%3Cline x1=%2282.74%22 y1=%2254.29%22 x2=%2282.54%22 y2=%2255.37%22 stroke=%22%23e74d5b%22/%3E%3Cline x1=%2282.54%22 y1=%2255.37%22 x2=%2282.28%22 y2=%2256.44%22 stroke=%22%23e74c59%22/%3E%3Cline x1=%2282.28%22 y1=%2256.44%22 x2=%2281.97%22 y2=%2257.49%22 stroke=%22%23e74a58%22/%3E%3Cline x1=%2281.97%22 y1=%2257.49%22 x2=%2281.61%22 y2=%2258.53%22 stroke=%22%23e74956%22/%3E%3Cline x1=%2281.61%22 y1=%2258.53%22 x2=%2281.18%22 y2=%2259.54%22 stroke=%22%23e74755%22/%3E%3Cline x1=%2281.18%22 y1=%2259.54%22 x2=%2280.71%22 y2=%2260.53%22 stroke=%22%23e64653%22/%3E%3Cline x1=%2280.71%22 y1=%2260.53%22 x2=%2280.19%22 y2=%2261.50%22 stroke=%22%23e64452%22/%3E%3Cline x1=%2280.19%22 y1=%2261.50%22 x2=%2279.61%22 y2=%2262.44%22 stroke=%22%23e64251%22/%3E%3Cline x1=%2279.61%22 y1=%2262.44%22 x2=%2278.99%22 y2=%2263.34%22 stroke=%22%23e6414f%22/%3E%3Cline x1=%2278.99%22 y1=%2263.34%22 x2=%2278.32%22 y2=%2264.22%22 stroke=%22%23e63f4e%22/%3E%3Cline x1=%2278.32%22 y1=%2264.22%22 x2=%2277.61%22 y2=%2265.05%22 stroke=%22%23e53e4c%22/%3E%3Cline x1=%2277.61%22 y1=%2265.05%22 x2=%2276.85%22 y2=%2265.85%22 stroke=%22%23e53c4b%22/%3E%3Cline x1=%2276.85%22 y1=%2265.85%22 x2=%2276.05%22 y2=%2266.61%22 stroke=%22%23e53a49%22/%3E%3Cline x1=%2276.05%22 y1=%2266.61%22 x2=%2275.22%22 y2=%2267.32%22 stroke=%22%23e53948%22/%3E%3Cline x1=%2275.22%22 y1=%2267.32%22 x2=%2274.34%22 y2=%2267.99%22 stroke=%22%23e43746%22/%3E%3Cline x1=%2274.34%22 y1=%2267.99%22 x2=%2273.44%22 y2=%2268.61%22 stroke=%22%23e43645%22/%3E%3Cline x1=%2273.44%22 y1=%2268.61%22 x2=%2272.50%22 y2=%2269.19%22 stroke=%22%23e43443%22/%3E%3Cline x1=%2272.50%22 y1=%2269.19%22 x2=%2271.53%22 y2=%2269.71%22 stroke=%22%23e43242%22/%3E%3Cline x1=%2271.53%22 y1=%2269.71%22 x2=%2270.54%22 y2=%2270.18%22 stroke=%22%23e43140%22/%3E%3Cline x1=%2270.54%22 y1=%2270.18%22 x2=%2269.53%22 y2=%2270.61%22 stroke=%22%23e32f3f%22/%3E%3Cline x1=%2269.53%22 y1=%2270.61%22 x2=%2268.49%22 y2=%2270.97%22 stroke=%22%23e32e3d%22/%3E%3Cline x1=%2268.49%22 y1=%2270.97%22 x2=%2267.44%22 y2=%2271.28%22 stroke=%22%23e32c3c%22/%3E%3Cline x1=%2267.44%22 y1=%2271.28%22 x2=%2266.37%22 y2=%2271.54%22 stroke=%22%23e32b3a%22/%3E%3Cline x1=%2266.37%22 y1=%2271.54%22 x2=%2265.29%22 y2=%2271.74%22 stroke=%22%23e32939%22/%3E%3Cline x1=%2265.29%22 y1=%2271.74%22 x2=%2264.20%22 y2=%2271.88%22 stroke=%22%23e22738%22/%3E%3Cline x1=%2264.20%22 y1=%2271.88%22 x2=%2263.10%22 y2=%2271.97%22 stroke=%22%23e22636%22/%3E%3Cline x1=%2263.10%22 y1=%2271.97%22 x2=%2262.00%22 y2=%2272.00%22 stroke=%22%23e22435%22/%3E%3Cline x1=%2262.00%22 y1=%2272.00%22 x2=%2260.90%22 y2=%2271.97%22 stroke=%22%23e22333%22/%3E%3Cline x1=%2260.90%22 y1=%2271.97%22 x2=%2259.80%22 y2=%2271.88%22 stroke=%22%23e22132%22/%3E%3Cline x1=%2259.80%22 y1=%2271.88%22 x2=%2258.71%22 y2=%2271.74%22 stroke=%22%23e11f30%22/%3E%3Cline x1=%2258.71%22 y1=%2271.74%22 x2=%2257.63%22 y2=%2271.54%22 stroke=%22%23e11e2f%22/%3E%3C/g%3E%3C/svg%3E") center/100% no-repeat;box-shadow:none}.dk-brand i::after,.spl-l i::after,.auth-logo i::after{display:none}
+
+/* v70: my plan / my payment */
+.bar70{height:8px;border-radius:6px;background:var(--field);overflow:hidden;margin-top:14px}
+.bar70 i{display:block;height:100%;background:var(--red);border-radius:6px}
+
+/* v72: English layout (left to right). Generated: every direction-dependent rule above, flipped. */
+html[dir="ltr"] .ib .dot {left:auto;right:9px
+}
+html[dir="ltr"] nav .badge {margin:-2px 26px 0 0
+}
+html[dir="ltr"] .bars i {background:repeating-linear-gradient(-135deg,#ECECEE 0 3px,#F6F6F7 3px 6px)
+}
+html[dir="ltr"] .auth-l .field {text-align:left
+}
+html[dir="ltr"] .auth-pw .field {padding-left:0;padding-right:52px
+}
+html[dir="ltr"] .auth-eye {left:auto;right:4px
+}
+html[dir="ltr"] .hero::after {left:auto;right:-50px
+}
+html[dir="ltr"] .days7 i s {right:0;left:0
+}
+html[dir="ltr"] .ro-ring svg {transform:rotate(90deg)
+}
+@media (min-width:1024px) {
+html[dir="ltr"] body.desk nav {border-left:auto;left:0;border-right:1px solid var(--line)
+}
+html[dir="ltr"] body.desk nav .badge {margin:0 0 0 auto
+}
+html[dir="ltr"] body.desk .wrap {margin:0 0 0 240px
+}
+html[dir="ltr"] body.desk .wrap:not(.dk-wrap) {margin-right:0;margin-left:calc(240px + max(32px,(100vw - 240px - 780px)/2))
+}
+html[dir="ltr"] body.desk .sheet {padding-right:0;padding-left:240px
+}
+html[dir="ltr"] body.desk #toast {margin-left:0;margin-right:-120px
+}
+html[dir="ltr"] .dk-table th {text-align:left
+}
+html[dir="ltr"] .dk-table tbody tr.on {box-shadow:inset 3px 0 0 var(--red)
+}
+}
+html[dir="ltr"] .cb-t {border-radius:16px 4px 16px 16px
+}
+html[dir="ltr"] .tl {padding-right:0;padding-left:58px
+}
+html[dir="ltr"] .tl::before {right:auto;left:38px
+}
+html[dir="ltr"] .tl-r time {right:auto;left:-58px
+}
+html[dir="ltr"] .tl-r::before {right:auto;left:-25px
+}
+html[dir="ltr"] .pg-ring svg {transform:rotate(90deg)
+}
+html[dir="ltr"] .tgl::after {left:auto;right:3px
+}
+html[dir="ltr"] .tgl.off::after {left:auto;right:21px
+}
+html[dir="ltr"] .c4-bar span {text-align:right
+}
+html[dir="ltr"] .c4-pull {border-right:auto;left:240px;border-left:0;border-radius:0 14px 14px 0;box-shadow:6px 0 16px -10px rgba(0,0,0,.3)
+}
+html[dir="ltr"] .c4-pull svg.i {transform:rotate(-90deg)
+}
+html[dir="ltr"] .c4-drw {right:auto;left:0;box-shadow:24px 0 40px -20px rgba(0,0,0,.35)
+}
+html[dir="ltr"] .c4-b {border-radius:18px 4px 18px 18px
+}
+html[dir="ltr"] .c4-b.me {border-radius:4px 18px 18px 18px
+}
+html[dir="ltr"] .c4-tbl th {text-align:left
+}
+html[dir="ltr"] .c4-tbl tr.on td:first-child {box-shadow:inset 3px 0 0 var(--red)
+}
+html[dir="ltr"] .c5-pad small {right:auto;left:12px
+}
+html[dir="ltr"] .c5-pad .c4-lnk {left:auto;right:12px
+}
+html[dir="ltr"] .c6-hd .av i {left:auto;right:0
+}
+html[dir="ltr"] .c6-b {border-radius:18px 4px 18px 18px
+}
+html[dir="ltr"] .c6-b.me {border-radius:4px 18px 18px 18px
+}
+html[dir="ltr"] .c6-rx {left:auto;right:10px
+}
+html[dir="ltr"] .c6-b.me .c6-rx,html[dir="ltr"] .c6-req.me .c6-rx {left:10px
+}
+html[dir="ltr"] .c6-ty {border-radius:18px 4px 18px 18px
+}
+html[dir="ltr"] .c6-bd {left:auto;right:-4px
+}
+html[dir="ltr"] .c6-run {padding:6px 12px 6px 6px
+}
+html[dir="ltr"] .upd-bar {left:auto;padding:6px 16px 6px 6px
+}
+html[dir="ltr"] .c8 .c6-th {background-position:100% 0,right 7px top 9px
+}
+html[dir="ltr"] .c8 .c6-b {border-radius:0 8px 8px 8px
+}
+html[dir="ltr"] .c8 .c6-b:after {right:auto;border-right:auto;left:-7px;border-left:0
+}
+html[dir="ltr"] .c8 .c6-b.me {border-radius:8px 0 8px 8px
+}
+html[dir="ltr"] .c8 .c6-b.me:after {border-left:auto;right:-7px;border-right:0
+}
+html[dir="ltr"] .c8 .c6-ty {border-radius:0 8px 8px 8px
+}
+html[dir="ltr"] .c8-al {padding:6px 6px 6px 8px
+}
+html[dir="ltr"] .ws-set.sw10::before {transform-origin:left
+}
+html[dir="ltr"] .sk10 i {background:linear-gradient(-90deg,#E4E4E7 25%,#F4F4F5 50%,#E4E4E7 75%)
+}
+html[dir="ltr"] .demo14 {left:auto;padding:7px 16px 7px 8px
+}
+html[dir="ltr"] nav .badge {left:auto;margin-left:0;margin-right:6px
+}
+html[dir="ltr"] .tg20 i {right:auto;left:3px
+}
+html[dir="ltr"] .tg20.on i {transform:translateX(18px)
+}
+html[dir="ltr"] .pp21-h {left:auto;right:var(--p)
+}
+html[dir="ltr"] .bar22 i {background:linear-gradient(-90deg,#fff,#d9cfd1)
+}
+html[dir="ltr"] #w22 {background:repeating-linear-gradient(-90deg,rgba(255,255,255,.32) 0 1.5px,transparent 1.5px 9px) center/100% 16px no-repeat
+}
+html[dir="ltr"] .rc22-i {background:linear-gradient(-160deg,color-mix(in oklab,var(--red) 25.0%,transparent),rgba(255,255,255,.03))
+}
+html[dir="ltr"] .tip22 {background:linear-gradient(-160deg,color-mix(in oklab,var(--red) 20.0%,transparent),color-mix(in oklab,var(--red) 5.0%,transparent))
+}
+html[dir="ltr"] body:not(.desk) nav {right:12px;left:12px
+}
+html[dir="ltr"] .h24-g .h17-w.go {background:linear-gradient(-160deg,color-mix(in oklab,var(--red) 26.0%,transparent),rgba(255,255,255,.04))
+}
+html[dir="ltr"] .meal27 {left:auto;right:max(20px,50vw - 208px)
+}
+html[dir="ltr"] .desk .meal27 {left:auto;right:32px
+}
+html[dir="ltr"] .value27 span {right:auto;left:calc(50% + 1ch + 52px)
+}
+html[dir="ltr"] .wheel27 span,html[dir="ltr"] .wheel27:after {transform:translate(50%,-50%)
+}
+html[dir="ltr"] .a28-dr {padding:6px 0 6px 6px
+}
+html[dir="ltr"] .card {background:radial-gradient(120% 90% at 0% 0,color-mix(in oklab,var(--red) 11%,transparent),transparent 55%),linear-gradient(-180deg,rgba(255,255,255,.055),rgba(255,255,255,.03))
+}
+html[dir="ltr"] .c15-a {background:radial-gradient(70% 90% at 20% 20%,color-mix(in oklab,var(--red) 30%,#1a1519),color-mix(in oklab,var(--red) 14%,#120d10) 45%,#120d10 82%)
+}
+html[dir="ltr"] .w29t {left:auto;right:10px
+}
+html[dir="ltr"] .card,html[dir="ltr"] .tile {background:radial-gradient(120% 90% at 0% 0,color-mix(in oklab,var(--red) 11%,transparent),transparent 55%),linear-gradient(-180deg,#1a161a,#121012)
+}
+html[dir="ltr"] .c15-a,html[dir="ltr"] .h17-w {background:radial-gradient(70% 90% at 20% 25%,color-mix(in oklab,var(--red) 35%,#1a1519),color-mix(in oklab,var(--red) 17%,#120d10) 45%,#120d10 82%)!important
+}
+html[dir="ltr"] .a28-r.sw31 {background:linear-gradient(-270deg,color-mix(in oklab,#4ADE80 calc(var(--sw,0)*40%),transparent),transparent 70%),#151215
+}
+html[dir="ltr"] #undo31 {padding:10px 16px 10px 12px
+}
+html[dir="ltr"] .hold31-f {transform-origin:left
+}
+html[dir="ltr"] .pr35 {left:auto;transform:translate(50%,-50%)
+}
+html[dir="ltr"] .sk10 i {background:linear-gradient(-90deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.1) 50%,rgba(255,255,255,.04) 75%)
+}
+html[dir="ltr"] .ban39 {background:linear-gradient(-135deg,color-mix(in oklab,var(--red) 30%,transparent),rgba(255,255,255,.04))
+}
+html[dir="ltr"] .wk39-top {background:radial-gradient(120% 90% at 0% 0,color-mix(in oklab,var(--red) 40%,transparent),transparent 70%)
+}
+html[dir="ltr"] .wk39-ring svg {transform:rotate(90deg)
+}
+html[dir="ltr"] .w29t {right:0;left:0
+}
+html[dir="ltr"] .w29t button[aria-pressed=true]::after {right:9px;left:9px
+}
+html[dir="ltr"] .sh43 {right:0;left:0
+}
+html[dir="ltr"] .pt45 button[aria-pressed=true]::after {right:8px;left:8px
+}
+html[dir="ltr"] .wtr45-f {right:0;left:0
+}
+html[dir="ltr"] .br45 .pg {transform:rotate(90deg)
+}
+html[dir="ltr"] .nh45 .pg {transform:rotate(90deg)
+}
+html[dir="ltr"] .pp21-h {margin-left:0;margin-right:-1px
+}
+html[dir="ltr"] .pp21-l1 {left:auto;right:10px
+}
+html[dir="ltr"] .pp21-l2 {right:auto;left:10px
+}
+html[dir="ltr"] svg[data-i="left"],html[dir="ltr"] svg[data-i="right"],html[dir="ltr"] svg[data-i="out"],html[dir="ltr"] svg[data-i="send"],html[dir="ltr"] svg[data-i="back"],html[dir="ltr"] svg[data-i="next"]{transform:scaleX(-1)}
+html[dir="ltr"] [style*="text-align:right"]{text-align:left!important}
+html[dir="ltr"] [style*="text-align:left"]{text-align:right!important}
+html[dir="ltr"] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
