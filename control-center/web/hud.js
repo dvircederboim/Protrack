@@ -714,10 +714,15 @@ function renderSettingsTab() {
     <p class="dim">התראה מיידית כשההוצאה עוברת ${Math.round((d.budgetWarnAt ?? 0.8) * 100)}%, כשסוכן נכשל ${d.escalateAfterFailures ?? 3} פעמים ברצף, כשפעולה נחסמת במדיניות, וכשבקשה מחכה לך יותר מ-${d.approvalStaleHours ?? 24} שעות.</p></section>
   <section class="hud"><div class="hdr"><span class="cap">שמירת מידע</span></div><p class="dim">תוצרים נשמרים ${d.outputRetentionDays ?? 90} יום ונמחקים אחר כך. יומן הביקורת נשמר לתמיד.</p></section>
   <section class="hud" id="p-brain"><div class="hdr"><span class="cap">המוח</span><span class="dim">${st.brain?.used ?? 0} מתוך ${st.brain?.limit ?? 12} טיוטות היום</span></div>
+    ${st.brain?.auto
+      ? `<p><span class="tag">מוח אוטומטי מחובר</span> <span class="dim">${st.brain.auto.provider === "anthropic" ? "קלוד של אנתרופיק" : "ג׳מיני של גוגל"}</span></p>
+    <p class="dim">כל ${d.brainEveryHours ?? 3} שעות, בין ${(d.brainHours ?? [8, 22])[0]}:00 ל-${(d.brainHours ?? [8, 22])[1]}:00, הוא כותב עד ${d.brainBatch ?? 4} טיוטות מתוך המשימות הפתוחות. הכול נשאר טיוטה עד שתאשר. עצירת חירום עוצרת גם אותו.</p>
+    <button class="btn sm" data-act="brain-run">הרץ את המוח עכשיו</button>`
+      : `<p class="dim">מוח אוטומטי: לא מחובר. כדי לחבר, מוסיפים את המפתח לכספת של גיטהאב ומריצים את הפריסה פעם אחת. ההוראות במדריך חיבור המוח.</p>`}
     <p class="dim">קלוד עובד כמוח כשאתה מבקש ממנו באפליקציה שלו. הוא קורא פעם אחת את המשימות הפתוחות, כותב עד 4 טיוטות קצרות בכל פעם, ויש תקרה של ${st.brain?.limit ?? 12} טיוטות ביום. כך הוא לא מכלה את המכסה של המנוי שלך. את המכסה עצמה רואים בהגדרות של קלוד.</p>
     <p class="dim">סרטונים: עורך הסרטונים מקבל ממנו תיאורי סצנות. לוחצים "העתק את הטקסט", מדביקים בכלי הווידאו של גוגל (פלואו), ואת הטקסט בעברית מוסיפים בעריכה.</p></section>
   <section class="hud"><div class="hdr"><span class="cap">מה מחכה לחיבור בתשלום</span></div><div class="list">
-    <div><span>מוח שעובד לבד, בלי שתבקש (מפתח למודל שפה)</span><span class="tag">החלטות 4, 5</span></div>
+    ${st.brain?.auto ? "" : '<div><span>מוח שעובד לבד, בלי שתבקש (מפתח למודל שפה)</span><span class="tag">החלטות 4, 5</span></div>'}
     <div><span>מקור נתוני אתר</span><span class="tag">החלטה 18</span></div>
     <div><span>וואטסאפ וטלפון</span><span class="tag">החלטות 6, 7</span></div></div></section>
   </div>`;
@@ -868,6 +873,7 @@ async function onClick(ev) {
         break;
       }
       case "report-now": { const r = await act(`/api/reports/${id}`, {}); say(r.status === "executed" ? "הדוח מוכן." : "הדוח לא הוכן: " + (REASON[r.reason] || "המנהל הראשי לא פועל")); break; }
+      case "brain-run": { say("המוח כותב…"); const r = await act("/api/brain/run", {}); say(r.written ? `המוח כתב ${r.written} טיוטות.${r.errors.length ? " " + r.errors[0] : ""}` : (r.errors[0] || "אין משימות פתוחות למוח, או שהגעת לתקרה היומית."), !r.written && r.errors.length > 0); break; }
       case "content-run": { const r = await act("/api/content/run", {}); say(r.post ? "יום תוכן רץ. הפוסט מחכה לאישורך." : "יום התוכן נעצר: אחד הסוכנים לא פועל."); break; }
       case "comp-del": await api(`/api/competitors/${id}/delete`, {}); say("המתחרה נמחק."); break;
       case "idea-del": await api(`/api/inspiration/${id}/delete`, {}); say("נמחק מהבנק."); break;
