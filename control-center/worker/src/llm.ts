@@ -24,7 +24,7 @@ export class BrainError extends Error {
 
 type Fetch = typeof fetch;
 
-const DEFAULT_MODEL = { gemini: "gemini-2.5-flash", anthropic: "claude-opus-5-5" } as const;
+const DEFAULT_MODEL = { gemini: "gemini-3.5-flash-lite", anthropic: "claude-opus-5-5" } as const;
 
 /** Which provider a key belongs to, by its shape. Google keys start with "AIza" or "AQ.", Anthropic keys with "sk-ant-". */
 export function providerOf(key: string, wanted?: string): Brain["provider"] | null {
