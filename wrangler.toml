@@ -27,5 +27,16 @@ class_name = "Limiter"
 tag = "v3"
 new_sqlite_classes = ["Limiter"]
 
+[[durable_objects.bindings]]
+name = "NOTIF"
+class_name = "Notif"
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["Notif"]
+
+[triggers]
+crons = ["*/15 * * * *"]
+
 [ai]
 binding = "AI"
