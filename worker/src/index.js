@@ -3,7 +3,8 @@
 // A single Durable Object named "vapid" creates and keeps the VAPID key pair on first use.
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { food, Foods } from "./food.js";
-export { Foods };
+import { verifyUser, allow, pushEndpointOk, Limiter } from "./guard.js";
+export { Foods, Limiter };
 
 const ORIGINS = ["https://dvircederboim.github.io", "http://localhost:5173", "http://localhost:4173"];
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -14,7 +15,7 @@ function cors(req, res) {
   const h = new Headers(res.headers);
   if (ORIGINS.includes(o)) { h.set("Access-Control-Allow-Origin", o); h.set("Vary", "Origin"); }
   h.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  h.set("Access-Control-Allow-Headers", "Content-Type");
+  h.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
   return new Response(res.body, { status: res.status, headers: h });
 }
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json" } });
@@ -30,12 +31,18 @@ export default {
       } else if (url.pathname === "/key" && req.method === "GET") {
         res = await env.TIMER.get(env.TIMER.idFromName("vapid")).fetch("https://do/key");
       } else if ((url.pathname === "/at" || url.pathname === "/cancel") && req.method === "POST") {
-        const body = await req.json();
-        const id = String(body?.id || "");
-        if (!/^[a-z0-9]{8,40}$/i.test(id)) res = json({ error: "bad id" }, 400);
-        else res = await env.TIMER.get(env.TIMER.idFromName("dev:" + id)).fetch("https://do" + url.pathname, { method: "POST", body: JSON.stringify(body) });
+        const uid = await verifyUser(req);
+        if (!uid) res = json({ error: "sign in required" }, 401);
+        else if (!(await allow(env, "at:" + uid, 400, 86400))) res = json({ error: "too many requests" }, 429);
+        else {
+          const body = await req.json();
+          const id = String(body?.id || "");
+          if (!/^[a-z0-9]{8,40}$/i.test(id)) res = json({ error: "bad id" }, 400);
+          else if (url.pathname === "/at" && !pushEndpointOk(body?.sub?.endpoint)) res = json({ error: "bad subscription" }, 400);
+          else res = await env.TIMER.get(env.TIMER.idFromName("dev:" + uid + ":" + id)).fetch("https://do" + url.pathname, { method: "POST", body: JSON.stringify(body) });
+        }
       } else res = json({ ok: true, service: "protrack-push" });
-    } catch (e) { res = json({ error: String(e?.message || e) }, 500); }
+    } catch (e) { console.error(e); res = json({ error: "server error" }, 500); }
     return cors(req, res);
   },
 };
@@ -62,7 +69,7 @@ export class Timer {
     const b = await req.json();
     if (p === "/cancel") { await this.ctx.storage.deleteAlarm(); await this.ctx.storage.delete("msg"); return json({ ok: true }); }
     const sub = b.sub, delay = Number(b.delay);
-    if (!sub?.endpoint?.startsWith("https://") || !sub?.keys?.p256dh || !sub?.keys?.auth) return json({ error: "bad subscription" }, 400);
+    if (!pushEndpointOk(sub?.endpoint) || !sub?.keys?.p256dh || !sub?.keys?.auth) return json({ error: "bad subscription" }, 400);
     if (!(delay >= 1 && delay <= 900)) return json({ error: "bad delay" }, 400);
     await this.ctx.storage.put("msg", { sub, title: String(b.title || "").slice(0, 80), body: String(b.body || "").slice(0, 200), tag: String(b.tag || "rest").slice(0, 30) });
     await this.ctx.storage.setAlarm(Date.now() + delay * 1000);
@@ -77,7 +84,7 @@ export class Timer {
     const payload = await buildPushPayload(
       { data: JSON.stringify({ title: m.title, body: m.body, tag: m.tag }), options: { ttl: 120, urgency: "high" } },
       { endpoint: m.sub.endpoint, expirationTime: null, keys: m.sub.keys },
-      { subject: "mailto:dvircederboim@gmail.com", publicKey: v.publicKey, privateKey: v.privateKey },
+      { subject: "https://dvircederboim.github.io/Protrack/", publicKey: v.publicKey, privateKey: v.privateKey },
     );
     await fetch(m.sub.endpoint, payload);
   }
