@@ -4111,6 +4111,44 @@ async function png74(){const el=document.getElementById("cardOut74");if(!el)thro
  const sc=1080/w,cv=document.createElement("canvas");cv.width=1080;cv.height=Math.round(h*sc);const x=cv.getContext("2d");x.scale(sc,sc);x.drawImage(im,0,0,w,h);
  return await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error("blob")),"image/png"))}
 A.c74dl=async()=>{try{const b=await png74(),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=`protrack-${ce74.design}-${ce74.size.slice(2)}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4e3);toast("התמונה ירדה")}catch(e){console.error(e);toast("לא הצלחתי ליצור את התמונה")}};
+/* ================= v75: share a photo of the finished workout (photo + small sticker + "Built by ProTrack") ================= */
+const WS75=[["a","סרגל"],["b","עיגול"],["c","צ׳יפים"],["d","זכוכית"],["e","מספר גדול"]];
+function wdata75(){const s=sess,w=S.workouts.find(x=>x.id===s?.savedId),done=s.sets.filter(x=>x.done),vol=Math.round(done.reduce((a,x)=>a+(x.bodyweight?0:(+x.weight||0)*(+x.reps||0)),0)),mn=w?.duration_minutes||Math.max(1,Math.round((Date.now()-s.started)/6e4)),d=new Date(),dd=`${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()}`;
+ return{n:S.workouts.length+(w?0:1),vol,mn,dd,ds:dd.slice(0,5)}}
+function stk75(v,d){const n=d.n,k=d.vol.toLocaleString("en-US");
+ const T={a:`<div class="vAt"><small>האימון ה־${n}</small></div><div class="vA"><div><b>${d.ds}</b><small>תאריך</small></div><div><b>${d.mn}</b><small>דקות</small></div><div><b>${k}</b><small>ק״ג</small></div></div>`,
+ b:`<div class="vB"><div class="n"><span>${n}<small>אימון</small></span></div><div class="t"><b>האימון ה־${n}</b><span>${d.dd} · ${d.mn} דק׳ · ${k} ק״ג</span></div></div>`,
+ c:`<div class="vC"><i><b>${d.mn}</b> דק׳</i><i><b>${k}</b> ק״ג</i><i>${d.ds}</i></div><div class="vCt">אימון ${n}</div>`,
+ d:`<div class="vD"><small>האימון ה־${n}</small><b>${d.dd}</b><div class="r"><span><b>${d.mn}</b>דקות</span><span><b>${k}</b>ק״ג</span></div></div>`,
+ e:`<div class="vE"><div class="big">${k}<small> ק״ג</small></div><div class="ln"></div><b>האימון ה־${n}</b><span>${d.mn} דק׳ · ${d.dd}</span></div>`};return T[v]}
+function wcard75(){const w=modal.w75,d=w.d,c=cardC74?cardC74():{c1:brand29()};
+ return`<div id="wOut75" class="cardwrap w75c ${w.size}" style="--b1:${c.c1};width:${w.size==="sz9"?240:300}px" dir="rtl"><div class="story">${w.photo?`<img class="w75-p" alt="" src="${esc(w.photo)}">`:""}${w.photo?"":`<div class="hint">בלי תמונה</div>`}<div class="shade"></div>${stk75(w.v,d)}<div class="ft">Built by <b>ProTrack</b></div></div></div>`}
+function whtml75(){const w=modal.w75;
+ return`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="שיתוף סיכום האימון"><div class="w75-h"><b>שיתוף סיכום האימון</b><button class="mini" data-act="w75x">סגור</button></div>
+ <div id="w75Area" class="w75-a">${wcard75()}</div>
+ <div class="w75-r"><label class="btn2 w75-up">צילום<input type="file" id="w75cam" accept="image/*" capture="environment" hidden></label><label class="btn2 w75-up">מהגלריה<input type="file" id="w75gal" accept="image/*" hidden></label></div>
+ <div class="chips74">${WS75.map(([k,l])=>`<button class="${w.v===k?"on":""}" data-act="w75v" data-arg="${k}">${l}</button>`).join("")}</div>
+ <div class="chips74">${[["sz9","סטורי 9:16"],["sz4","פוסט 4:5"]].map(([k,l])=>`<button class="${w.size===k?"on":""}" data-act="w75s" data-arg="${k}">${l}</button>`).join("")}</div>
+ <div class="w75-sh"><button class="btn w75-wa" data-act="w75share">וואטסאפ</button><button class="btn w75-ig" data-act="w75share">סטורי באינסטגרם</button></div>
+ <button class="btn2 mt8" data-act="w75share">${ic("send")} שיתוף בעוד אפליקציה</button><button class="btn2 mt8" data-act="w75dl">שמירה לגלריה</button>
+ <p class="s12 m40 mt8" style="line-height:1.6">הכפתורים פותחים את תפריט השיתוף של הטלפון, והתמונה כבר מצורפת. התמונה נשארת במכשיר ולא עולה לשרת.</p></div></div>`}
+const _rm75=renderModal;renderModal=function(){if(modal?.t==="w75"){mroot.innerHTML=whtml75();return}return _rm75()};
+{const _s9=sumHtml9;sumHtml9=function(){return _s9().replace('<div class="s9-go">',`<div class="s9-go"><button class="ghost" data-act="w75open" style="margin-bottom:8px">${ic("send")} צילום סיכום לשיתוף</button>`)}}
+A.w75open=()=>{if(!sess)return;modal={t:"w75",w75:{d:wdata75(),v:"a",size:"sz9",photo:""},prev:modal};renderModal()};
+A.w75x=()=>{const p=modal?.prev;modal=p||null;renderModal()};
+A.w75v=v=>{modal.w75.v=v;renderModal()};A.w75s=v=>{modal.w75.size=v;renderModal()};
+document.addEventListener("change",e=>{if(e.target.id!=="w75cam"&&e.target.id!=="w75gal")return;const f=e.target.files[0];if(!f||modal?.t!=="w75")return;const im=new Image(),u=URL.createObjectURL(f);
+ im.onload=()=>{const s=Math.min(1,1080/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);if(modal?.t==="w75"){modal.w75.photo=c.toDataURL("image/jpeg",.86);renderModal()}};
+ im.onerror=()=>{URL.revokeObjectURL(u);toast("לא הצלחתי לקרוא את התמונה")};im.src=u});
+async function png75(){const el=document.getElementById("wOut75");if(!el)throw new Error("no card");const w=el.offsetWidth,h=el.offsetHeight,c=el.cloneNode(true);inl74(el,c);c.setAttribute("xmlns","http://www.w3.org/1999/xhtml");
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(c)}</foreignObject></svg>`;
+ const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)});
+ const sc=1080/w,cv=document.createElement("canvas");cv.width=1080;cv.height=Math.round(h*sc);const x=cv.getContext("2d");x.scale(sc,sc);x.drawImage(im,0,0,w,h);
+ return await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error("blob")),"image/png"))}
+A.w75dl=async()=>{try{const b=await png75(),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="protrack-workout.png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4e3);toast("התמונה נשמרה")}catch(e){console.error(e);toast("לא הצלחתי ליצור את התמונה")}};
+A.w75share=async()=>{try{const b=await png75(),f=new File([b],"protrack-workout.png",{type:"image/png"});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:"Built by ProTrack"});return}
+ await A.w75dl();toast("השיתוף לא נתמך במכשיר הזה, התמונה נשמרה")}catch(e){if(e&&e.name==="AbortError")return;console.error(e);toast("לא הצלחתי לשתף")}};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
