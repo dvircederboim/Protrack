@@ -983,7 +983,7 @@ Object.assign(A,{
  payQuick(em){const t=trainees.find(x=>x.email===em);if(!t)return;const amt=+t.payment?.amount||0;if(!amt){go("tr:"+em);ttab="pay";render();toast("קודם קבע מחיר חודשי");return}
   const base=t.payment?.paidUntil&&t.payment.paidUntil>dayISO()?new Date(t.payment.paidUntil):new Date();base.setMonth(base.getMonth()+1);
   const patch={payment:{amount:amt,paidUntil:dayISO(base)},payments:[...(t.payments||[]),{date:new Date().toISOString(),amount:amt}]};Object.assign(t,patch);render();
-  store.updateTrainee(em,patch).then(()=>toast("התשלום נרשם")).catch(e=>{console.error(e);toast("השמירה נכשלה")})},
+  store.updateTrainee(em,patch).then(()=>{toast("התשלום נרשם");pushAcct70(t)}).catch(e=>{console.error(e);toast("השמירה נכשלה")})},
  ttab(k){if(ttab==="menu")syncMenu();ttab=k;
   if(k==="msg"){const t=curT(),ms=tv.data?.messages||[];if(t&&ms.length&&(!t.msgRead||ms[0].date>t.msgRead)){t.msgRead0=t.msgRead||"";t.msgRead=ms[0].date;store.updateTrainee(t.email,{msgRead:t.msgRead}).catch(()=>{})}}
   render()},
@@ -1483,7 +1483,7 @@ function tChat(t){const dk=isDesk(),th=thread(t),p=t.payment||{};let last="";
  ${pays.map(x=>`<div class="crm-kv"><span>${new Date(x.date).toLocaleDateString("he-IL",{month:"long",year:"numeric"})}<small class="m40"> · ${dmy(x.date)}</small></span><span class="crm-tag ok">${nis(x.amount)}</span></div>`).join("")||`<p class="s13 m40">עוד אין תשלומים.</p>`}
  <button class="btn mt12" data-act="markPaid4">התקבל תשלום לחודש נוסף</button></div>
  <div class="card c4-p"><h3>הגדרות תשלום</h3><div class="grid2 mt8"><label class="c4-f"><span>מחיר לחודש (₪)</span><input id="payAmt" class="field sm" inputmode="numeric" value="${p.amount||""}" placeholder="600"></label><label class="c4-f"><span>שולם עד</span><input id="payUntil" class="field sm" type="date" value="${esc(p.paidUntil||"")}"></label></div>
- <label class="c4-tg2"><input type="checkbox" id="payRem"${p.remind!==false?" checked":""}><span>תזכורת ל${esc(fname(t.name))} 3 ימים לפני</span></label><button class="btn2 mt8" data-act="savePay4">שמור</button></div></div>`;
+ <label class="c4-tg2"><input type="checkbox" id="payRem"${p.remind!==false?" checked":""}><span>תזכורת ל${esc(fname(t.name))} 3 ימים לפני</span></label><label class="c4-tg2"><input type="checkbox" id="payShow"${t.payShow!==false?" checked":""}><span>הצג ל${esc(fname(t.name))} את המחיר ואת תאריך התשלום</span></label><button class="btn2 mt8" data-act="savePay4">שמור</button></div></div>`;
  return`<div class="c4-cg mt16">${chat}${side}</div>`}
 function payReqModal(){const t=curT(),p=t?.payment||{},d=new Date();d.setDate(d.getDate()+7);
  return`<h3>בקשת תשלום</h3><p class="s12 m40 mt4">תופיע ל${esc(fname(t?.name))} בצ׳אט, עם כפתור "שילמתי".</p><div class="grid2 mt12"><label class="c4-f"><span>סכום (₪)</span><input id="prAmt" class="field sm" inputmode="numeric" value="${p.amount||""}"></label><label class="c4-f"><span>עד תאריך</span><input id="prDue" class="field sm" type="date" value="${dayISO(d)}"></label></div>
@@ -1713,7 +1713,7 @@ Object.assign(A,{
  async payReqSend(){const t=curT(),amt=parseInt(document.getElementById("prAmt").value)||0;if(!amt){toast("כתוב סכום");return}
   const m={id:uid(),date:new Date().toISOString(),kind:"pay",amount:amt,due:document.getElementById("prDue").value||"",label:document.getElementById("prLbl").value.trim()};
   try{await chatSend(t,m);modal=null;renderModal();A.ttab("chat");toast("הבקשה נשלחה")}catch(e){console.error(e);toast(errTxt(e))}},
- savePay4(){const amt=parseInt(document.getElementById("payAmt").value)||0,pu=document.getElementById("payUntil").value||"",rm=document.getElementById("payRem").checked;saveT({payment:{...(curT()?.payment||{}),amount:amt,paidUntil:pu,remind:rm}},"נשמר")},
+ savePay4(){const amt=parseInt(document.getElementById("payAmt").value)||0,pu=document.getElementById("payUntil").value||"",rm=document.getElementById("payRem").checked;saveT({payment:{...(curT()?.payment||{}),amount:amt,paidUntil:pu,remind:rm},...(document.getElementById("payShow")?{payShow:document.getElementById("payShow").checked}:{})},"נשמר")},
  markPaid4(){const t=curT();if(!t)return;const amt=parseInt(document.getElementById("payAmt")?.value)||t.payment?.amount||0;if(!amt){toast("קודם קבע מחיר חודשי");return}
   const base=t.payment?.paidUntil&&t.payment.paidUntil>dayISO()?new Date(t.payment.paidUntil):new Date();base.setMonth(base.getMonth()+1);
   const d=tv.data,ch=d?.chat?.msgs||[],open=[...ch].reverse().find(m=>m.kind==="pay"&&!m.paid);if(open&&t.traineeUid){open.paid=true;store.sendToTrainee(t.traineeUid,"chat",{msgs:ch}).catch(()=>{})}
@@ -1983,7 +1983,7 @@ tChat=function(t){chatStart(t);chat.painted=false;const p=t.payment||{},pays=(t.
  const side=`<div class="stack"><div class="card c4-p"><div class="c4-ph"><h3>היסטוריית תשלומים</h3><span class="s12 m40">סה״כ ${nis(pays.reduce((a,x)=>a+(+x.amount||0),0))}</span></div>${payState(t)?`<p class="mt4"><span class="crm-tag ${payState(t).cls}">${payState(t).txt}</span> <span class="s12 m40">${p.paidUntil?"שולם עד "+new Date(p.paidUntil).toLocaleDateString("he-IL"):""}</span></p>`:""}
  ${pays.slice(0,6).map(x=>`<div class="crm-kv"><span>${new Date(x.date).toLocaleDateString("he-IL",{month:"long",year:"numeric"})}</span><span class="crm-tag ok">${nis(x.amount)}</span></div>`).join("")||`<p class="s13 m40">עוד אין תשלומים.</p>`}
  <button class="btn mt12" data-act="markPaid4">התקבל תשלום לחודש נוסף</button>
- <details class="mt12"><summary class="s13">הגדרות תשלום</summary><div class="grid2 mt8"><label class="c4-f"><span>מחיר לחודש (₪)</span><input id="payAmt" class="field sm" inputmode="numeric" value="${p.amount||""}"></label><label class="c4-f"><span>שולם עד</span><input id="payUntil" class="field sm" type="date" value="${esc(p.paidUntil||"")}"></label></div><label class="c4-tg2"><input type="checkbox" id="payRem"${p.remind!==false?" checked":""}><span>תזכורת 3 ימים לפני</span></label><button class="btn2 mt8" data-act="savePay4">שמור</button></details></div>${galleryHtml()}</div>`;
+ <details class="mt12"><summary class="s13">הגדרות תשלום</summary><div class="grid2 mt8"><label class="c4-f"><span>מחיר לחודש (₪)</span><input id="payAmt" class="field sm" inputmode="numeric" value="${p.amount||""}"></label><label class="c4-f"><span>שולם עד</span><input id="payUntil" class="field sm" type="date" value="${esc(p.paidUntil||"")}"></label></div><label class="c4-tg2"><input type="checkbox" id="payRem"${p.remind!==false?" checked":""}><span>תזכורת 3 ימים לפני</span></label><label class="c4-tg2"><input type="checkbox" id="payShow"${curT()?.payShow!==false?" checked":""}><span>הצג למתאמן את המחיר ואת תאריך התשלום</span></label><button class="btn2 mt8" data-act="savePay4">שמור</button></details></div>${galleryHtml()}</div>`;
  return`<div class="c4-cg mt16"><div class="card c6-card">${chatBox({search:true})}</div>${side}</div>`};
 IN.c6q=v=>{chat.q=v;const th=document.getElementById("c6th");if(th){th.innerHTML=threadHtml();loadMedia()}};
 /* coach me: availability */
@@ -3898,7 +3898,7 @@ Object.assign(A,{
  legal66(){modal={t:"legal66"};renderModal()},
  async inv66yes(){if(modal?.busy)return;modal.busy=true;renderModal();
   try{const nm=await store.acceptInvite();modal=null;renderModal();toast(`חובר למאמן: ${nm}`);
-   const fc=await store.loadFromCoach().catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;S.coachCheckin=fc.checkin||null;S.coachRecipes=fc.recipes?.list||null;S.coachBrand=fc.brand?.color||null;render()}
+   const fc=await store.loadFromCoach().catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;S.coachCheckin=fc.checkin||null;S.coachRecipes=fc.recipes?.list||null;S.coachBrand=fc.brand?.color||null;S.coachAcct=fc.account||null;render()}
   catch(e){console.error(e);modal.busy=false;modal.err=e?.code==="permission-denied"?"כדי לאשר צריך כתובת דוא״ל מאומתת.":"האישור נכשל. בדוק את החיבור ונסה שוב.";renderModal()}},
  async inv66no(){if(modal?.busy)return;modal.busy=true;renderModal();
   try{await store.declineInvite();modal=null;renderModal();toast("ההזמנה נדחתה")}
@@ -3927,6 +3927,34 @@ const coachRow68=()=>coachLink67&&role!=="coach"?`<button class="lr" data-act="l
 /* v69: no inline event handlers (the page now has a content security policy that forbids them). */
 Object.assign(A,{reloadApp(){location.reload()},logoutApp(){document.dispatchEvent(new Event("pt-logout"))}});
 document.addEventListener("error",e=>{const t=e.target;if(t?.tagName!=="IMG"||!t.dataset?.eh)return;(t.dataset.eh==="p"?t.parentNode:t).style.display="none"},true);
+/* v70: "my plan" and "my payment" for the trainee. The coach sends a small account doc when a payment is saved. */
+function pushAcct70(t){if(!t?.traineeUid)return;const p=t.payment||{};store.sendToTrainee(t.traineeUid,"account",{monthly:+p.amount||0,paidUntil:p.paidUntil||"",show:t.payShow!==false}).catch(e=>console.error(e))}
+const _saveT70=saveT;saveT=async function(patch,msg){await _saveT70(patch,msg);if(patch&&("payment" in patch||"payShow" in patch))pushAcct70(curT())};
+const dLbl70=d=>new Date(d).toLocaleDateString("he-IL",{day:"numeric",month:"numeric",year:"numeric"});
+function myTrack70(){
+ const pl=S.coachPlan,ac=S.coachAcct,showPay=ac&&ac.show!==false&&+ac.monthly>0;
+ if(!pl&&!showPay)return"";
+ let h="";
+ if(pl){
+  const vu=pl.validUntil||"",left=vu?daysBetween(dayISO(),vu):null,st=pl.updated||pl.created||"";
+  const total=st&&vu?Math.max(1,daysBetween(dayISO(new Date(st)),vu)):0,pct=total&&left!==null?Math.max(0,Math.min(100,Math.round(100*left/total))):null;
+  const chip=left===null?"":left<0?`<span class="crm-tag bad">הסתיימה</span>`:left<=7?`<span class="crm-tag mid">עומדת להיגמר</span>`:`<span class="crm-tag ok">פעילה</span>`;
+  h+=`<p class="gl">המסלול שלי</p><div class="card p16"><div class="row"><b>${esc(pl.label||"התוכנית שלי")}</b>${chip}</div>
+  ${st?`<div class="row mt12"><span class="m55 s13">נשלחה בתאריך</span><b class="s14">${dLbl70(st)}</b></div>`:""}
+  ${vu?`<div class="row mt12"><span class="m55 s13">תאריך סיום</span><b class="s14">${dLbl70(vu)}</b></div>`:""}
+  ${left!==null?`<div class="row mt12"><span class="m55 s13">ימים שנותרו</span><b class="s14">${Math.max(0,left)}</b></div>`:""}
+  ${pct!==null?`<div class="bar70" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`:""}
+  ${left!==null&&left<=7?`<button class="btn mt12" data-act="renew70">בקש חידוש</button>`:""}</div>`}
+ if(showPay){
+  const pu=ac.paidUntil||"",d=pu?daysBetween(dayISO(),pu):null;
+  const chip=d===null?"":d<0?`<span class="crm-tag bad">באיחור</span>`:`<span class="crm-tag ok">שולם</span>`;
+  h+=`<p class="gl">התשלום שלי</p><div class="card p16"><div class="row"><b>₪${Math.round(+ac.monthly).toLocaleString("he-IL")} <small class="m55" style="font-weight:400">/ חודש</small></b>${chip}</div>
+  ${pu?`<div class="row mt12"><span class="m55 s13">שולם עד</span><b class="s14">${dLbl70(pu)}</b></div>`:""}
+  ${d!==null&&d<0?`<button class="btn mt12" data-act="paid70">שילמתי</button>`:""}</div>`}
+ return h}
+function msg70(text,ctx,toastTxt){const rec={id:uid(),date:new Date().toISOString(),text,ctx,from:"trainee"};S.messages=S.messages||[];S.messages.unshift(rec);store.put("messages",rec);toast(toastTxt);render()}
+Object.assign(A,{renew70(){msg70("אשמח לחידוש התוכנית שלי","חידוש תוכנית","הבקשה נשלחה למאמן")},paid70(){msg70(`שילמתי ${Math.round(+S.coachAcct?.monthly||0)} ₪`,"תשלום","עדכנו את המאמן")}});
+const _me70=V.me;V.me=function(){const h=_me70.apply(this,arguments);return role==="coach"||typeof h!=="string"?h:h.replace('<p class="gl">חשבון</p>',myTrack70()+'<p class="gl">חשבון</p>')};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
@@ -3952,7 +3980,7 @@ store.init(async u=>{
  role=await within(store.roleOf(),8000).catch(()=>"athlete");
  const cs67=role==="coach"?null:await within(store.coachState(),8000).catch(()=>null);const inv66=cs67?.pending||null;coachLink67=cs67?.linked||null;
 loadExt();
- if(role!=="coach"){const fc=await within(store.loadFromCoach(),8000).catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;S.coachCheckin=fc.checkin||null;S.coachRecipes=fc.recipes?.list||null;S.coachBrand=fc.brand?.color||null;S.myDocs=await within(store.myDocs(),8000).catch(()=>null);if(fc.plan&&S.settings.coachPlanAt!==fc.plan.updated){S.settings.coachPlanAt=fc.plan.updated;S.settings.cycle_index=0}}
+ if(role!=="coach"){const fc=await within(store.loadFromCoach(),8000).catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;S.coachCheckin=fc.checkin||null;S.coachRecipes=fc.recipes?.list||null;S.coachBrand=fc.brand?.color||null;S.coachAcct=fc.account||null;S.myDocs=await within(store.myDocs(),8000).catch(()=>null);if(fc.plan&&S.settings.coachPlanAt!==fc.plan.updated){S.settings.coachPlanAt=fc.plan.updated;S.settings.cycle_index=0}}
  const fresh=!S.settings.onboarded&&!S.plan&&!S.profile&&!S.coachPlan&&!S.workouts.length&&!S.runs.length&&!store.usernameOf(user?.email);
  await new Promise(r=>setTimeout(r,Math.max(0,1300-(Date.now()-T0))));
  if(TLINK&&store.usernameOf(user?.email)!==TLINK){view="tlink";render();return}if(TLINK)clearTLink();
