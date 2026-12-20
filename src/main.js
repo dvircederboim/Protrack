@@ -3918,7 +3918,7 @@ const _rm66=renderModal;renderModal=function(){const t=modal?.t;if(t!=="inv66"&&
 /* v67: only the last 90 days load on the trainee's phone; a card offers the full history. */
 Object.assign(A,{async all67(){if(!S.windowed||A._all67)return;A._all67=true;toast("טוען את כל ההיסטוריה…");
  try{await store.loadOlder(S);toast("ההיסטוריה המלאה נטענה")}catch(e){console.error(e);toast("הטעינה נכשלה. נסה שוב")}A._all67=false;render()}});
-const win67=()=>S.windowed&&store.cloud&&role!=="coach"?`<div class="card p16 mt16"><p class="s13 m55" style="line-height:1.7">מוצגים ${store.WIN_DAYS} הימים האחרונים. אימונים, משקל וארוחות ישנים יותר לא נטענו, כדי שהאפליקציה תהיה מהירה.</p><button class="btn2 mt12" data-act="all67">הצג את כל ההיסטוריה</button></div>`:"";
+const win67=()=>S.windowed&&store.cloud&&role!=="coach"?`<div class="mt16" style="text-align:center"><button class="btn2" style="width:auto;min-height:36px;padding:6px 16px;font-size:13px" data-act="all67">הצג את כל ההיסטוריה</button></div>`:"";
 for(const k of ["progress","workouts"]){const _v=V[k];if(typeof _v==="function")V[k]=function(){const h=_v.apply(this,arguments);return typeof h==="string"?h+win67():h}}
 /* v68: the trainee can disconnect from the coach. */
 let coachLink67=null;
