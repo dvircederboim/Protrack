@@ -356,22 +356,28 @@ export async function loadFromCoach() {
   return { plan, menu, chat, checkin, recipes, brand };
 }
 
-// Trainee side: an invite for this email, if there is one and the account is not linked to a coach yet.
-// Nothing is linked here. The trainee has to accept it (acceptInvite), because the link gives the coach
-// read access to the trainee's training, meals, weight and photos.
-export async function pendingInvite() {
+// Trainee side: the state of the link to a coach. `pending` is an invite for this email that the trainee has not
+// answered yet (nothing is linked until they accept, see acceptInvite). `linked` is the coach they are connected to.
+export async function coachState() {
   if (!cloud) return null;
   const { f, db, auth } = F;
   const k = emailKey(auth.currentUser?.email);
   if (!k) return null;
-  const inv = await f.getDoc(f.doc(db, "invites", k));
-  if (!inv.exists()) return null;
-  const d = inv.data();
-  if ((await f.getDoc(f.doc(db, "links", uid))).exists()) {
-    if (d.traineeUid !== uid) await f.updateDoc(f.doc(db, "invites", k), { traineeUid: uid }).catch(() => {});
-    return null;
+  const [inv, link] = await Promise.all([f.getDoc(f.doc(db, "invites", k)), f.getDoc(f.doc(db, "links", uid))]);
+  const d = inv.exists() ? inv.data() : null;
+  const who = d ? { coachName: d.coachName || "", coachEmail: d.coachEmail || "" } : null;
+  if (link.exists()) {
+    if (d && d.traineeUid !== uid) await f.updateDoc(f.doc(db, "invites", k), { traineeUid: uid }).catch(() => {});
+    return { pending: null, linked: who || { coachName: "", coachEmail: "" } };
   }
-  return { coachName: d.coachName || "", coachEmail: d.coachEmail || "" };
+  return { pending: who, linked: null };
+}
+
+// The trainee ends the connection: the coach stops seeing their data. What the coach already sent stays.
+export async function leaveCoach() {
+  const { f, db, auth } = F;
+  await f.deleteDoc(f.doc(db, "links", uid));
+  await f.deleteDoc(f.doc(db, "invites", emailKey(auth.currentUser?.email))).catch(() => {});
 }
 
 export async function acceptInvite() {
