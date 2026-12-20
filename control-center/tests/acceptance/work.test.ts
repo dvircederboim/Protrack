@@ -355,3 +355,79 @@ describe("the brain that works by itself (an API key in the secret store)", () =
     expect(runs).toBe(first);
   });
 });
+
+describe("the chat with the main manager", () => {
+  async function withChat() {
+    const t = await org();
+    const { Chat } = await import("../../worker/src/chat");
+    t.clock.set(SUNDAY(9, 5));
+    await t.work.contentRun("2026-12-20");
+    const chat = new Chat(t.core, t.work, () => t.clock.now());
+    return { ...t, chat };
+  }
+
+  it("quick requests are understood without the model, and send the real output", async () => {
+    const { ruleIntent } = await import("../../worker/src/chat");
+    expect(ruleIntent("תשלח לי את התסריט של היום")).toEqual({ kind: "show", what: "script" });
+    expect(ruleIntent("הסרטון של היום")).toEqual({ kind: "show", what: "video" });
+    expect(ruleIntent("מה מחכה לאישור")).toEqual({ kind: "approvals" });
+    expect(ruleIntent("תשלח לי את הדוגמה")).toEqual({ kind: "example" });
+    expect(ruleIntent("תכתוב תסריט חדש על מתאמנים שמפסיקים באמצע")).toMatchObject({ kind: "write", what: "script", topic: "מתאמנים שמפסיקים באמצע" });
+    expect(ruleIntent("תקצר את הפתיחה")).toMatchObject({ kind: "revise" });
+
+    const t = await withChat();
+    const [me, him] = await t.chat.send("תשלח לי את התסריט של היום", null);
+    expect(me!.role).toBe("owner");
+    expect(him!.text).toContain("של היום");
+    const script = t.work.list(30, "script")[0]!;
+    expect(him!.cards![0]).toMatchObject({ id: script.id, kind: "script", body: script.body });
+    const [, vid] = await t.chat.send("הסרטון של היום", null);
+    expect(vid!.text).toContain("Flow");
+    const [, ex] = await t.chat.send("תשלח לי את הדוגמה", null);
+    expect(ex!.options).toContain("השראה מהמתחרים");
+    const [, w] = await t.chat.send("מה מחכה לאישור", null);
+    expect(w!.cards!.length).toBe(1);
+    expect(w!.cards![0]!.status).toBe("waiting");
+    expect(t.chat.history().length).toBe(8);
+  });
+
+  it("writes and revises drafts with the brain; never touches what waits for approval", async () => {
+    const t = await withChat();
+    const prompts: string[] = [];
+    const brain = { provider: "gemini" as const, model: "m", write: async (_s: string, p: string) => (prompts.push(p), "כותרת: מתאמנים שנעלמים\nפתיחה\nתגיבו תוכנית") };
+    const [, w] = await t.chat.send("תכתוב תסריט חדש על מתאמנים שנעלמים", brain);
+    const id = w!.cards![0]!.id;
+    expect(w!.cards![0]).toMatchObject({ title: "מתאמנים שנעלמים", status: "draft", kind: "script" });
+    expect(prompts[0]).toContain("מתאמנים שנעלמים");
+    const [, r] = await t.chat.send("תקצר את הפתיחה", brain);
+    expect(r!.cards![0]!.id).toBe(id);
+    expect(prompts[1]).toContain("תקצר את הפתיחה");
+    const waiting = t.work.waiting()[0]!;
+    const [, no] = await t.chat.send("תשנה את הכיתוב", brain, waiting.id);
+    expect(no!.text).toContain("אפשר לשנות רק טיוטה");
+    expect(t.work.get(waiting.id)!.body).toEqual(waiting.body);
+    expect(t.work.list(100).some((o) => o.status === "published")).toBe(false);
+  });
+
+  it("free text goes to the model as a classifier; without a brain it offers the quick requests", async () => {
+    const t = await withChat();
+    const [, a] = await t.chat.send("בוקר טוב, איך הולך?", null);
+    expect(a!.options).toContain("התסריט של היום");
+    const brain = { provider: "gemini" as const, model: "m", write: async () => '```json\n{"intent":"other","reply":"הכול רגוע. יום תוכן רץ הבוקר."}\n```' };
+    const [, b] = await t.chat.send("בוקר טוב, איך הולך?", brain);
+    expect(b!.text).toBe("הכול רגוע. יום תוכן רץ הבוקר.");
+    const show = { provider: "gemini" as const, model: "m", write: async () => '{"intent":"show","what":"video"}' };
+    const [, c] = await t.chat.send("אפשר לראות מה הכנתם לרילס?", show);
+    expect(c!.cards![0]!.kind).toBe("video");
+  });
+
+  it("100 messages a day, and nothing while the kill switch is on", async () => {
+    const t = await withChat();
+    for (let i = 0; i < DECISIONS.chatMessagesPerDay; i++) await t.chat.send("מה מחכה לאישור", null);
+    await expect(t.chat.send("מה מחכה לאישור", null)).rejects.toThrow("תקרה");
+    t.clock.set(SUNDAY(9, 5) + 24 * HOUR);
+    expect(t.chat.usage().used).toBe(0);
+    await t.core.control.engage(t.owner(), "בדיקה");
+    await expect(t.chat.send("מה מחכה לאישור", null)).rejects.toThrow("עצירת חירום");
+  });
+});

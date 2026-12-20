@@ -50,7 +50,7 @@ const NO_BRAIN = "עדיין לא מחובר מוח (מודל שפה), ולכן 
 const BRAIN_NOTE = "נכתב על ידי המוח (Claude, דרך עוזר שחיברת). טיוטה בלבד: שום דבר לא מתפרסם בלי אישורך.";
 const AUTO_NOTE = (who: string) => `נכתב על ידי המוח האוטומטי (${who}). טיוטה בלבד: שום דבר לא מתפרסם בלי אישורך.`;
 /** The rules every draft the brain writes by itself follows. */
-const BRAIN_SYSTEM = [
+export const BRAIN_SYSTEM = [
   "אתה צוות התוכן של ProTrack: אפליקציה (PWA) בעברית לאימון אונליין. הקהל: מאמני כושר אישיים שמאמנים מתאמנים אונליין.",
   "כותבים בעברית, בקול של פרוטרק: חם, קצר, גוף שני. בלי אימוג'ים מיותרים.",
   "אסור להמציא נתונים, מספרים, מחירים, ציטוטים, לקוחות או המלצות של לקוחות. אם חסר מידע, כתוב [להשלמה].",
@@ -60,6 +60,19 @@ const BRAIN_SYSTEM = [
   "השראה מתחרים היא למבנה בלבד: אסור להעתיק טקסט.",
   "פורמט התשובה: שורה ראשונה \"כותרת: ...\" בעברית (עד 80 תווים), ואחריה התוכן, עד 25 שורות קצרות. בלי Markdown.",
 ].join("\n");
+/** A model's answer as a draft: the "כותרת:" line becomes the title, the rest the body (no Markdown). */
+export function parseDraft(text: string, fallbackTitle: string): { title: string; body: string[] } {
+  const lines = text.replace(/\r/g, "").split("\n").map((l) => l.replace(/\*\*/g, "").replace(/^#+\s*/, "").trimEnd());
+  const head = lines.findIndex((l) => l.trim());
+  let title = fallbackTitle;
+  const m = head >= 0 ? lines[head]!.match(/^\s*כותרת\s*[:：]\s*(.+)$/) : null;
+  if (m) {
+    title = m[1]!.trim().slice(0, 120);
+    lines.splice(head, 1);
+  }
+  const body = lines.map((l) => (l.length > 600 ? l.slice(0, 600) : l)).filter((l, i, a) => l.trim() || (i > 0 && a[i - 1]!.trim())).slice(0, 79);
+  return { title: title || fallbackTitle, body: body.length ? body : ["[להשלמה]"] };
+}
 /** Which agent a brain draft belongs to. */
 const DRAFT_AGENT: Partial<Record<OutputKind, string>> = { script: "script_writer", video: "video_creator", plan: "marketing_manager", analysis: "market_research", summary: "marketing_manager" };
 
@@ -235,15 +248,7 @@ export class Work {
       const prompt = [`סוג: ${KIND_HE[o.kind]}`, `נושא: ${o.title}`, brief && `פרטים:\n${brief}`, goals && `מטרות השבוע:\n${goals}`, "כתוב את הטיוטה."].filter(Boolean).join("\n\n");
       try {
         const text = await brain.write(BRAIN_SYSTEM, prompt);
-        const lines = text.replace(/\r/g, "").split("\n").map((l) => l.replace(/\*\*/g, "").replace(/^#+\s*/, "").trimEnd());
-        const head = lines.findIndex((l) => l.trim());
-        let title = o.title;
-        const m = head >= 0 ? lines[head]!.match(/^\s*כותרת\s*[:：]\s*(.+)$/) : null;
-        if (m) {
-          title = m[1]!.trim().slice(0, 120);
-          lines.splice(head, 1);
-        }
-        const body = lines.map((l) => (l.length > 600 ? l.slice(0, 600) : l)).filter((l, i, a) => l.trim() || (i > 0 && a[i - 1]!.trim())).slice(0, 79);
+        const { title, body } = parseDraft(text, o.title);
         written.push(this.saveDraft({ outputId: o.id, title, body }, by, AUTO_NOTE(`${brain.provider} · ${brain.model}`)));
       } catch (e) {
         const msg = e instanceof BrainError || e instanceof Forbidden ? e.message : "שגיאה לא צפויה";
@@ -255,6 +260,39 @@ export class Work {
       }
     }
     return { written, errors, left: Math.max(0, t.drafts.length + t.more - written.length) };
+  }
+  /** A new draft the owner asked for in the chat, written now by the brain. Counts toward the daily cap. */
+  async writeNew(brain: Brain, kind: OutputKind, topic: string, by: string): Promise<Output> {
+    if (this.core.control.killSwitch) throw new Forbidden("kill_switch", "עצירת חירום פעילה");
+    const u = this.brainUsage();
+    if (u.used >= u.limit) throw new Forbidden("brain_daily_cap", `הגעת לתקרה היומית של המוח: ${u.limit} טיוטות. ממשיכים מחר.`);
+    const goals = this.goals().map((g) => `· ${g.title}`).join("\n");
+    const text = await brain.write(BRAIN_SYSTEM, [`סוג: ${KIND_HE[kind]}`, `נושא שהבעלים ביקש: ${topic}`, goals && `מטרות השבוע:\n${goals}`, "כתוב את הטיוטה."].filter(Boolean).join("\n\n"));
+    const d = parseDraft(text, `${KIND_HE[kind]} · ${topic}`.slice(0, 120));
+    return this.saveDraft({ kind, title: d.title, body: d.body }, by, AUTO_NOTE(`${brain.provider} · ${brain.model}`));
+  }
+  /** Rewrites a draft by the owner's instruction. Only drafts: anything waiting or published stays as it is. */
+  async revise(brain: Brain, id: string, instruction: string, by: string): Promise<Output> {
+    const o = this.get(id);
+    if (!o) throw new Forbidden("not_found", "התוצר לא נמצא");
+    if (o.status !== "draft") throw new Forbidden("not_draft", "אפשר לשנות רק טיוטה. מה שמחכה לאישור או פורסם נשאר כמו שהוא.");
+    const u = this.brainUsage();
+    if (u.used >= u.limit) throw new Forbidden("brain_daily_cap", `הגעת לתקרה היומית של המוח: ${u.limit} טיוטות. ממשיכים מחר.`);
+    const cur = o.body.filter((l) => l !== NO_BRAIN && !l.startsWith("נכתב על ידי המוח")).join("\n");
+    const text = await brain.write(BRAIN_SYSTEM, [`סוג: ${KIND_HE[o.kind]}`, `הטיוטה הנוכחית:\nכותרת: ${o.title}\n${cur}`, `מה הבעלים ביקש לשנות: ${instruction}`, "כתוב את הטיוטה המעודכנת במלואה."].join("\n\n"));
+    const d = parseDraft(text, o.title);
+    return this.saveDraft({ outputId: o.id, title: d.title, body: d.body }, by, AUTO_NOTE(`${brain.provider} · ${brain.model}`));
+  }
+  get(id: string): Output | undefined {
+    const r = this.sql.exec("SELECT * FROM outputs WHERE id = ?", id)[0];
+    return r ? this.row(r) : undefined;
+  }
+  /** Outputs waiting for the owner's approval (posts). */
+  waiting(): Output[] {
+    return this.sql.exec("SELECT * FROM outputs WHERE status = 'waiting' ORDER BY ts DESC LIMIT 10").map((r) => this.row(r));
+  }
+  kindHe(k: OutputKind) {
+    return KIND_HE[k];
   }
   /** Runs the brain from the 15-minute alarm: during the day (Israel time), once every few hours. */
   async brainAuto(brain: Brain | null): Promise<boolean> {

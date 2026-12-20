@@ -227,6 +227,7 @@ function buildHome() {
         <div class="row"><button class="btn sm" data-act="report-now" data-id="daily">הכן דוח יומי עכשיו</button><button class="btn sm" data-act="report-now" data-id="rollup">דוח 3 ימים עכשיו</button></div></section>
     </div>
   </div>
+  <div id="tab-chat" hidden></div>
   <div id="tab-depts" hidden></div>
   <div id="tab-ideas" hidden></div>
   <div id="tab-social" hidden></div>
@@ -286,11 +287,12 @@ function render() {
   const agentsOn = st.agents.filter((a) => isOn(a) && a.id !== "manager" && a.reportsTo !== "manager").length;
   $("#status").textContent = st.killSwitch ? "עצירת חירום פעילה" : `${ENV[st.env] || st.env} · סימולציה · ${deptOn} מחלקות · ${agentsOn} סוכנים פועלים`;
   $("#topctl").innerHTML = (st.killSwitch ? '<button class="btn kill" data-act="resume">חידוש פעילות</button>' : '<button class="btn kill" data-act="kill">עצירת חירום</button>') + '<button class="btn sm ghost" data-act="logout">יציאה</button>';
-  const tabs = [["home", "בית"], ["depts", "מחלקות"], ["ideas", "השראה"], ["social", "רשתות"], ["approvals", "אישורים"], ["audit", "יומן"], ["settings", "הגדרות"]];
+  const tabs = [["home", "בית"], ["chat", "צ'אט"], ["depts", "מחלקות"], ["ideas", "השראה"], ["social", "רשתות"], ["approvals", "אישורים"], ["audit", "יומן"], ["settings", "הגדרות"]];
   const pend = st.approvals.filter((a) => a.status === "pending").length;
   $("#tabs").innerHTML = tabs.map(([id, n]) => `<button data-act="tab" data-id="${id}" ${S.tab === id ? 'aria-current="page"' : ""}>${n}${id === "approvals" && pend ? ` <span class="badge num">${pend}</span>` : ""}</button>`).join("");
   for (const [id] of tabs) $("#tab-" + id).hidden = S.tab !== id;
   if (S.tab === "home") { renderMap(); renderPanel(); renderMobileDepts(); renderNeed(); renderOutputs(); renderGoals(); renderReports(); renderChat(); renderThought(); if (!VOICE.listening) renderVoice(); }
+  if (S.tab === "chat") renderChatTab();
   if (S.tab === "depts") renderDeptsTab();
   if (S.tab === "ideas") renderIdeasTab();
   if (S.tab === "social") renderSocialTab();
@@ -520,6 +522,81 @@ async function voiceConfirm() {
 
 // ---------- other tabs ----------
 /** True while the owner is typing in a field of this tab: re-rendering would wipe it. */
+// ---------- the chat with the main manager ----------
+const CM = { msgs: [], usage: null, brain: false, busy: false, open: new Set(), ref: null, sig: "", built: false, loaded: false, voice: false };
+const NOTE_RE = /^(נכתב על ידי המוח|עדיין לא מחובר מוח)/;
+const QUICK = ["התסריט של היום", "הסרטון של היום", "מה מחכה לאישור", "הדוח היומי"];
+const STATUS_HE = { draft: "טיוטה", waiting: "מחכה לאישור", published: "פורסם", rejected: "נדחה" };
+function findCard(id) { for (const m of CM.msgs) for (const c of m.cards || []) if (c.id === id) return c; return null; }
+function cardLines(c) { return (c.body || []).filter((l) => !NOTE_RE.test(l)); }
+function cardText(c) { return [c.title, ...cardLines(c)].join("\n"); }
+async function loadChat() {
+  try { const r = await api("/api/chat"); CM.msgs = r.messages; CM.usage = r.usage; CM.brain = r.brain; CM.loaded = true; CM.sig = ""; if (S.tab === "chat") renderChatTab(); } catch (e) { say(e.message, true); }
+}
+function renderChatTab() {
+  const box = $("#tab-chat"); if (!box) return;
+  if (!CM.built) {
+    CM.built = true; CM.sig = "";
+    box.innerHTML = `<section class="hud cm" aria-label="צ'אט עם המנהל הראשי">
+      <div class="cm-top"><span class="cm-av" aria-hidden="true">מ</span><span><b>המנהל הראשי</b><span class="dim" id="cm-sub"></span></span></div>
+      <div class="cm-feed" id="cm-feed" aria-live="polite"></div>
+      <div class="cm-quick">${QUICK.map((q) => `<button class="cmchip" data-act="cm-send" data-text="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+      <div id="cm-ref"></div>
+      <form id="cm-form" class="cm-in" autocomplete="off">
+        <button type="button" class="cm-ib" data-act="cm-mic" aria-label="הקלטה"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <input id="cm-in" maxlength="1000" placeholder="כתוב למנהל…" aria-label="הודעה למנהל הראשי">
+        <button class="cm-ib send" aria-label="שליחה"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></button>
+      </form></section>`;
+  }
+  const u = CM.usage;
+  $("#cm-sub").textContent = (CM.brain ? "מחובר · עונה בעזרת המוח" : "בלי מוח מחובר: מבין בקשות קצרות") + (u ? ` · ${u.used} מתוך ${u.limit} הודעות היום` : "");
+  renderChatFeed(); renderChatRef();
+}
+function renderChatRef() {
+  const c = CM.ref && findCard(CM.ref); const box = $("#cm-ref"); if (!box) return;
+  box.innerHTML = c ? `<div class="cm-refbar"><span>משנה את: <b>${esc(c.title)}</b></span><button class="cmchip" data-act="cm-unref">ביטול</button></div>` : "";
+}
+function cardHtml(c) {
+  const lines = cardLines(c), open = CM.open.has(c.id), en = c.kind === "video";
+  const shown = open ? lines : lines.filter((l) => l.trim()).slice(0, 3);
+  const more = lines.filter((l) => l.trim()).length - 3;
+  return `<div class="cm-card"><div class="cm-ch"><b>${c.title.startsWith(c.kindHe) ? esc(c.title) : `${esc(c.kindHe)} · ${esc(c.title)}`}</b><span class="tag">${STATUS_HE[c.status] || ""}</span></div>
+    <div class="cm-cb"${en ? ' dir="auto"' : ""}>${shown.map((l) => `<p dir="auto">${esc(l) || "&nbsp;"}</p>`).join("")}${!open && more > 0 ? `<p class="dim">עוד ${more} שורות</p>` : ""}</div>
+    <div class="cm-ca"><button class="btn sm primary" data-act="cm-open" data-id="${esc(c.id)}">${open ? "סגור" : "פתח מלא"}</button><button class="btn sm" data-act="cm-copy" data-id="${esc(c.id)}">${en ? "העתק לפלואו" : "העתק"}</button>${c.status === "draft" ? `<button class="btn sm" data-act="cm-edit" data-id="${esc(c.id)}">שנה משהו</button>` : ""}</div></div>`;
+}
+function renderChatFeed() {
+  const feed = $("#cm-feed"); if (!feed) return;
+  const html = (CM.msgs.length ? "" : `<div class="cm-b him">${CM.loaded ? "שלום. מה תרצה לראות? אפשר לבקש את התסריט או הסרטון של היום, מה מחכה לאישור, או לבקש שאכתוב משהו חדש." : "טוען…"}</div>`) +
+    CM.msgs.map((m) => `<div class="cm-b ${m.role === "owner" ? "me" : "him"}">${esc(m.text).replace(/\n/g, "<br>")}<span class="cm-t">${time(m.ts)}</span></div>` +
+      (m.cards || []).map(cardHtml).join("") +
+      (m.options?.length ? `<div class="cm-opts">${m.options.map((o) => `<button class="cmchip" data-act="cm-send" data-text="${esc(o)}">${esc(o)}</button>`).join("")}</div>` : "")).join("") +
+    (CM.busy ? `<div class="cm-typing">המנהל כותב…</div>` : "");
+  if (html === CM.sig) return;
+  const atEnd = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+  CM.sig = html; feed.innerHTML = html;
+  if (atEnd || CM.busy) feed.scrollTop = feed.scrollHeight;
+}
+async function chatSend(text) {
+  if (!text || CM.busy) return;
+  const ref = CM.ref; CM.ref = null; renderChatRef(); const i = $("#cm-in"); if (i) i.placeholder = "כתוב למנהל…";
+  CM.msgs.push({ id: "tmp", ts: Date.now(), role: "owner", text }); CM.busy = true; renderChatFeed();
+  try {
+    const r = await api("/api/chat", ref ? { text, ref } : { text });
+    CM.msgs.pop(); CM.msgs.push(...r.messages); CM.usage = r.usage;
+    if (CM.voice) { CM.voice = false; speak(r.messages[1]?.text || ""); }
+  } catch (e) { CM.msgs.pop(); say(e.message, true); }
+  CM.busy = false; renderChatTab();
+}
+function chatMic() {
+  if (!SR) return say("הדפדפן הזה לא תומך בזיהוי דיבור. זיהוי דיבור עובד בכרום ובספארי.", true);
+  const rec = new SR(); rec.lang = "he-IL"; rec.interimResults = true; rec.continuous = false;
+  const i = $("#cm-in"); let final = "";
+  rec.onresult = (e) => { let interim = ""; for (let k = e.resultIndex; k < e.results.length; k++) { const r = e.results[k]; if (r.isFinal) final += r[0].transcript; else interim += r[0].transcript; } i.value = (final || interim).trim(); };
+  rec.onerror = (e) => say(e.error === "not-allowed" ? "אין הרשאה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן." : "שגיאה בזיהוי הדיבור. נסה שוב.", true);
+  rec.onend = () => { $("[data-act=cm-mic]")?.classList.remove("listening"); const t = final.trim(); if (t) { i.value = ""; CM.voice = true; chatSend(t); } };
+  $("[data-act=cm-mic]")?.classList.add("listening");
+  try { rec.start(); } catch { /* already listening */ }
+}
 function typing(tab) { const a = document.activeElement; return !!a?.closest?.(tab) && a.matches("input:not([type=checkbox]):not([type=range]), select, textarea"); }
 function renderDeptsTab() {
   const st = S.st;
@@ -848,7 +925,13 @@ async function onClick(ev) {
       case "login": { const o = await api("/auth/login/options", {}); await api("/auth/login/verify", { response: await getPasskey(o) }); say(""); return route(); }
       case "codes-done": return route();
       case "logout": await api("/auth/logout", {}); S.built = false; S.st = null; say("יצאת."); return route();
-      case "tab": S.tab = id; S.panelSig = ""; window.scrollTo(0, 0); return render();
+      case "tab": S.tab = id; S.panelSig = ""; window.scrollTo(0, 0); if (id === "chat") { CM.built = false; loadChat(); } return render();
+      case "cm-send": return chatSend(b.dataset.text);
+      case "cm-open": CM.open.has(id) ? CM.open.delete(id) : CM.open.add(id); CM.sig = ""; return renderChatFeed();
+      case "cm-copy": { const c = findCard(id); if (!c) return; await navigator.clipboard.writeText(cardText(c)).then(() => say("הטקסט הועתק."), () => say("ההעתקה נכשלה. אפשר לפתוח ולסמן ידנית.", true)); return; }
+      case "cm-edit": { const c = findCard(id); if (!c) return; CM.ref = id; const i = $("#cm-in"); i.placeholder = `מה לשנות ב"${c.title}"?`; i.focus(); renderChatRef(); return; }
+      case "cm-unref": CM.ref = null; $("#cm-in").placeholder = "כתוב למנהל…"; renderChatRef(); return;
+      case "cm-mic": return chatMic();
       case "open-dept": S.open = S.open === id && window.matchMedia("(max-width: 760px)").matches ? "" : id; return render();
       case "dept-switch": await deptSwitch(id); break;
       case "agent-switch": await agentSwitch(id); break;
@@ -890,6 +973,7 @@ async function onClick(ev) {
 async function onSubmit(ev) {
   ev.preventDefault();
   const f = ev.target;
+  if (f.id === "cm-form") { const i = $("#cm-in"); const t = i.value.trim(); if (t) { i.value = ""; chatSend(t); } return; }
   try {
     if (f.id === "setup") {
       const setupToken = $("#tok").value.trim();

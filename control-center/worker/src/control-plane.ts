@@ -19,6 +19,7 @@ import { InstagramAdapter } from "./instagram";
 import { commentsOf, Social, verifySignature } from "./social";
 import { consentPage } from "./consent-page";
 import { type Brain, makeBrain } from "./llm";
+import { Chat } from "./chat";
 
 export interface Env {
   CONTROL: DurableObjectNamespace<ControlPlane>;
@@ -50,6 +51,7 @@ export class ControlPlane extends DurableObject<Env> {
   private work: Work;
   private social: Social;
   private brain: Brain | null;
+  private chat: Chat;
   private alarmChecked = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -79,6 +81,7 @@ export class ControlPlane extends DurableObject<Env> {
     this.social = new Social(this.core, this.work, () => Date.now(), { ownAccountId: env.IG_USER_ID });
     this.mcp = new McpServer(this.core, this.work);
     this.brain = makeBrain(env);
+    this.chat = new Chat(this.core, this.work, () => Date.now());
   }
 
   /** Scheduled work (reports, content days, alerts, retention) runs from an alarm every 15 minutes. */
@@ -86,6 +89,7 @@ export class ControlPlane extends DurableObject<Env> {
     try {
       await this.work.tick();
       this.social.purge();
+      this.chat.purge();
       await this.work.brainAuto(this.brain).catch(() => false);
     } finally {
       await this.ctx.storage.setAlarm(Date.now() + 15 * 60_000);
@@ -242,6 +246,11 @@ export class ControlPlane extends DurableObject<Env> {
       if (route === "POST /api/research/run") {
         const r = await this.work.researchRun(`now-${Date.now()}`);
         return json({ results: r.results, report: r.report?.id ?? null });
+      }
+      if (route === "GET /api/chat") return json({ messages: this.chat.history(), usage: this.chat.usage(), brain: !!this.brain });
+      if (route === "POST /api/chat") {
+        const b = await body<{ text?: string; ref?: string }>(req);
+        return json({ messages: await this.chat.send(b.text, this.brain, b.ref), usage: this.chat.usage() });
       }
       if (route === "POST /api/brain/run") {
         if (!this.brain) throw new Forbidden("no_brain", "עדיין אין מפתח למוח בכספת");

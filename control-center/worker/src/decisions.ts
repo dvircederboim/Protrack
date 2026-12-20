@@ -27,6 +27,8 @@ export const DECISIONS = {
   brainTasksShown: 5,
   /** The brain that works by itself (an API key in the secret store): drafts per run, how often, and the hours (Israel time). */
   brainBatch: 4,
+  /** The chat with the main manager: messages a day (owner decision, 20.12.2026). */
+  chatMessagesPerDay: 100,
   brainEveryHours: 3,
   brainHours: [8, 22] as [number, number],
 } as const;

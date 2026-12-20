@@ -317,7 +317,7 @@ async function main() {
   check("home text is Hebrew only (no English words)", latin.length === 0, latin.slice(0, 8).join(","));
   const fit = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check("desktop: nothing sticks out sideways", fit <= 1, String(fit));
-  for (const tab of ["depts", "ideas", "social", "approvals", "audit", "settings"]) {
+  for (const tab of ["chat", "depts", "ideas", "social", "approvals", "audit", "settings"]) {
     await page.click(`[data-act="tab"][data-id="${tab}"]`);
     await page.waitForSelector(`#tab-${tab} .hud`);
     const tt = (await page.locator(`#tab-${tab}`).innerText()).replace(/https?:\/\/\S+/g, "");
@@ -408,6 +408,21 @@ async function main() {
   const man = await (await raw("/manifest.webmanifest")).json();
   check("installable: app manifest with icons", man.display === "standalone" && man.icons.length >= 2 && (await raw("/icons/icon-192.png")).status === 200);
   if (shots) { await mp.screenshot({ path: join(shots, "11-phone-top.png") }); await mp.screenshot({ path: join(shots, "12-phone-full.png"), fullPage: true }); }
+  // ---------- the chat with the main manager (no brain here: quick requests only) ----------
+  await mp.click('[data-act="tab"][data-id="chat"]');
+  await mp.waitForSelector("#cm-in");
+  await mp.click('#tab-chat [data-act="cm-send"][data-text="התסריט של היום"]');
+  await mp.waitForSelector("#cm-feed .cm-card", { timeout: 15000 });
+  const cm = await mp.evaluate(() => ({ card: document.querySelector("#cm-feed .cm-card b")?.textContent || "", mine: document.querySelector("#cm-feed .cm-b.me")?.textContent || "", overflow: document.documentElement.scrollWidth - innerWidth }));
+  check("phone chat: asking for today's script brings the script card", cm.card.includes("תסריט") && cm.mine.includes("התסריט של היום"), cm.card);
+  check("phone chat: no horizontal scrolling", cm.overflow <= 1, String(cm.overflow));
+  await mp.click('#tab-chat [data-act="cm-open"]');
+  check("phone chat: open full shows the whole draft", (await mp.locator("#cm-feed .cm-card .cm-cb p").count()) > 1);
+  await mp.fill("#cm-in", "תשלח לי את הדוגמה");
+  await mp.press("#cm-in", "Enter");
+  await mp.waitForFunction(() => document.querySelector("#cm-feed")?.innerText.includes("לאיזו דוגמה התכוונת"), null, { timeout: 15000 });
+  check("phone chat: an unclear request gets a question with choices", (await mp.locator("#cm-feed .cm-opts .cmchip").count()) >= 3);
+  if (shots) await mp.screenshot({ path: join(shots, "13-phone-chat.png") });
   await mctx.close();
 
   // ---------- voice (browser speech; recognition and synthesis are simulated here) ----------
