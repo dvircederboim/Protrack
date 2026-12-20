@@ -183,9 +183,9 @@ export function meta() {
   }), { merge: true }));
 }
 
-export async function addPhoto(dataUrl, id) {
+export async function addPhoto(dataUrl, id, extra = {}) {
   if (!dataUrl.startsWith("data:image/jpeg;base64,") || dataUrl.length > 750000) throw new Error("invalid-photo");
-  const rec = { id, date: new Date().toISOString(), src: dataUrl };
+  const rec = { id, date: new Date().toISOString(), src: dataUrl, ...extra };
   if (!cloud) {
     const state = getS();
     localStorage.setItem(LKEY, JSON.stringify({...state, photos:[rec,...(state.photos||[])]}));
