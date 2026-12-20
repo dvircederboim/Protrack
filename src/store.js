@@ -98,10 +98,66 @@ export async function load() {
     S.plan = d.plan || null;
     S.profile = d.profile || null;
   }
-  await Promise.all(COLS.map(async (c) => {
-    const q = f.query(f.collection(db, "users", uid, c), f.orderBy("date", "desc"), f.limit(500));
-    S[c] = (await f.getDocs(q)).docs.map((x) => x.data());
+  await loadWindow(S);
+  return S;
+}
+
+/* ---------- read budget ----------
+   Firestore's free plan allows 50,000 document reads a day for the whole project, and a query bills every
+   document it returns. So a trainee loads only the last WIN_DAYS days, and on later opens only what is new
+   since the last sync (the rest comes from Firestore's own on-device cache). Once a week, or when the cache is
+   empty, the window is read in full again so deletions made on another device arrive.
+   The first weight, photo and measurement are always kept (before/after and total change). */
+export const WIN_DAYS = 90;
+const DAY = 864e5;
+async function loadWindow(S) {
+  const { f, db } = F;
+  const cutoff = new Date(Date.now() - WIN_DAYS * DAY).toISOString();
+  const key = "pt_sync_" + uid;
+  let sync = {};
+  try { sync = JSON.parse(localStorage.getItem(key) || "{}"); } catch { /* none */ }
+  const started = new Date().toISOString();
+  const col = (c) => f.collection(db, "users", uid, c);
+  const win = (c, since) => f.query(col(c), f.where("date", ">=", since), f.orderBy("date", "desc"), f.limit(500));
+  let cached = null;
+  if (sync.full && sync.win === WIN_DAYS && Date.now() - sync.full < 7 * DAY) {
+    cached = await Promise.all(COLS.map(async (c) => {
+      try { return (await f.getDocsFromCache(win(c, cutoff))).docs.map((x) => x.data()); } catch { return null; }
+    }));
+    if (cached.some((x) => x === null) || cached.every((x) => !x.length)) cached = null;
+  }
+  if (cached) {
+    const since = new Date(Date.parse(sync.t) - 2 * DAY).toISOString();
+    await Promise.all(COLS.map(async (c, i) => {
+      const fresh = (await f.getDocs(win(c, since))).docs.map((x) => x.data());
+      const m = new Map(cached[i].map((x) => [x.id ?? x.date, x]));
+      fresh.forEach((x) => m.set(x.id ?? x.date, x));
+      S[c] = [...m.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
+    }));
+    sync.t = started;
+  } else {
+    await Promise.all(COLS.map(async (c) => { S[c] = (await f.getDocs(win(c, cutoff))).docs.map((x) => x.data()); }));
+    sync = { t: started, full: Date.now(), win: WIN_DAYS };
+  }
+  await Promise.all(["weights", "photos", "measures"].map(async (c) => {
+    const first = (await f.getDocs(f.query(col(c), f.orderBy("date", "asc"), f.limit(1))).catch(() => null))?.docs[0]?.data();
+    if (first && !S[c].some((x) => (x.id ?? x.date) === (first.id ?? first.date))) S[c].push(first);
   }));
+  try { localStorage.setItem(key, JSON.stringify(sync)); } catch { /* private mode */ }
+  S.windowed = true;
+}
+
+// Reads everything older than the window (the "show all history" button).
+export async function loadOlder(S) {
+  const { f, db } = F;
+  const cutoff = new Date(Date.now() - WIN_DAYS * DAY).toISOString();
+  await Promise.all(COLS.map(async (c) => {
+    const q = f.query(f.collection(db, "users", uid, c), f.where("date", "<", cutoff), f.orderBy("date", "desc"), f.limit(500));
+    const older = (await f.getDocs(q)).docs.map((x) => x.data());
+    const have = new Set(S[c].map((x) => x.id ?? x.date));
+    S[c] = [...S[c], ...older.filter((x) => !have.has(x.id ?? x.date))].sort((a, b) => (a.date < b.date ? 1 : -1));
+  }));
+  S.windowed = false;
   return S;
 }
 
@@ -255,16 +311,24 @@ export async function removeTrainee(email) {
   await f.deleteDoc(f.doc(db, "users", uid, "trainees", k));
 }
 
-export async function loadTraineeData(traineeUid) {
+// light: for the coach's lists. Latest items only, no photos or measurements (a trainee's page loads those in full).
+export async function loadTraineeData(traineeUid, light = false) {
   if (isDemoUid(traineeUid)) return demo.data(traineeUid);
   const { f, db } = F;
-  const get = async (c, n) => (await f.getDocs(
-    f.query(f.collection(db, "users", traineeUid, c), f.orderBy("date", "desc"), f.limit(n)))).docs.map((x) => x.data());
+  const L = light ? { workouts: 30, weights: 10, meals: 0, messages: 30, runs: 8, measures: 0, photos: 0 } : { workouts: 30, weights: 30, meals: 60, messages: 50, runs: 20, measures: 20, photos: 24 };
+  const meal0 = new Date(Date.now() - 35 * DAY).toISOString();
+  const get = async (c, n) => {
+    if (!n && light) return [];
+    const q = c === "meals" && light
+      ? f.query(f.collection(db, "users", traineeUid, c), f.where("date", ">=", meal0), f.orderBy("date", "desc"), f.limit(40))
+      : f.query(f.collection(db, "users", traineeUid, c), f.orderBy("date", "desc"), f.limit(n));
+    return (await f.getDocs(q)).docs.map((x) => x.data());
+  };
   const doc = async (name) => { const d = await f.getDoc(f.doc(db, "users", traineeUid, "coach", name)).catch(() => null); return d?.exists() ? d.data() : null; };
   const [workouts, weights, meals, plan, menu, messages, runs, measures, chat, photos] = await Promise.all([
-    get("workouts", 30), get("weights", 30), get("meals", 60).catch(() => []), doc("plan"), doc("menu"),
-    get("messages", 50).catch(() => []), get("runs", 20).catch(() => []), get("measures", 20).catch(() => []), doc("chat"),
-    get("photos", 24).catch(() => [])]);
+    get("workouts", L.workouts), get("weights", L.weights), get("meals", light ? 1 : L.meals).catch(() => []), doc("plan"), doc("menu"),
+    get("messages", L.messages).catch(() => []), get("runs", L.runs).catch(() => []), get("measures", L.measures).catch(() => []), doc("chat"),
+    get("photos", L.photos).catch(() => [])]);
   return { workouts, weights, meals, plan, menu, messages, runs, measures, chat, photos };
 }
 

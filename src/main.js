@@ -539,7 +539,7 @@ function alertsFor(t){const out=[],s=tsum[t.email],p=payState(t);
   if(!s.data.plan)out.push({lvl:"y",kind:"plan",txt:"עוד אין תוכנית"})}
  return out}
 const weekCount=ws=>{const f=weekStart().getTime();return ws.filter(w=>dayKey(w.date)>=f).length};
-async function loadSummaries(){await Promise.all(trainees.filter(t=>t.traineeUid).map(async t=>{try{tsum[t.email]={data:await store.loadTraineeData(t.traineeUid)}}catch(e){console.error(e);tsum[t.email]={err:1}}}));if(["trainees","overview","payments","ctrainee"].includes(view))render()}
+async function loadSummaries(){await Promise.all(trainees.filter(t=>t.traineeUid).map(async t=>{try{tsum[t.email]={data:await store.loadTraineeData(t.traineeUid,true)}}catch(e){console.error(e);tsum[t.email]={err:1}}}));if(["trainees","overview","payments","ctrainee"].includes(view))render()}
 const incomeMonth=()=>{const m=dayISO().slice(0,7);return trainees.reduce((s,t)=>s+(t.payments||[]).filter(p=>p.date.slice(0,7)===m).reduce((a,p)=>a+(+p.amount||0),0),0)};
 
 let _dk=null;const isDesk=()=>role==="coach"&&matchMedia("(min-width:1024px)").matches;
@@ -1286,7 +1286,7 @@ nav=function(){if(role!=="coach")return _nav3();const dk=isDesk();
 const WIDE=["trainees","overview","builder","ctrainee","newtr","plans","menus","payments","messages"];
 render=function(){_dk=isDesk();const dk=_dk&&!NONAV.has(view);document.body.classList.toggle("desk",dk);document.body.classList.toggle("c4",role==="coach");
  app.innerHTML=`<div class="wrap${NONAV.has(view)?" nonav":""}${view==="session"?" ws":""}${dk&&WIDE.includes(view)?" dk-wrap":""}">${V[view]()}</div>${NONAV.has(view)?"":nav()}`;renderModal();if(view==="progress")drawWeight()};
-loadSummaries=async function(){await Promise.all(trainees.filter(t=>t.traineeUid).map(async t=>{try{tsum[t.email]={data:await store.loadTraineeData(t.traineeUid)}}catch(e){console.error(e);tsum[t.email]={err:1}}}));if(role==="coach"&&!modal)render()};
+loadSummaries=async function(){await Promise.all(trainees.filter(t=>t.traineeUid).map(async t=>{try{tsum[t.email]={data:await store.loadTraineeData(t.traineeUid,true)}}catch(e){console.error(e);tsum[t.email]={err:1}}}));if(role==="coach"&&!modal)render()};
 const _go3=go;
 go=function(to){if(typeof to!=="string")return _go3(to);
  pedSync();
@@ -3913,6 +3913,11 @@ const _rm66=renderModal;renderModal=function(){const t=modal?.t;if(t!=="inv66"&&
  <p class="s13 m40 mt12" style="line-height:1.7">אם תאשר, המאמן יראה את האימונים, הארוחות, המשקל, המדידות והתמונות שלך, ויוכל לשלוח לך תוכניות ותפריטים. אם אינך מכיר את השולח, דחה.</p>
  ${modal.err?`<p class="s13 mt12" style="color:var(--redt)" role="alert">${esc(modal.err)}</p>`:""}
  <div class="stack mt20"><button class="btn" data-act="inv66yes"${modal.busy?" disabled":""}>אשר חיבור</button><button class="btn2" data-act="inv66no"${modal.busy?" disabled":""}>דחה את ההזמנה</button><button class="ghost" data-act="close"${modal.busy?" disabled":""}>החלט אחר כך</button></div></div></div>`};
+/* v67: only the last 90 days load on the trainee's phone; a card offers the full history. */
+Object.assign(A,{async all67(){if(!S.windowed||A._all67)return;A._all67=true;toast("טוען את כל ההיסטוריה…");
+ try{await store.loadOlder(S);toast("ההיסטוריה המלאה נטענה")}catch(e){console.error(e);toast("הטעינה נכשלה. נסה שוב")}A._all67=false;render()}});
+const win67=()=>S.windowed&&store.cloud&&role!=="coach"?`<div class="card p16 mt16"><p class="s13 m55" style="line-height:1.7">מוצגים ${store.WIN_DAYS} הימים האחרונים. אימונים, משקל וארוחות ישנים יותר לא נטענו, כדי שהאפליקציה תהיה מהירה.</p><button class="btn2 mt12" data-act="all67">הצג את כל ההיסטוריה</button></div>`:"";
+for(const k of ["progress","workouts"]){const _v=V[k];if(typeof _v==="function")V[k]=function(){const h=_v.apply(this,arguments);return typeof h==="string"?h+win67():h}}
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
