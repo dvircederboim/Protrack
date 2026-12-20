@@ -18,6 +18,7 @@ import { McpServer } from "./mcp";
 import { InstagramAdapter } from "./instagram";
 import { commentsOf, Social, verifySignature } from "./social";
 import { consentPage } from "./consent-page";
+import { type Brain, makeBrain } from "./llm";
 
 export interface Env {
   CONTROL: DurableObjectNamespace<ControlPlane>;
@@ -32,6 +33,10 @@ export interface Env {
   IG_APP_SECRET?: string;
   /** The word Meta echoes back once when the webhook is set up. */
   IG_WEBHOOK_VERIFY_TOKEN?: string;
+  /** The brain that works by itself: one API key from the secret store. Without it, no model is called. */
+  BRAIN_API_KEY?: string;
+  BRAIN_PROVIDER?: string;
+  BRAIN_MODEL?: string;
   ASSETS: Fetcher;
 }
 
@@ -44,6 +49,7 @@ export class ControlPlane extends DurableObject<Env> {
   private mcp: McpServer;
   private work: Work;
   private social: Social;
+  private brain: Brain | null;
   private alarmChecked = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -72,6 +78,7 @@ export class ControlPlane extends DurableObject<Env> {
     this.work = new Work(this.core, () => Date.now());
     this.social = new Social(this.core, this.work, () => Date.now(), { ownAccountId: env.IG_USER_ID });
     this.mcp = new McpServer(this.core, this.work);
+    this.brain = makeBrain(env);
   }
 
   /** Scheduled work (reports, content days, alerts, retention) runs from an alarm every 15 minutes. */
@@ -79,6 +86,7 @@ export class ControlPlane extends DurableObject<Env> {
     try {
       await this.work.tick();
       this.social.purge();
+      await this.work.brainAuto(this.brain).catch(() => false);
     } finally {
       await this.ctx.storage.setAlarm(Date.now() + 15 * 60_000);
     }
@@ -234,6 +242,11 @@ export class ControlPlane extends DurableObject<Env> {
       if (route === "POST /api/research/run") {
         const r = await this.work.researchRun(`now-${Date.now()}`);
         return json({ results: r.results, report: r.report?.id ?? null });
+      }
+      if (route === "POST /api/brain/run") {
+        if (!this.brain) throw new Forbidden("no_brain", "עדיין אין מפתח למוח בכספת");
+        const r = await this.work.brainRun(this.brain, "owner");
+        return json({ written: r.written.length, errors: r.errors, left: r.left });
       }
       if (route === "POST /api/content/run") {
         // The content-day flow on demand, for trying it out. The post still waits for approval.
@@ -542,7 +555,7 @@ export class ControlPlane extends DurableObject<Env> {
       metrics: Object.entries(METRICS).map(([id, m]) => ({ id, label: m.label })),
       alertsSeen: Number(c.sql.exec<{ value: string }>("SELECT value FROM kv WHERE key = 'alerts_seen'")[0]?.value ?? 0),
       decisions: DECISIONS,
-      brain: this.work.brainUsage(),
+      brain: { ...this.work.brainUsage(), auto: this.brain ? { provider: this.brain.provider, model: this.brain.model } : null },
       replies: { settings: this.social.settings(), sentToday: this.social.sentToday(), log: this.social.log(12), posts: this.social.posts(), webhookReady: !!(this.env.IG_APP_SECRET && this.env.IG_WEBHOOK_VERIFY_TOKEN), canTry: this.env.ENV !== "prod" },
       schedule: { next: this.work.nextRuns(), last: this.work.lastRuns() },
     };

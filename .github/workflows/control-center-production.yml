@@ -95,3 +95,15 @@ jobs:
           fi
           printf '%s' "$IG_APP_SECRET" | npx wrangler secret put IG_APP_SECRET --env production
           printf '%s' "$IG_WEBHOOK_VERIFY_TOKEN" | npx wrangler secret put IG_WEBHOOK_VERIFY_TOKEN --env production
+      - name: Brain key, only if the owner added it (value never printed)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BRAIN_API_KEY: ${{ secrets.BRAIN_API_KEY }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          if [ -z "$BRAIN_API_KEY" ]; then
+            echo "No BRAIN_API_KEY: the brain does not run by itself (drafts stay in simulation)."
+            exit 0
+          fi
+          printf '%s' "$BRAIN_API_KEY" | npx wrangler secret put BRAIN_API_KEY --env production

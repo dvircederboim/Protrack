@@ -8,6 +8,7 @@ import { newId, type Sql } from "../../packages/core/src/sql";
 import { Forbidden } from "../../packages/core/src/types";
 import { DECISIONS, dayNoOf, heDate, HE_WEEKDAY, local, weekStart } from "./decisions";
 import { FORMATS, Inspiration } from "./inspiration";
+import { type Brain, BrainError } from "./llm";
 
 export const WORK_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS outputs (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, day_no INTEGER NOT NULL, agent_id TEXT NOT NULL, dept TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL, task_id TEXT, approval_id TEXT, req TEXT)`,
@@ -47,6 +48,18 @@ const KIND_OF: Record<string, OutputKind> = {
 const KIND_HE: Record<OutputKind, string> = { plan: "תוכנית", script: "תסריט", video: "סרטון", review: "חוות דעת", summary: "סיכום", analysis: "ניתוח נתונים", report: "דוח", post: "פוסט וידאו" };
 const NO_BRAIN = "עדיין לא מחובר מוח (מודל שפה), ולכן אין כאן תוכן אמיתי. זו טיוטת סימולציה.";
 const BRAIN_NOTE = "נכתב על ידי המוח (Claude, דרך עוזר שחיברת). טיוטה בלבד: שום דבר לא מתפרסם בלי אישורך.";
+const AUTO_NOTE = (who: string) => `נכתב על ידי המוח האוטומטי (${who}). טיוטה בלבד: שום דבר לא מתפרסם בלי אישורך.`;
+/** The rules every draft the brain writes by itself follows. */
+const BRAIN_SYSTEM = [
+  "אתה צוות התוכן של ProTrack: אפליקציה (PWA) בעברית לאימון אונליין. הקהל: מאמני כושר אישיים שמאמנים מתאמנים אונליין.",
+  "כותבים בעברית, בקול של פרוטרק: חם, קצר, גוף שני. בלי אימוג'ים מיותרים.",
+  "אסור להמציא נתונים, מספרים, מחירים, ציטוטים, לקוחות או המלצות של לקוחות. אם חסר מידע, כתוב [להשלמה].",
+  "אסור לכתוב מחירים, הבטחות הכנסה או \"חודש חינם\".",
+  "מבנה תסריט שהבעלים קבע: 1) פתיחה שתופסת. 2) תוכן מעניין בעל ערך (עצה כללית, בלי מספרים שלא קיבלת). 3) הפתרון שהבעלים נותן. 4) רק אז האפליקציה, בהקלטת מסך. 5) סיום: 'תגיבו <מילה>' (למשל תוכנית, סוכן).",
+  "סרטון: כותבים תיאורי סצנות להדבקה ב-Flow של גוגל, באנגלית, אחד לכל צילום, בלי טקסט בתוך התמונה. הטקסט בעברית נוסף בעריכה.",
+  "השראה מתחרים היא למבנה בלבד: אסור להעתיק טקסט.",
+  "פורמט התשובה: שורה ראשונה \"כותרת: ...\" בעברית (עד 80 תווים), ואחריה התוכן, עד 25 שורות קצרות. בלי Markdown.",
+].join("\n");
 /** Which agent a brain draft belongs to. */
 const DRAFT_AGENT: Partial<Record<OutputKind, string>> = { script: "script_writer", video: "video_creator", plan: "marketing_manager", analysis: "market_research", summary: "marketing_manager" };
 
@@ -174,7 +187,7 @@ export class Work {
    * Saves text an assistant wrote as a draft: either into an open simulation draft, or as a new one.
    * A draft is never published: a post still needs the owner's approval in the HUD.
    */
-  saveDraft(d: { outputId?: unknown; kind?: unknown; title?: unknown; body?: unknown }, by: string): Output {
+  saveDraft(d: { outputId?: unknown; kind?: unknown; title?: unknown; body?: unknown }, by: string, note = BRAIN_NOTE): Output {
     if (this.core.control.killSwitch) throw new Forbidden("kill_switch", "עצירת חירום פעילה");
     const u = this.brainUsage();
     if (u.used >= u.limit) throw new Forbidden("brain_daily_cap", `הגעת לתקרה היומית של המוח: ${u.limit} טיוטות. ממשיכים מחר.`);
@@ -183,7 +196,7 @@ export class Work {
     const raw = Array.isArray(d.body) ? d.body.map(String) : String(d.body ?? "").split("\n");
     const lines = raw.map((l) => l.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trimEnd()).filter((l, i, a) => l.trim() || (i > 0 && a[i - 1]!.trim()));
     if (!lines.length || lines.length > 80 || lines.some((l) => l.length > 600) || lines.join("").length > 12_000) throw new Forbidden("bad_input", "תוכן: עד 80 שורות, עד 600 תווים בשורה");
-    const body = [BRAIN_NOTE, ...lines];
+    const body = [note, ...lines];
     if (d.outputId !== undefined && d.outputId !== null && d.outputId !== "") {
       const r = this.sql.exec("SELECT * FROM outputs WHERE id = ?", String(d.outputId))[0];
       if (!r) throw new Forbidden("not_found", "תוצר לא קיים");
@@ -203,6 +216,56 @@ export class Work {
     this.core.audit.append({ actor: by, action: "brain.draft", target: o.id, result: "ok", detail: { kind, title } });
     this.countBrain();
     return o;
+  }
+  /**
+   * The brain working by itself: takes the open simulation drafts (a small batch, within the daily
+   * cap) and writes each one with the model. Stops on the kill switch. Each draft stays a draft.
+   */
+  async brainRun(brain: Brain, by: string): Promise<{ written: Output[]; errors: string[]; left: number }> {
+    const written: Output[] = [];
+    const errors: string[] = [];
+    if (this.core.control.killSwitch) return { written, errors: ["עצירת חירום פעילה"], left: 0 };
+    const t = this.openTasks();
+    const room = Math.max(0, t.brain.limit - t.brain.used);
+    const batch = t.drafts.slice(0, Math.min(DECISIONS.brainBatch, room));
+    const goals = t.goals.map((g) => `· ${g.title}`).join("\n");
+    for (const o of batch) {
+      if (this.core.control.killSwitch) break;
+      const brief = o.body.filter((l) => l !== NO_BRAIN).join("\n");
+      const prompt = [`סוג: ${KIND_HE[o.kind]}`, `נושא: ${o.title}`, brief && `פרטים:\n${brief}`, goals && `מטרות השבוע:\n${goals}`, "כתוב את הטיוטה."].filter(Boolean).join("\n\n");
+      try {
+        const text = await brain.write(BRAIN_SYSTEM, prompt);
+        const lines = text.replace(/\r/g, "").split("\n").map((l) => l.replace(/\*\*/g, "").replace(/^#+\s*/, "").trimEnd());
+        const head = lines.findIndex((l) => l.trim());
+        let title = o.title;
+        const m = head >= 0 ? lines[head]!.match(/^\s*כותרת\s*[:：]\s*(.+)$/) : null;
+        if (m) {
+          title = m[1]!.trim().slice(0, 120);
+          lines.splice(head, 1);
+        }
+        const body = lines.map((l) => (l.length > 600 ? l.slice(0, 600) : l)).filter((l, i, a) => l.trim() || (i > 0 && a[i - 1]!.trim())).slice(0, 79);
+        written.push(this.saveDraft({ outputId: o.id, title, body }, by, AUTO_NOTE(`${brain.provider} · ${brain.model}`)));
+      } catch (e) {
+        const msg = e instanceof BrainError || e instanceof Forbidden ? e.message : "שגיאה לא צפויה";
+        errors.push(msg);
+        await this.core.audit.append({ actor: by, action: "brain.draft", target: o.id, result: "error", detail: { error: msg } });
+        // A refused key or a rate limit will fail the same way for the rest of the batch.
+        if (e instanceof BrainError && (e.code === "bad_key" || e.code === "rate_limit" || e.code === "network")) break;
+        if (e instanceof Forbidden) break;
+      }
+    }
+    return { written, errors, left: Math.max(0, t.drafts.length + t.more - written.length) };
+  }
+  /** Runs the brain from the 15-minute alarm: during the day (Israel time), once every few hours. */
+  async brainAuto(brain: Brain | null): Promise<boolean> {
+    if (!brain || this.core.control.killSwitch) return false;
+    const l = local(this.now());
+    if (l.hour < DECISIONS.brainHours[0] || l.hour >= DECISIONS.brainHours[1]) return false;
+    const last = Number(this.sql.exec("SELECT value FROM kv WHERE key = 'brain:auto'")[0]?.value ?? 0);
+    if (this.now() - last < DECISIONS.brainEveryHours * 3_600_000) return false;
+    this.sql.exec("INSERT INTO kv (key, value) VALUES ('brain:auto', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", String(this.now()));
+    const r = await this.brainRun(brain, "brain");
+    return r.written.length > 0;
   }
   private countBrain() {
     this.sql.exec("INSERT INTO kv (key, value) VALUES (?, '1') ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + 1", `brain:${local(this.now()).day}`);

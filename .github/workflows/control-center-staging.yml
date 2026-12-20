@@ -4,6 +4,8 @@ name: Control center staging (Cloudflare)
 # Runs only on pushes to the control-center branch that touch control-center/.
 # Never touches the Protrack site or the protrack-push worker.
 on:
+  # Run by hand too: after adding a secret (such as BRAIN_API_KEY), run this once to load it.
+  workflow_dispatch:
   push:
     branches: [claude/control-center-docs]
     paths: ["control-center/**", ".github/workflows/control-center-staging.yml"]
@@ -62,3 +64,15 @@ jobs:
           CONTROL_SETUP_TOKEN: ${{ secrets.CONTROL_SETUP_TOKEN }}
           WRANGLER_SEND_METRICS: "false"
         run: printf '%s' "$CONTROL_SETUP_TOKEN" | npx wrangler secret put SETUP_TOKEN --env staging
+      - name: Brain key, only if the owner added it (value never printed)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BRAIN_API_KEY: ${{ secrets.BRAIN_API_KEY }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          if [ -z "$BRAIN_API_KEY" ]; then
+            echo "No BRAIN_API_KEY: the brain does not run by itself (drafts stay in simulation)."
+            exit 0
+          fi
+          printf '%s' "$BRAIN_API_KEY" | npx wrangler secret put BRAIN_API_KEY --env staging

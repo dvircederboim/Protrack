@@ -251,3 +251,107 @@ describe("the brain: an assistant writes drafts", () => {
     expect(core.audit.list(200).some((e) => e.action === "brain.draft")).toBe(true);
   });
 });
+
+describe("the brain that works by itself (an API key in the secret store)", () => {
+  it("no key, or a key of an unknown kind: no brain at all", async () => {
+    const { makeBrain, providerOf } = await import("../../worker/src/llm");
+    expect(makeBrain({})).toBeNull();
+    expect(makeBrain({ BRAIN_API_KEY: "  " })).toBeNull();
+    expect(makeBrain({ BRAIN_API_KEY: "xyz" })).toBeNull();
+    expect(providerOf("AQ.abc")).toBe("gemini");
+    expect(providerOf("AIzaabc")).toBe("gemini");
+    expect(providerOf("sk-ant-abc")).toBe("anthropic");
+    expect(providerOf("xyz", "claude")).toBe("anthropic");
+  });
+
+  it("Gemini: the key goes in a header, never in the address; a refused key is tried once on Vertex AI", async () => {
+    const { makeBrain } = await import("../../worker/src/llm");
+    const calls: { url: string; headers: Record<string, string>; body: any }[] = [];
+    const f = (async (url: string, init: RequestInit) => {
+      calls.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) });
+      if (url.includes("generativelanguage")) return new Response(JSON.stringify({ error: { message: "API key not valid" } }), { status: 400 });
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "כותרת: בדיקה\nשורה" }] } }] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const b = makeBrain({ BRAIN_API_KEY: "AQ.test" }, f)!;
+    expect(b.provider).toBe("gemini");
+    expect(await b.write("sys", "prompt")).toBe("כותרת: בדיקה\nשורה");
+    expect(calls).toHaveLength(2);
+    expect(calls.every((c) => !c.url.includes("AQ.test") && c.headers["x-goog-api-key"] === "AQ.test")).toBe(true);
+    expect(calls[1]!.url).toContain("aiplatform.googleapis.com");
+    expect(calls[0]!.body.systemInstruction.parts[0].text).toBe("sys");
+    // The route that worked is remembered.
+    await b.write("sys", "again");
+    expect(calls).toHaveLength(3);
+  });
+
+  it("Claude: Messages API with the key in x-api-key; a refusal is not saved as text", async () => {
+    const { makeBrain } = await import("../../worker/src/llm");
+    let reply: any = { stop_reason: "end_turn", content: [{ type: "text", text: "שלום" }] };
+    let seen: any = null;
+    const f = (async (url: string, init: RequestInit) => {
+      seen = { url, headers: init.headers, body: JSON.parse(String(init.body)) };
+      return new Response(JSON.stringify(reply), { status: 200 });
+    }) as unknown as typeof fetch;
+    const b = makeBrain({ BRAIN_API_KEY: "sk-ant-test" }, f)!;
+    expect(await b.write("sys", "p")).toBe("שלום");
+    expect(seen.url).toBe("https://api.anthropic.com/v1/messages");
+    expect(seen.headers["x-api-key"]).toBe("sk-ant-test");
+    expect(seen.body.model).toBe("claude-opus-5-5");
+    reply = { stop_reason: "refusal", content: [] };
+    await expect(b.write("sys", "p")).rejects.toThrow("סירב");
+  });
+
+  it("fills open simulation drafts in a small batch, keeps them drafts, stops on a bad key and on the kill switch", async () => {
+    const t = await org();
+    const { core, work } = t;
+    t.clock.set(SUNDAY(9, 5));
+    await work.contentRun("2026-12-20");
+    await work.contentRun("2026-12-21");
+    const before = work.openTasks();
+    expect(before.drafts.length).toBeGreaterThan(0);
+    const prompts: string[] = [];
+    const brain = { provider: "gemini" as const, model: "m", write: async (_s: string, p: string) => (prompts.push(p), "כותרת: תסריט אמיתי\nפתיחה חזקה\n\nתגיבו תוכנית") };
+    const r = await work.brainRun(brain, "owner");
+    expect(r.errors).toEqual([]);
+    expect(r.written.length).toBe(Math.min(DECISIONS.brainBatch, before.drafts.length));
+    for (const o of r.written) {
+      expect(o.status).toBe("draft");
+      expect(o.title).toBe("תסריט אמיתי");
+      expect(o.body[0]).toContain("המוח האוטומטי");
+      expect(o.body).toContain("תגיבו תוכנית");
+    }
+    expect(prompts[0]).not.toContain("עדיין לא מחובר מוח");
+    expect(work.brainUsage().used).toBe(r.written.length);
+    expect(work.list(100).some((o) => o.status === "published")).toBe(false);
+
+    const { BrainError } = await import("../../worker/src/llm");
+    let n = 0;
+    const bad = { provider: "gemini" as const, model: "m", write: async () => { n++; throw new BrainError("bad_key", "המפתח נדחה"); } };
+    const r2 = await work.brainRun(bad, "owner");
+    expect(n).toBe(1);
+    expect(r2.errors[0]).toContain("המפתח נדחה");
+    expect(core.audit.list(200).some((e) => e.action === "brain.draft" && e.result === "error")).toBe(true);
+
+    await core.control.engage(t.owner(), "בדיקה");
+    const r3 = await work.brainRun(brain, "owner");
+    expect(r3.written).toHaveLength(0);
+  });
+
+  it("runs by itself only in the day, once every few hours", async () => {
+    const t = await org();
+    const { work } = t;
+    t.clock.set(SUNDAY(9, 5));
+    await work.contentRun("2026-12-20");
+    let runs = 0;
+    const brain = { provider: "gemini" as const, model: "m", write: async () => (runs++, "כותרת: x\ny") };
+    expect(await work.brainAuto(null)).toBe(false);
+    t.clock.set(SUNDAY(23, 0));
+    expect(await work.brainAuto(brain)).toBe(false);
+    t.clock.set(SUNDAY(10, 0));
+    expect(await work.brainAuto(brain)).toBe(true);
+    const first = runs;
+    t.clock.set(SUNDAY(11, 0));
+    expect(await work.brainAuto(brain)).toBe(false);
+    expect(runs).toBe(first);
+  });
+});

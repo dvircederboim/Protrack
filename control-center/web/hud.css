@@ -23,6 +23,7 @@ button:disabled { cursor: default; opacity: .5; }
 .center { text-align: center; }
 #msg:empty { display: none; }
 #msg.bad { color: #ff9c9c; }
+#msg { overflow-wrap: anywhere; }
 
 .wrap { max-width: 1480px; margin: 0 auto; padding: 18px 22px 28px; display: flex; flex-direction: column; gap: 14px; }
 

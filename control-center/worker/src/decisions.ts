@@ -25,6 +25,10 @@ export const DECISIONS = {
   /** The brain (Claude through a connected assistant) works in small batches, so it does not burn the owner's usage. */
   brainDraftsPerDay: 12,
   brainTasksShown: 5,
+  /** The brain that works by itself (an API key in the secret store): drafts per run, how often, and the hours (Israel time). */
+  brainBatch: 4,
+  brainEveryHours: 3,
+  brainHours: [8, 22] as [number, number],
 } as const;
 
 const fmt = new Intl.DateTimeFormat("en-US", {
