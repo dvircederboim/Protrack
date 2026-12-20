@@ -4,7 +4,8 @@
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { food, Foods } from "./food.js";
 import { verifyUser, allow, pushEndpointOk, Limiter } from "./guard.js";
-export { Foods, Limiter };
+import { notifRoute, Notif } from "./notif.js";
+export { Foods, Limiter, Notif };
 
 const ORIGINS = ["https://dvircederboim.github.io", "http://localhost:5173", "http://localhost:4173"];
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -26,7 +27,9 @@ export default {
     const url = new URL(req.url);
     let res;
     try {
-      if (url.pathname.startsWith("/food/")) {
+      if (url.pathname.startsWith("/n/") && req.method === "POST") {
+        res = await notifRoute(req, env, url);
+      } else if (url.pathname.startsWith("/food/")) {
         res = await food(req, env, ctx, url);
       } else if (url.pathname === "/key" && req.method === "GET") {
         res = await env.TIMER.get(env.TIMER.idFromName("vapid")).fetch("https://do/key");
@@ -44,6 +47,10 @@ export default {
       } else res = json({ ok: true, service: "protrack-push" });
     } catch (e) { console.error(e); res = json({ error: "server error" }, 500); }
     return cors(req, res);
+  },
+  // Every 15 minutes: reminders that are due (log a meal, weigh in, the weekly one).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(env.NOTIF.get(env.NOTIF.idFromName("all")).fetch("https://do/tick", { method: "POST", body: "{}" }));
   },
 };
 

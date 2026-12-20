@@ -3965,6 +3965,60 @@ const _rm71=renderModal;renderModal=function(){if(modal?.t!=="lang70")return _rm
  mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="בחירת שפה"><h3>בחירת שפה</h3><div class="stack mt16"><button class="${LANG==="he"?"btn":"btn2"}" data-act="setLang70" data-arg="he">עברית</button><button class="${LANG==="en"?"btn":"btn2"}" data-act="setLang70" data-arg="en">English</button></div><button class="ghost mt8" data-act="close">סגירה</button></div></div>`};
 const _me71=V.me;V.me=function(){const h=_me71.apply(this,arguments);if(typeof h!=="string")return h;return role==="coach"?h+langRow71():h.replace('<p class="gl">חשבון</p>',langRow71()+'<p class="gl">חשבון</p>')};
 const _lg71=V.login;V.login=function(){const h=_lg71();return h.replace(/<\/div>\s*$/,'<p style="text-align:center;margin:6px 0 0"><button type="button" class="auth-link" data-act="lang70" dir="ltr">עברית · English</button></p></div>')};
+/* v73: phone notifications. Settings live in S.settings.notif; the phone's address and the choices are kept by the push service
+   (worker), which also sends the reminders. The app only tells it "logged a meal today" / "weighed today", never what. */
+Object.assign(IC,{bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'});
+const nfDef70=()=>({on:false,plan:true,chat:true,meals:true,mealsAt:"12:00",weigh:true,weighDays:[0,3],weekly:true,weeklyAt:"08:00",shabbat:true,cap:true});
+const nf70=()=>({...nfDef70(),...(S.settings.notif||{})});
+const nfPrefs70=()=>{const n={...nf70()};delete n.on;return{...n,lang:LANG}};
+const nfPost70=(path,body)=>{if(!store.cloud||!user?.uid)return Promise.resolve(null);return store.idToken().then(t=>t?fetch(PUSH9+"/n"+path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)}).then(r=>r.ok?r.json():null):null).catch(()=>null)};
+const nfSupported70=()=>"Notification"in window&&"serviceWorker"in navigator&&"PushManager"in window;
+const nfSubscribe70=async()=>{const sub=await push9Sub();if(!sub)return false;const r=await nfPost70("/sub",{sub,prefs:nfPrefs70(),role});return !!r};
+let nfBooted70=false;
+function nfBoot70(){if(nfBooted70||!nf70().on||!nfSupported70()||Notification.permission!=="granted")return;nfBooted70=true;nfSubscribe70()}
+const nfSeen70={meal:"",weigh:""};
+store.hooks.put=(col,rec)=>{
+ if(!store.cloud||!user?.uid)return;
+ if(col==="messages"&&rec?.from==="trainee"&&role!=="coach")nfPost70("/notify",{trainee:user.uid,kind:"chat"});
+ if(!nf70().on||role==="coach")return;
+ const d=dayISO();
+ if(col==="meals"&&((rec?.log?.length||0)+(rec?.extra?.length||0)+(rec?.checked?.length||0))>0&&nfSeen70.meal!==d){nfSeen70.meal=d;nfPost70("/seen",{meal:true,day:d})}
+ if(col==="weights"&&nfSeen70.weigh!==d){nfSeen70.weigh=d;nfPost70("/seen",{weigh:true,day:d})}
+};
+store.hooks.sent=(uid,name)=>{if(name==="plan"||name==="menu"||name==="chat")nfPost70("/notify",{trainee:uid,kind:name})};
+const WD70={"sun-wed":[0,3],daily:[0,1,2,3,4,5,6],weekly:[0]};
+const wdKey70=a=>a.length===7?"daily":a.length===1?"weekly":"sun-wed";
+Object.assign(A,{
+ async nfOn70(){
+  if(!nfSupported70()){toast("הדפדפן הזה לא תומך בהתראות");return}
+  if(isIOS9()){toast("באייפון צריך קודם להוסיף את האפליקציה למסך הבית");return}
+  let perm=Notification.permission;if(perm==="default")perm=await Notification.requestPermission();
+  if(perm!=="granted"){toast("ההתראות חסומות בטלפון. אפשר לאשר אותן בהגדרות הדפדפן");return}
+  S.settings.notif={...nf70(),on:true};store.meta();
+  const ok=await nfSubscribe70();
+  if(!ok){S.settings.notif={...nf70(),on:false};store.meta();toast("לא הצלחנו להפעיל התראות. נסה שוב");render();return}
+  toast("ההתראות הופעלו");render()},
+ nfOff70(){S.settings.notif={...nf70(),on:false};store.meta();nfPost70("/off",{});toast("ההתראות כובו");render()},
+ nfMaster70(){nf70().on?A.nfOff70():A.nfOn70()},
+ nfTg70(k){S.settings.notif={...nf70(),[k]:nf70()[k]===false};store.meta();nfPost70("/prefs",{prefs:nfPrefs70()});render()},
+ nfSet70(k,v){const n={...nf70()};if(k==="weighDays")n.weighDays=WD70[v]||[0,3];else n[k]=v;S.settings.notif=n;store.meta();nfPost70("/prefs",{prefs:nfPrefs70()});render()},
+ async nfTest70(){const r=await nfPost70("/test",{});toast(r?"שלחנו התראת ניסיון":"לא הצלחנו לשלוח. בדוק שההתראות פעילות")}
+});
+document.addEventListener("change",e=>{const t=e.target;if(t?.dataset?.nf70)A.nfSet70(t.dataset.nf70,t.value)});
+const nfTg70=(k,n)=>`<span class="nfs70${n[k]===false?"":" on"}">${n[k]===false?"כבוי":"מופעל"}</span><span class="tgl${n[k]===false?" off":""}"></span>`;
+const nfSel70=(k,v,opts)=>`<select class="field sm" style="width:auto;min-width:0;padding:6px 8px" data-nf70="${k}" aria-label="${esc(opts.find(o=>o[0]===v)?.[1]||"")}">${opts.map(o=>`<option value="${o[0]}"${o[0]===v?" selected":""}>${o[1]}</option>`).join("")}</select>`;
+function nfCard70(){
+ const n=nf70(),coach=role==="coach",ios=isIOS9();
+ const row=(k,label,sub,extra="")=>`<div class="lr" style="gap:8px"><span style="flex:1">${label}${sub?`<small class="s12 m40" style="display:block;line-height:1.35">${sub}</small>`:""}</span>${extra}<button class="tglb70" data-act="nfTg70" data-arg="${k}" role="switch" aria-checked="${n[k]!==false}" aria-label="${esc(label)}">${nfTg70(k,n)}</button></div>`;
+ let h=`<p class="gl">התראות</p><div class="card"><button class="lr" data-act="nfMaster70" role="switch" aria-checked="${n.on}"><span class="lr-i">${ic("bell")}</span><span style="flex:1">התראות במכשיר הזה</span><span class="nfs70${n.on?" on":""}">${n.on?"מופעל":"כבוי"}</span><span class="tgl${n.on?"":" off"}"></span></button></div>${n.on?"":`<button class="btn mt12" data-act="nfOn70">הפעל התראות</button>`}`;
+ if(ios&&!n.on)h+=`<p class="s12 m40 mt8" style="line-height:1.6;padding:0 6px">באייפון: כדי לקבל התראות צריך קודם להוסיף את האפליקציה למסך הבית (שיתוף ← הוספה למסך הבית), ורק מגרסה 16.4 של iOS.</p>`;
+ if(!n.on)return h;
+ h+=`<p class="gl">${coach?"ממתאמנים":"מהמאמן"}</p><div class="card">${coach?row("chat","הודעה חדשה ממתאמן",""):row("plan","תוכנית או תפריט חדשים","")+row("chat","הודעה חדשה בצ׳אט","")}</div>`;
+ if(!coach)h+=`<p class="gl">תזכורות</p><div class="card">${row("meals","לתעד ארוחות","רק אם עוד לא תועדה ארוחה",nfSel70("mealsAt",n.mealsAt,[["12:00","12:00"],["13:00","13:00"],["14:00","14:00"],["20:00","20:00"]]))}${row("weigh","להישקל","רק אם לא נשקלת היום",nfSel70("weighDays",wdKey70(n.weighDays||[0,3]),[["sun-wed","א׳ ו-ד׳"],["daily","כל יום"],["weekly","פעם בשבוע"]]))}${row("weekly","תזכורת שבועית","כל יום ראשון",nfSel70("weeklyAt",n.weeklyAt,[["07:00","07:00"],["08:00","08:00"],["09:00","09:00"],["20:00","20:00"]]))}</div>
+ <p class="gl">שקט</p><div class="card">${row("shabbat","לא להפריע בשבת","משישי ב-16:00 עד מוצאי שבת")}${row("cap","עד 2 תזכורות ביום","")}</div>`;
+ else h+=`<p class="gl">שקט</p><div class="card">${row("shabbat","לא להפריע בשבת","משישי ב-16:00 עד מוצאי שבת")}</div>`;
+ return h+`<button class="btn2 mt12" data-act="nfTest70">שלח התראת ניסיון</button><button class="btn2 mt8 nfoff70" data-act="nfOff70">כבה את כל ההתראות</button>`}
+const _me73=V.me;V.me=function(){const h=_me73.apply(this,arguments);if(typeof h!=="string"||!store.cloud||!nfSupported70())return h;return role==="coach"?h.replace(/<p class="gl">שפה<\/p>/,nfCard70()+'<p class="gl">שפה</p>'):h.replace('<p class="gl">שפה</p>',nfCard70()+'<p class="gl">שפה</p>')};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
@@ -3994,7 +4048,7 @@ loadExt();
  const fresh=!S.settings.onboarded&&!S.plan&&!S.profile&&!S.coachPlan&&!S.workouts.length&&!S.runs.length&&!store.usernameOf(user?.email);
  await new Promise(r=>setTimeout(r,Math.max(0,1300-(Date.now()-T0))));
  if(TLINK&&store.usernameOf(user?.email)!==TLINK){view="tlink";render();return}if(TLINK)clearTLink();
- view=role==="coach"?"overview":(pendDocs().length?"sign":"home");if(role!=="coach")chatStart(null);render();resumeCheck9();
+ view=role==="coach"?"overview":(pendDocs().length?"sign":"home");if(role!=="coach")chatStart(null);render();resumeCheck9();nfBoot70();
  if(inv66){modal={t:"inv66",inv:inv66};renderModal()}
 }).catch(e=>{console.error(e);app.innerHTML=`<div class="wrap"><p class="s14">לא הצלחנו להתחבר ל-Firebase. בדוק את ההגדרות ב-firebase-config.js.</p></div>`});
 

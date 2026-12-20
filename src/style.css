@@ -1857,3 +1857,12 @@ html[dir="ltr"] svg[data-i="left"],html[dir="ltr"] svg[data-i="right"],html[dir=
 html[dir="ltr"] [style*="text-align:right"]{text-align:left!important}
 html[dir="ltr"] [style*="text-align:left"]{text-align:right!important}
 html[dir="ltr"] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+
+/* v73: notification settings */
+.tglb70{display:flex;align-items:center;gap:10px;padding:0;flex:none}
+.tglb70 .nfs70{margin-inline-start:0}
+.lr>.nfs70{margin-inline-end:10px}
+.tglb70 .tgl{margin-inline-start:0}
+.nfs70{font-size:12.5px;font-weight:700;color:var(--t3);margin-inline-start:auto;white-space:nowrap}
+.nfs70.on{color:var(--ink)}
+.nfoff70{color:var(--red2);border-color:var(--redline)}
