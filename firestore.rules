@@ -44,6 +44,16 @@ service cloud.firestore {
         && request.resource.data.coachName.size() <= 80;
       allow read, delete: if request.auth != null
         && (resource.data.coachUid == request.auth.uid || request.auth.token.email.lower() == email);
+      // A coach may send the invite again while nobody has accepted it. This also replaces an invite that
+      // someone else parked on the same email, so the real coach is not locked out.
+      allow update: if request.auth != null
+        && !('traineeUid' in resource.data)
+        && request.auth.token.email != null
+        && request.resource.data.coachUid == request.auth.uid
+        && request.resource.data.coachEmail == request.auth.token.email.lower()
+        && request.resource.data.email == email
+        && request.resource.data.keys().hasOnly(['email', 'coachUid', 'coachName', 'coachEmail', 'created', 'traineeUid'])
+        && request.resource.data.coachName.size() <= 80;
       allow update: if request.auth != null
         && (request.auth.token.email_verified == true || request.auth.token.email.matches('.*@trainee[.]protrack[.]app$'))
         && request.auth.token.email.lower() == email
