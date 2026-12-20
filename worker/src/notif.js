@@ -14,12 +14,14 @@ const TXT = {
   menu: { he: ["התפריט שלך עודכן", "יש תפריט חדש מהמאמן."], en: ["Your menu was updated", "There is a new menu from your coach."] },
   chat: { he: ["הודעה חדשה מהמאמן", "פתח את הצ׳אט כדי לקרוא."], en: ["New message from your coach", "Open the chat to read it."] },
   chatCoach: { he: ["הודעה חדשה ממתאמן", "פתח את הצ׳אט כדי לקרוא."], en: ["New message from a trainee", "Open the chat to read it."] },
-  meals: { he: ["עוד לא תועדה ארוחה היום", "מספיק לרשום קלוריות וחלבון. זה לוקח חצי דקה."], en: ["No meal logged yet today", "Calories and protein are enough. It takes half a minute."] },
+  breakfast: { he: ["עוד לא תועדה ארוחת בוקר", "מספיק לרשום קלוריות וחלבון. זה לוקח חצי דקה."], en: ["No breakfast logged yet", "Calories and protein are enough. It takes half a minute."] },
+  dinner: { he: ["עוד לא תועדה ארוחת ערב", "מספיק לרשום קלוריות וחלבון. זה לוקח חצי דקה."], en: ["No dinner logged yet", "Calories and protein are enough. It takes half a minute."] },
   weigh: { he: ["זמן לשקילה", "שקילה בבוקר, לפני אוכל, נותנת את המספר הכי אמין."], en: ["Time to weigh in", "A morning weigh-in before eating gives the most reliable number."] },
   test: { he: ["התראת ניסיון", "ההתראות עובדות במכשיר הזה."], en: ["Test notification", "Notifications work on this device."] },
   weekly: { he: ["השבוע מתחיל", "הסיכום השבועי שלך מוכן, ואפשר לראות מה מחכה השבוע."], en: ["The week begins", "Your weekly summary is ready, and you can see what is waiting this week."] },
 };
-const REMINDERS = new Set(["meals", "weigh", "weekly"]);
+const REMINDERS = new Set(["breakfast", "dinner", "weigh", "weekly"]);
+const W = 5; // minutes: how often the reminder check runs
 
 // Local time in Israel: { day: "2026-12-20", dow: 0..6 (0 = Sunday), min: minutes since midnight }
 function local(now = new Date()) {
@@ -56,7 +58,8 @@ export async function notifRoute(req, env, url) {
   if (p === "/n/test") return call("/event", { to: uid, text: "test", tag: "test" });
   if (p === "/n/seen") {
     const day = /^\d{4}-\d{2}-\d{2}$/.test(b.day || "") ? b.day : null;
-    return call("/seen", { uid, meal: b.meal && day ? day : null, weigh: b.weigh && day ? day : null });
+    const types = Array.isArray(b.types) ? b.types.filter((t) => "bmlds".includes(t) && t.length === 1).slice(0, 5) : [];
+    return call("/seen", { uid, day, meal: b.meal && day ? day : null, weigh: b.weigh && day ? day : null, types });
   }
   if (p === "/n/notify") {
     const kind = b.kind === "plan" || b.kind === "menu" || b.kind === "chat" ? b.kind : null;
@@ -74,13 +77,15 @@ export async function notifRoute(req, env, url) {
   return json({ error: "not found" }, 404);
 }
 
+const time = (v, d) => (/^\d{1,2}:\d{2}$/.test(v || "") && +v.split(":")[0] < 24 && +v.split(":")[1] < 60 ? v : d);
 function clean(p) {
   p = p && typeof p === "object" ? p : {};
   const bool = (v) => v !== false;
   const days = Array.isArray(p.weighDays) ? p.weighDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).slice(0, 7) : [0, 3];
   return {
-    plan: bool(p.plan), chat: bool(p.chat), meals: bool(p.meals), weigh: bool(p.weigh), weekly: bool(p.weekly),
-    mealsAt: /^\d{1,2}:\d{2}$/.test(p.mealsAt || "") ? p.mealsAt : "12:00", weeklyAt: /^\d{1,2}:\d{2}$/.test(p.weeklyAt || "") ? p.weeklyAt : "08:00",
+    plan: bool(p.plan), chat: bool(p.chat), breakfast: bool(p.breakfast), dinner: bool(p.dinner), weigh: bool(p.weigh), weekly: bool(p.weekly),
+    breakfastAt: time(p.breakfastAt, "12:00"), dinnerAt: time(p.dinnerAt, "22:00"), weighAt: time(p.weighAt, "08:00"), weeklyAt: time(p.weeklyAt, "08:00"),
+    weeklyDay: Number.isInteger(p.weeklyDay) && p.weeklyDay >= 0 && p.weeklyDay <= 6 ? p.weeklyDay : 0,
     weighDays: days, shabbat: bool(p.shabbat), cap: bool(p.cap), lang: p.lang === "en" ? "en" : "he",
   };
 }
@@ -89,6 +94,7 @@ export class Notif {
   constructor(ctx, env) {
     this.ctx = ctx; this.env = env; this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS users (uid TEXT PRIMARY KEY, sub TEXT, prefs TEXT, role TEXT, meal TEXT, weigh TEXT, sentDay TEXT, sentN INTEGER DEFAULT 0, sentKinds TEXT DEFAULT '', upd INTEGER)");
+    try { this.sql.exec("ALTER TABLE users ADD COLUMN mealTypes TEXT DEFAULT ''"); } catch { /* already there */ }
     this.sql.exec("CREATE TABLE IF NOT EXISTS queue (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, text TEXT, tag TEXT)");
   }
   user(uid) { return this.sql.exec("SELECT * FROM users WHERE uid = ?", uid).toArray()[0]; }
@@ -105,6 +111,10 @@ export class Notif {
     if (p === "/off") { this.sql.exec("DELETE FROM users WHERE uid = ?", b.uid); return json({ ok: true }); }
     if (p === "/seen") {
       if (b.meal) this.sql.exec("UPDATE users SET meal = ? WHERE uid = ?", b.meal, b.uid);
+      if (b.day && b.types?.length) {
+        const u = this.user(b.uid), cur = (u?.mealTypes || "").startsWith(b.day + ":") ? u.mealTypes.slice(11) : "";
+        this.sql.exec("UPDATE users SET mealTypes = ? WHERE uid = ?", b.day + ":" + [...new Set([...cur, ...b.types])].join(""), b.uid);
+      }
       if (b.weigh) this.sql.exec("UPDATE users SET weigh = ? WHERE uid = ?", b.weigh, b.uid);
       return json({ ok: true });
     }
@@ -127,7 +137,7 @@ export class Notif {
 
   async arm() { if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 500); }
 
-  // Every 15 minutes: who is due a reminder right now?
+  // Every 5 minutes: who is due a reminder right now?
   async tick() {
     const l = local();
     let queued = 0;
@@ -135,11 +145,13 @@ export class Notif {
       const pr = JSON.parse(u.prefs || "{}");
       if (pr.shabbat !== false && shabbat(l)) continue;
       const sentToday = u.sentDay === l.day ? u.sentN : 0, kinds = u.sentDay === l.day ? (u.sentKinds || "").split(",") : [];
-      const due = (k, at, ok) => pr[k] !== false && ok && !kinds.includes(k) && l.min >= at && l.min < at + 15;
+      const types = (u.mealTypes || "").startsWith(l.day + ":") ? u.mealTypes.slice(11) : "";
+      const due = (k, at, ok) => pr[k] !== false && ok && !kinds.includes(k) && l.min >= at && l.min < at + W;
       const list = [];
-      if (due("meals", toMin(pr.mealsAt, 720), u.meal !== l.day)) list.push("meals");
-      if (due("weigh", 8 * 60, (pr.weighDays || [0, 3]).includes(l.dow) && u.weigh !== l.day)) list.push("weigh");
-      if (due("weekly", toMin(pr.weeklyAt, 480), l.dow === 0)) list.push("weekly");
+      if (due("breakfast", toMin(pr.breakfastAt, 720), !types.includes("b"))) list.push("breakfast");
+      if (due("dinner", toMin(pr.dinnerAt, 1320), !types.includes("d"))) list.push("dinner");
+      if (due("weigh", toMin(pr.weighAt, 480), (pr.weighDays || [0, 3]).includes(l.dow) && u.weigh !== l.day)) list.push("weigh");
+      if (due("weekly", toMin(pr.weeklyAt, 480), l.dow === (Number.isInteger(pr.weeklyDay) ? pr.weeklyDay : 0))) list.push("weekly");
       for (const k of list) {
         if (pr.cap !== false && sentToday + (list.indexOf(k) + 1) > 2) break;
         this.sql.exec("INSERT INTO queue (uid, text, tag) VALUES (?, ?, ?)", u.uid, k, k);
