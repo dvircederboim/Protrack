@@ -1,0 +1,27 @@
+# Generates the recurring ProTrack marketing characters with Google's image model,
+# using the owner's Gemini key, and commits the images back to this branch.
+name: marketing-characters
+on:
+  push:
+    branches: [claude/characters]
+    paths: [marketing/characters/generate.py]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate characters
+        env:
+          GEMINI_KEY: ${{ secrets.BRAIN_API_KEY }}
+        run: python3 marketing/characters/generate.py
+      - name: Commit images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add marketing/characters/out
+          git diff --cached --quiet || git commit -m "Add generated character images [skip ci]"
+          git push
