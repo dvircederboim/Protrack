@@ -1975,5 +1975,5 @@ html[dir="ltr"] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial
 .w75-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .w75-a{display:flex;justify-content:center;margin-bottom:10px}
 .w75-r{display:flex;gap:8px;margin-bottom:8px}.w75-up{flex:1;text-align:center;cursor:pointer}
-.w75-sh{display:flex;gap:8px;margin-top:10px}.w75-sh .btn{flex:1;margin:0}
+.w75-sh{display:flex;gap:8px;margin-top:10px}.w75-sh .btn,.w75-sh .btn2{flex:1 1 0;width:auto;min-width:0;margin:0;white-space:nowrap}
 .w75-wa{background:#25d366;color:#04230f}.w75-ig{background:#fff;color:#111}
