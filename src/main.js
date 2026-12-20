@@ -1194,7 +1194,7 @@ V.me=function(){if(role==="coach")return _meCoach();
  ${S.coachPlan?`<p class="gl">המאמן</p><div class="card"><div class="lr">${avatar(cn,"r")}<span>${esc(cn)}</span><span class="lr-v">${vu?"תוכנית עד "+new Date(vu).toLocaleDateString("he-IL",{day:"numeric",month:"numeric"}):""}</span></div></div>`:""}
  <p class="gl">אימון</p><div class="card"><button class="lr" data-act="restSheet"><span class="lr-i">${ic("clock")}</span><span>מנוחה בין סטים</span><span class="lr-v">${rs} שנ׳ ${ch}</span></button>
  <button class="lr" data-act="tglVib" role="switch" aria-checked="${S.settings.vibrate!==false}"><span class="lr-i">${ic("vib")}</span><span>רטט בסוף המנוחה</span><span class="tgl${S.settings.vibrate!==false?"":" off"}"></span></button></div>
- <p class="gl">חשבון</p><div class="card">${store.cloud?`<button class="lr" data-act="pwSheet"><span class="lr-i">${ic("padlock")}</span><span>שינוי סיסמה</span><span class="lr-v">${ch}</span></button>`:""}<button class="lr" data-act="logout" style="color:var(--red2)"><span class="lr-i" style="color:var(--red2)">${ic("out")}</span><span>התנתקות</span></button></div>
+ <p class="gl">חשבון</p><div class="card">${store.cloud?`<button class="lr" data-act="pwSheet"><span class="lr-i">${ic("padlock")}</span><span>שינוי סיסמה</span><span class="lr-v">${ch}</span></button>`:""}<button class="lr" data-act="legal66"><span class="lr-i">${ic("padlock")}</span><span>תנאי שימוש ופרטיות</span><span class="lr-v">${ch}</span></button><button class="lr" data-act="logout" style="color:var(--red2)"><span class="lr-i" style="color:var(--red2)">${ic("out")}</span><span>התנתקות</span></button></div>
  ${installHint()}<p class="note mt24" style="text-align:center">ProTrack · גרסה ${APP_VERSION}</p>`};
 function pwModal(){return`<h3>שינוי סיסמה</h3><p class="s12 m40 mt4">אחרי השינוי, המאמן לא יראה את הסיסמה החדשה.</p>
  <label class="auth-l mt12">הסיסמה הנוכחית<input id="pwCur" class="field sm" type="password" autocomplete="current-password" dir="ltr"></label>
@@ -2235,8 +2235,8 @@ async function push9Sub(){if(!PUSH9||!("serviceWorker"in navigator)||!("PushMana
  try{if(Notification.permission!=="granted")return null;const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
   if(!s){const k=(await (await fetch(PUSH9+"/key")).json()).key;s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k)})}sub9=s.toJSON();return sub9}catch(e){console.error(e);return null}}
 function push9At(sec){if(!PUSH9||!sub9||!sess)return;const nx=sess.sets.find(s=>!s.done);
- fetch(PUSH9+"/at",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:dev9(),sub:sub9,delay:Math.max(1,Math.round(sec)),title:"⏱ המנוחה נגמרה!",body:nx?`${nx.exerciseName} · סט ${nx.setNumber} · ${nx.bodyweight?"משקל גוף":nx.weight+" ק״ג"} × ${nx.repsLabel||nx.reps}`:"",tag:"rest"}),keepalive:true}).catch(()=>{})}
-function push9Cancel(){if(!PUSH9||!sub9)return;fetch(PUSH9+"/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:dev9()}),keepalive:true}).catch(()=>{})}
+ store.idToken().then(t=>fetch(PUSH9+"/at",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({id:dev9(),sub:sub9,delay:Math.max(1,Math.round(sec)),title:"⏱ המנוחה נגמרה!",body:nx?`${nx.exerciseName} · סט ${nx.setNumber} · ${nx.bodyweight?"משקל גוף":nx.weight+" ק״ג"} × ${nx.repsLabel||nx.reps}`:"",tag:"rest"}),keepalive:true})).catch(()=>{})}
+function push9Cancel(){if(!PUSH9||!sub9)return;store.idToken().then(t=>fetch(PUSH9+"/cancel",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({id:dev9()}),keepalive:true})).catch(()=>{})}
 const _or9=openRest;openRest=function(sec){_or9(sec);push9At(sec);const iv=setInterval(()=>{if(!modal||modal.t!=="rest"){clearInterval(iv);return}if(!document.hidden&&modal.left<=2){clearInterval(iv);push9Cancel()}},500)};
 const _r30=A.rest30,_r15=A.rest15,_cr9=A.closeRest,_s9=A.start9,_res9=A.resume9;
 Object.assign(A,{
@@ -3103,7 +3103,7 @@ async function shrink25(file,max=1280){const url=URL.createObjectURL(file);try{c
 function ocrDone25(r){np25Sync();if(r.kcal!=null)modal.kcal=r.kcal;if(r.p!=null)modal.p=r.p;if(r.name&&!(modal.name||"").trim())modal.name=r.name;
  modal.ocr=r.kcal!=null||r.p!=null?`זוהו: ${r.kcal!=null?r.kcal+" קלוריות":""}${r.kcal!=null&&r.p!=null?" · ":""}${r.p!=null?r.p+" ג׳ חלבון":""} ל-100 גרם. כדאי לבדוק מול האריזה.`:"לא הצלחתי לקרוא את המספרים. אפשר לצלם שוב מקרוב וישר, או להקליד.";renderModal()}
 async function ocr25(file){modal.ocr="קורא את הטבלה…";renderModal();
- try{const image=await shrink25(file);const r=await fetch(`${FOOD25}/label`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image})});const j=await r.json();
+ try{const image=await shrink25(file);const r=await fetch(`${FOOD25}/label`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await store.idToken()},body:JSON.stringify({image})});const j=await r.json();
   if(modal?.t!=="np25")return;if(j.ok&&(j.kcal!=null||j.p!=null)){ocrDone25(j);return}}catch(e){}
  /* backup: read it on the phone */
  try{if(modal?.t!=="np25")return;modal.ocr="קורא את הטבלה בטלפון…";renderModal();const {createWorker}=await import("tesseract.js");if(!tess25)tess25=await createWorker(["heb","eng"]);const {data}=await tess25.recognize(file);if(modal?.t!=="np25")return;ocrDone25(parseLabel25(data.text||""))}
@@ -3116,7 +3116,7 @@ Object.assign(A,{
  np25Back(){np25Sync();modal=modal.back;renderModal()},
  async np25Save(){np25Sync();const m=modal,name=(m.name||"").trim(),kcal=parseFloat(m.kcal),p=m.p===""||m.p==null?null:parseFloat(m.p),err=document.getElementById("np25e");
   if(!name){err.textContent="צריך שם למוצר.";return}if(!(kcal>=0&&kcal<=950)){err.textContent="צריך קלוריות ל-100 גרם (בין 0 ל-950).";return}if(p!=null&&!(p>=0&&p<=100)){err.textContent="החלבון ל-100 גרם צריך להיות בין 0 ל-100.";return}
-  fetch(`${FOOD25}/add`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,kcal,p,code:m.code||""})}).catch(()=>{});
+  store.idToken().then(t=>fetch(`${FOOD25}/add`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({name,kcal,p,code:m.code||""})})).catch(()=>{});
   const back=m.back;modal=back;const row={name,g:"100",kcal:String(Math.round(kcal)),per:kcal,pp:p,manual:false};const e=modal.rows.findIndex(r=>!r.name.trim());if(e>=0)modal.rows[e]=row;else modal.rows.push(row);renderModal();toast("המוצר נשמר ונוסף לארוחה")}});
 const menuBase27=V.menu;
 V.menu=function(){return menuBase27()+'<div style="height:76px"></div><button class="meal27" data-act="newMeal" aria-label="הוספת ארוחה או נשנוש להיום">'+ic("plus")+'</button>'};
@@ -3876,6 +3876,43 @@ A.cal19Conn=function(){if(!S.settings.gcal19?.clientId)return;gFail19=0;gLoad19(
 setTimeout(gSilent19,3000);setInterval(()=>{if(document.visibilityState==="visible")gSilent19()},60000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){gFail19=0;gSilent19()}});
 document.addEventListener("pointerdown",()=>gSilent19(),{capture:true,passive:true});
+/* v66: a trainee accepts or declines a coach's invite; terms of use and privacy inside the app. */
+const LEGAL66=[
+["תנאי שימוש",[
+"ProTrack היא כלי לניהול אימונים ותזונה בין מאמן למתאמן. היא אינה שירות רפואי ואינה תחליף לייעוץ של רופא או דיאטן.",
+"לפני שינוי משמעותי באימון או בתזונה, ובמיוחד אם יש מצב רפואי, פנו לרופא. מפסיקים פעילות שגורמת לכאב או לסחרחורת.",
+"התוכניות והתפריטים נקבעים על ידי המאמן. האחריות לתוכן שהמאמן שולח היא שלו.",
+"ערכי התזונה מגיעים ממאגרים ציבוריים, מהקלדה ידנית או מחישוב, וייתכנו סטיות. ערכים מחושבים מסומנים ככאלה.",
+"שומרים על הסיסמה, ולא נכנסים לחשבון של אחרים או לנתונים שלא שייכים לכם.",
+"השירות בפיתוח ויכול להשתנות. אין בתנאים אלה כדי לגרוע מזכויות שמוקנות לכם בדין."]],
+["מדיניות פרטיות",[
+"מה נשמר: פרטי החשבון (שם, דוא״ל, ובכניסה עם Google גם תמונת הפרופיל), אימונים, ריצות, משקל, מדידות, ארוחות, תמונות התקדמות, הודעות ומסמכים שחתמתם עליהם.",
+"איפה: ב-Firebase של Google (הזדהות, מסד נתונים ואחסון קבצים). העיבוד עשוי להתבצע גם מחוץ לישראל. הנתונים של כל משתמש מוגנים בכללי גישה, ורק הוא רואה אותם.",
+"מי עוד רואה: מאמן רואה את הנתונים שלכם רק אחרי שאישרתם את ההזמנה שלו. כדי להפסיק את החיבור, בקשו מהמאמן להסיר אתכם.",
+"שירותים נוספים: התראת סיום מנוחה, מאגר המוצרים וקריאת תמונה של טבלת ערכים תזונתיים עוברים דרך שרת ב-Cloudflare. תמונת הטבלה נשלחת לקריאה ואינה נשמרת בשרת. חיפוש מוצרים ופריטי מזון נשלח גם ל-Open Food Facts ול-USDA. חיבור היומן של Google הוא אופציונלי ונשמר במכשיר שלכם.",
+"אין פרסום, אין כלי מעקב שיווקיים ואין מכירת מידע.",
+"מחיקה: בהגדרות יש מחיקה של כל נתוני האימון. למחיקת החשבון עצמו או לעיון במידע, כתבו אלינו."]],
+["יצירת קשר",["protrackil1@gmail.com. אל תשלחו סיסמאות או מידע רפואי בהודעה.","עדכון אחרון: 20 בדצמבר 2026."]]];
+function legalHtml66(){return LEGAL66.map(([h,ps])=>`<h4 class="mt16">${esc(h)}</h4>`+ps.map(p=>`<p class="s13 m55 mt8" style="line-height:1.7">${esc(p)}</p>`).join("")).join("")}
+Object.assign(A,{
+ legal66(){modal={t:"legal66"};renderModal()},
+ async inv66yes(){if(modal?.busy)return;modal.busy=true;renderModal();
+  try{const nm=await store.acceptInvite();modal=null;renderModal();toast(`חובר למאמן: ${nm}`);
+   const fc=await store.loadFromCoach().catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;S.coachCheckin=fc.checkin||null;S.coachRecipes=fc.recipes?.list||null;S.coachBrand=fc.brand?.color||null;render()}
+  catch(e){console.error(e);modal.busy=false;modal.err=e?.code==="permission-denied"?"כדי לאשר צריך כתובת דוא״ל מאומתת.":"האישור נכשל. בדוק את החיבור ונסה שוב.";renderModal()}},
+ async inv66no(){if(modal?.busy)return;modal.busy=true;renderModal();
+  try{await store.declineInvite();modal=null;renderModal();toast("ההזמנה נדחתה")}
+  catch(e){console.error(e);modal.busy=false;modal.err="הדחייה נכשלה. נסה שוב.";renderModal()}}
+});
+const _lg66=V.login;V.login=function(){const h=_lg66();return h.replace(/<\/div>\s*$/,'<p style="text-align:center;margin:12px 0 0"><button type="button" class="auth-link" data-act="legal66">תנאי שימוש ופרטיות</button></p></div>')};
+const _rm66=renderModal;renderModal=function(){const t=modal?.t;if(t!=="inv66"&&t!=="legal66")return _rm66();
+ if(t==="legal66"){mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="תנאי שימוש ופרטיות"><h3>תנאי שימוש ופרטיות</h3><div style="max-height:62vh;overflow:auto;margin-top:4px">${legalHtml66()}</div><div class="stack mt20"><button class="btn" data-act="close">סגירה</button></div></div></div>`;return}
+ const iv=modal.inv||{},nm=iv.coachName?esc(iv.coachName):"מאמן",em=iv.coachEmail?`<span dir="ltr" style="unicode-bidi:isolate;overflow-wrap:anywhere">${esc(iv.coachEmail)}</span>`:"";
+ mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="בקשת חיבור ממאמן"><h3>${nm} מבקש להיות המאמן שלך</h3>
+ ${em?`<p class="s13 m55 mt8">הבקשה נשלחה מהחשבון ${em}</p>`:`<p class="s13 mt8" style="color:var(--redt)">לא ניתן לאמת מי שלח את הבקשה.</p>`}
+ <p class="s13 m40 mt12" style="line-height:1.7">אם תאשר, המאמן יראה את האימונים, הארוחות, המשקל, המדידות והתמונות שלך, ויוכל לשלוח לך תוכניות ותפריטים. אם אינך מכיר את השולח, דחה.</p>
+ ${modal.err?`<p class="s13 mt12" style="color:var(--redt)" role="alert">${esc(modal.err)}</p>`:""}
+ <div class="stack mt20"><button class="btn" data-act="inv66yes"${modal.busy?" disabled":""}>אשר חיבור</button><button class="btn2" data-act="inv66no"${modal.busy?" disabled":""}>דחה את ההזמנה</button><button class="ghost" data-act="close"${modal.busy?" disabled":""}>החלט אחר כך</button></div></div></div>`};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
@@ -3899,14 +3936,14 @@ store.init(async u=>{
   return}
  if(newCoach){newCoach=false;await within(store.setRole("coach"),8000).catch(()=>{});S.settings.onboarded=true}
  role=await within(store.roleOf(),8000).catch(()=>"athlete");
- const coachName=await within(store.claimInvite(),8000).catch(()=>null);
- if(coachName)setTimeout(()=>toast(`חובר למאמן: ${coachName}`),600);
+ const inv66=role==="coach"?null:await within(store.pendingInvite(),8000).catch(()=>null);
 loadExt();
  if(role!=="coach"){const fc=await within(store.loadFromCoach(),8000).catch(()=>({}));S.coachPlan=fc.plan||null;S.coachMenu=fc.menu||null;S.coachChat=fc.chat||null;S.coachCheckin=fc.checkin||null;S.coachRecipes=fc.recipes?.list||null;S.coachBrand=fc.brand?.color||null;S.myDocs=await within(store.myDocs(),8000).catch(()=>null);if(fc.plan&&S.settings.coachPlanAt!==fc.plan.updated){S.settings.coachPlanAt=fc.plan.updated;S.settings.cycle_index=0}}
  const fresh=!S.settings.onboarded&&!S.plan&&!S.profile&&!S.coachPlan&&!S.workouts.length&&!S.runs.length&&!store.usernameOf(user?.email);
  await new Promise(r=>setTimeout(r,Math.max(0,1300-(Date.now()-T0))));
  if(TLINK&&store.usernameOf(user?.email)!==TLINK){view="tlink";render();return}if(TLINK)clearTLink();
  view=role==="coach"?"overview":(pendDocs().length?"sign":"home");if(role!=="coach")chatStart(null);render();resumeCheck9();
+ if(inv66){modal={t:"inv66",inv:inv66};renderModal()}
 }).catch(e=>{console.error(e);app.innerHTML=`<div class="wrap"><p class="s14">לא הצלחנו להתחבר ל-Firebase. בדוק את ההגדרות ב-firebase-config.js.</p></div>`});
 
 document.addEventListener("pt-logout",()=>store.logout());

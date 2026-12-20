@@ -194,7 +194,7 @@ export async function addTrainee({ email, name, phone }) {
   const k = emailKey(email);
   const created = new Date().toISOString();
   await f.setDoc(f.doc(db, "invites", k), {
-    email: k, coachUid: uid, coachName: auth.currentUser?.displayName || "", created,
+    email: k, coachUid: uid, coachName: auth.currentUser?.displayName || "", coachEmail: (auth.currentUser?.email || "").toLowerCase(), created,
   });
   const rec = { email: k, name: name || k, phone: phone || "", created };
   await f.setDoc(f.doc(db, "users", uid, "trainees", k), rec);
@@ -209,7 +209,7 @@ export async function issueTrainee({ username, password, name, phone }) {
   const k = loginId(username);
   const created = new Date().toISOString();
   await f.setDoc(f.doc(db, "invites", k), {
-    email: k, coachUid: uid, coachName: auth.currentUser?.displayName || "", created,
+    email: k, coachUid: uid, coachName: auth.currentUser?.displayName || "", coachEmail: (auth.currentUser?.email || "").toLowerCase(), created,
   });
   const sec = appM.initializeApp(firebaseConfig, "issuer-" + Date.now());
   let traineeUid = "";
@@ -292,8 +292,10 @@ export async function loadFromCoach() {
   return { plan, menu, chat, checkin, recipes, brand };
 }
 
-// Trainee side: if a coach invited this email, link the account to that coach.
-export async function claimInvite() {
+// Trainee side: an invite for this email, if there is one and the account is not linked to a coach yet.
+// Nothing is linked here. The trainee has to accept it (acceptInvite), because the link gives the coach
+// read access to the trainee's training, meals, weight and photos.
+export async function pendingInvite() {
   if (!cloud) return null;
   const { f, db, auth } = F;
   const k = emailKey(auth.currentUser?.email);
@@ -301,12 +303,32 @@ export async function claimInvite() {
   const inv = await f.getDoc(f.doc(db, "invites", k));
   if (!inv.exists()) return null;
   const d = inv.data();
-  const link = f.doc(db, "links", uid);
-  if (!(await f.getDoc(link)).exists()) {
-    await f.setDoc(link, { coachUid: d.coachUid, traineeUid: uid });
+  if ((await f.getDoc(f.doc(db, "links", uid))).exists()) {
+    if (d.traineeUid !== uid) await f.updateDoc(f.doc(db, "invites", k), { traineeUid: uid }).catch(() => {});
+    return null;
   }
-  if (d.traineeUid !== uid) await f.updateDoc(f.doc(db, "invites", k), { traineeUid: uid });
+  return { coachName: d.coachName || "", coachEmail: d.coachEmail || "" };
+}
+
+export async function acceptInvite() {
+  const { f, db, auth } = F;
+  const k = emailKey(auth.currentUser?.email);
+  const inv = await f.getDoc(f.doc(db, "invites", k));
+  if (!inv.exists()) throw new Error("no-invite");
+  const d = inv.data();
+  await f.setDoc(f.doc(db, "links", uid), { coachUid: d.coachUid, traineeUid: uid });
+  if (d.traineeUid !== uid) await f.updateDoc(f.doc(db, "invites", k), { traineeUid: uid }).catch(() => {});
   return d.coachName || "המאמן שלך";
+}
+
+export async function declineInvite() {
+  const { f, db, auth } = F;
+  await f.deleteDoc(f.doc(db, "invites", emailKey(auth.currentUser?.email)));
+}
+
+// Sign-in token for the push/food worker.
+export async function idToken() {
+  try { return (await F?.auth?.currentUser?.getIdToken()) || ""; } catch { return ""; }
 }
 
 // The signed-in user changes their own password (needs the current one).

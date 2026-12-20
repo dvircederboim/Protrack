@@ -2,6 +2,7 @@
 // Sources, in order: products trainees added (our own table), Open Food Facts (by barcode / search),
 // USDA FoodData Central for generic foods (English search).
 // Open Food Facts asks every app to identify itself and to keep searches low, so calls go through here and are cached.
+import { verifyUser, allow, clientIp } from "./guard.js";
 const UA = "ProTrack/1.0 (+https://dvircederboim.github.io/Protrack/)";
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json; charset=utf-8" } });
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 10) / 10 : null; };
@@ -34,6 +35,7 @@ export async function food(req, env, ctx, url) {
     const own = await (await db.fetch("https://do/get?code=" + code)).json();
     if (own?.item) return json({ item: own.item });
     return cached(req, ctx, 86400, async () => {
+      if (!(await allow(env, "up:" + clientIp(req), 120, 3600))) return json({ error: "too many requests" }, 429);
       let item = null;
       try {
         const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=code,product_name,product_name_he,generic_name,generic_name_he,brands,nutriments,image_front_small_url`, { headers: { "User-Agent": UA } });
@@ -48,6 +50,7 @@ export async function food(req, env, ctx, url) {
     const q = (url.searchParams.get("q") || "").trim().slice(0, 60);
     if (q.length < 2) return json({ items: [] });
     return cached(req, ctx, 21600, async () => {
+      if (!(await allow(env, "up:" + clientIp(req), 120, 3600))) return json({ error: "too many requests" }, 429);
       const out = [];
       const own = await (await db.fetch("https://do/search?q=" + encodeURIComponent(q))).json().catch(() => ({ items: [] }));
       out.push(...(own.items || []));
@@ -69,6 +72,9 @@ export async function food(req, env, ctx, url) {
   }
   // a trainee adds a product that was missing (typed in, or read from a photo of the nutrition table)
   if (p === "/food/add" && req.method === "POST") {
+    const uid = await verifyUser(req);
+    if (!uid) return json({ error: "sign in required" }, 401);
+    if (!(await allow(env, "add:" + uid, 30, 86400))) return json({ error: "too many requests" }, 429);
     const b = await req.json().catch(() => null);
     const name = String(b?.name || "").trim().slice(0, 80), code = String(b?.code || "").replace(/\D/g, "").slice(0, 14);
     const kcal = num(b?.kcal), prot = num(b?.p);
@@ -77,6 +83,9 @@ export async function food(req, env, ctx, url) {
   }
   // read a photo of a nutrition table with a free Cloudflare Workers AI vision model
   if (p === "/food/label" && req.method === "POST") {
+    const uid = await verifyUser(req);
+    if (!uid) return json({ error: "sign in required" }, 401);
+    if (!(await allow(env, "lbl:" + uid, 15, 86400)) || !(await allow(env, "lbl:all", 400, 86400))) return json({ error: "too many requests" }, 429);
     const b = await req.json().catch(() => null);
     const img = String(b?.image || "");
     if (!/^data:image\/(jpeg|png|webp);base64,/.test(img) || img.length > 2_500_000) return json({ error: "bad image" }, 400);
@@ -114,6 +123,7 @@ export class Foods {
     }
     if (u.pathname === "/add") {
       const b = await req.json();
+      if (this.sql.exec("SELECT COUNT(*) AS c FROM items").toArray()[0].c >= 100000) return json({ error: "full" }, 507);
       const same = b.code ? this.sql.exec("SELECT id FROM items WHERE code = ? AND name = ? AND abs(kcal - ?) < 1", b.code, b.name, b.kcal).toArray()[0] : null;
       if (same) this.sql.exec("UPDATE items SET n = n + 1, at = ? WHERE id = ?", Date.now(), same.id);
       else this.sql.exec("INSERT INTO items (code, name, brand, kcal, p, at) VALUES (?, ?, ?, ?, ?, ?)", b.code, b.name, b.brand, b.kcal, b.p, Date.now());
