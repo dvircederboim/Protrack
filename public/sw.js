@@ -25,7 +25,7 @@ self.addEventListener("push", (e) => {
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "⏱ המנוחה נגמרה!", {
     body: d.body || "", tag: d.tag || "rest", renotify: true, requireInteraction: false,
-    vibrate: [250, 100, 250, 100, 400], icon: "./icons/icon-192.png", badge: "./icons/icon-192.png", lang: "he", dir: "rtl",
+    vibrate: [250, 100, 250, 100, 400], icon: "./icons/icon-192.png", badge: "./icons/icon-192.png", lang: d.lang === "en" ? "en" : "he", dir: d.lang === "en" ? "ltr" : "rtl",
   }));
 });
 self.addEventListener("notificationclick", (e) => {
