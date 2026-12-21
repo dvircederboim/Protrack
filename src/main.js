@@ -2680,7 +2680,7 @@ A.ph20=function(id){if(!ph20)return;if(id===ph20.a||id===ph20.b)return;const ps=
 /* ================= v20c: quick search (Ctrl+K) for the coach ================= */
 let pal20={q:"",i:0};
 function pal20Items(){const q=pal20.q.trim(),tr=trainees.filter(t=>!q||(t.name||"").includes(q)).slice(0,q?8:4).map(t=>({ic:"user",h:t.name,s:"פתיחת הכרטיס",go:()=>go("tr:"+t.email)}));
- const acts=[["plus","מתאמן חדש",()=>go("newtr")],["cal","פגישה חדשה",()=>{go("calendar");setTimeout(()=>A.cal19New(),60)}],["send","שליחה לכולם",()=>{go("messages");setTimeout(()=>A.bcOpen(),60)}],["card","תשלומים",()=>go("payments")],["zap","אוטומציות",()=>go("auto")],["trophy","ניצחונות",()=>go("wins")]].filter(a=>!q||a[1].includes(q)).map(([i,h,f])=>({ic:i,h,s:"פעולה",go:f}));
+ const acts=[["plus","מתאמן חדש",()=>go("newtr")],["cal","פגישה חדשה",()=>{go("calendar");setTimeout(()=>A.cal19New(),60)}],["send","שליחה לכולם",()=>{go("messages");setTimeout(()=>A.bcOpen(),60)}],["card","תשלומים",()=>go("payments")],["zap","אוטומציות",()=>go("auto")],["trophy","ניצחונות",()=>go("wins")],["dumb","מאגר תרגילים",()=>go("exlib")]].filter(a=>!q||a[1].includes(q)).map(([i,h,f])=>({ic:i,h,s:"פעולה",go:f}));
  if(q)tr.forEach(t=>{const em=trainees.find(x=>x.name===t.h)?.email;if(em)acts.push({ic:"msg",h:`הודעה ל${t.h}`,s:"צ׳אט",go:()=>go("chat:"+em)})});
  return[...tr,...acts]}
 function pal20Render(){const L=pal20Items();pal20.i=Math.min(pal20.i,Math.max(0,L.length-1));
@@ -4142,6 +4142,32 @@ A.w75dl=async()=>{try{const b=await png75(),u=URL.createObjectURL(b),a=document.
 A.w75share=async()=>{try{const b=await png75(),f=new File([b],"protrack-workout.png",{type:"image/png"});
  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:"Built by ProTrack"});return}
  await A.w75dl();toast("השיתוף לא נתמך במכשיר הזה, התמונה נשמרה")}catch(e){if(e&&e.name==="AbortError")return;console.error(e);toast("לא הצלחתי לשתף")}};
+/* ================= v76: exercise library (10,129 exercises, loaded only when opened) ================= */
+const XL76={rows:null,loading:false,err:false,q:"",m:"",t:"",e:"",l:"",shown:60};
+const xn76=s=>String(s).toLowerCase().replace(/[֑-ׇ'"׳״\-]/g,"").replace(/\s+/g," ");
+function xload76(){if(XL76.rows||XL76.loading)return;XL76.loading=true;XL76.err=false;
+ fetch("./exercise-library.json").then(r=>{if(!r.ok)throw new Error("http");return r.json()}).then(a=>{a.forEach(r=>r.k=xn76(r[0]+" "+r[1]));XL76.rows=a;XL76.loading=false;if(view==="exlib")render()}).catch(e=>{console.error(e);XL76.loading=false;XL76.err=true;if(view==="exlib")render()})}
+function xhits76(){const q=xn76(XL76.q.trim()),w=q?q.split(" "):[];let h=XL76.rows.filter(r=>(!XL76.m||r[2]===XL76.m)&&(!XL76.t||r[4]===XL76.t)&&(!XL76.e||r[3]===XL76.e)&&(!XL76.l||r[5]===XL76.l)&&w.every(x=>r.k.includes(x)));
+ if(q){const sc=r=>(xn76(r[0]).startsWith(q)||xn76(r[1]).startsWith(q)?0:1000)+r[0].length;h.sort((a,b)=>sc(a)-sc(b))}return h}
+const xcard76=r=>`<article class="card xl76-c"><h3>${esc(r[0])}</h3><div class="xl76-en" dir="ltr">${esc(r[1])}</div><div class="xl76-t"><span class="on">${esc(r[2])}</span><span>${esc(r[3])}</span><span>${esc(r[4])}</span>${r[5]?`<span>${esc(r[5])}</span>`:""}</div>${r[8]?`<p class="s13 m55" style="line-height:1.55">${esc(r[8])}</p>`:""}<div class="xl76-v"><a class="btn2" href="https://www.youtube.com/watch?v=${esc(r[6])}" target="_blank" rel="noopener">סרטון הדרכה</a>${r[7]?`<a class="btn2" href="https://www.youtube.com/watch?v=${esc(r[7])}" target="_blank" rel="noopener">סרטון נוסף</a>`:""}</div></article>`;
+function xlist76(){const h=xhits76();return{n:h.length,html:h.slice(0,XL76.shown).map(xcard76).join(""),more:h.length>XL76.shown}}
+function xopts76(k,all){const c={};XL76.rows.forEach(r=>{if(r[k])c[r[k]]=(c[r[k]]||0)+1});return`<option value="">${all}</option>`+Object.keys(c).sort((a,b)=>c[b]-c[a]).map(v=>`<option value="${esc(v)}">${esc(v)} (${c[v]})</option>`).join("")}
+V.exlib=function(){xload76();const hd=`${isDesk()?"":back("me")}`+c4head("מאגר תרגילים","חדר כושר, משקל גוף ואימון ביתי");
+ if(XL76.err)return hd+`<div class="card p16 mt16"><p class="s13 m55">טעינת המאגר נכשלה. בדוק חיבור לאינטרנט.</p><button class="btn2 mt12" data-act="xl76retry">נסה שוב</button></div>`;
+ if(!XL76.rows)return hd+`<p class="s13 m40 mt16">טוען את המאגר…</p>`;
+ const ms={};XL76.rows.forEach(r=>ms[r[2]]=(ms[r[2]]||0)+1);const mk=Object.keys(ms).sort((a,b)=>ms[b]-ms[a]),L=xlist76();
+ const chips=`<div class="chips74" role="group" aria-label="קבוצת שרירים"><button class="${XL76.m?"":"on"}" data-act="xl76m" data-arg="">הכול</button>${mk.map(k=>`<button class="${XL76.m===k?"on":""}" data-act="xl76m" data-arg="${esc(k)}">${esc(k)}</button>`).join("")}</div>`;
+ const sel=(k,all,key)=>`<select class="field sm" data-in="xl76" data-k="${key}" aria-label="${all}">${xopts76(k,all).replace(`value="${esc(XL76[key])}"`,`value="${esc(XL76[key])}" selected`)}</select>`;
+ return hd+`<input class="field mt16" type="search" id="xl76q" data-in="xl76" data-k="q" value="${esc(XL76.q)}" placeholder="חיפוש תרגיל, בעברית או באנגלית" aria-label="חיפוש תרגיל">${chips}<div class="xl76-f">${sel(4,"כל סוגי האימון","t")}${sel(3,"כל הציוד","e")}${sel(5,"כל הרמות","l")}</div>
+ <p class="s13 m55 mt8"><b id="xl76n">${L.n.toLocaleString("en-US")}</b> תרגילים</p><div id="xl76l" class="xl76-g">${L.html}</div><button class="btn2 mt16" id="xl76more" data-act="xl76more"${L.more?"":" hidden"}>עוד תרגילים</button>
+ <p class="s12 m40 mt16" style="line-height:1.6">הנתונים נאספו ממאגרי תרגילים פתוחים. הקישורים לסרטונים נלקחו מהמאגרים המקוריים, ולא כל סרטון נצפה ונבדק אישית.</p>`};
+WIDE.push("exlib");
+function xrefresh76(){const L=xlist76(),l=document.getElementById("xl76l");if(!l)return;l.innerHTML=L.html;document.getElementById("xl76n").textContent=L.n.toLocaleString("en-US");document.getElementById("xl76more").hidden=!L.more}
+IN.xl76=(v,el)=>{XL76[el.dataset.k]=v;XL76.shown=60;xrefresh76()};
+A.xl76m=m=>{XL76.m=m;XL76.shown=60;render()};
+A.xl76more=()=>{XL76.shown+=60;xrefresh76()};
+A.xl76retry=()=>{XL76.err=false;render()};
+{const _m=V.me;V.me=function(){const h=_m.apply(this,arguments);if(typeof h!=="string")return h;const b=`<button class="card c19-mlb mt12" data-act="go" data-arg="exlib">${ic("dumb")}<b>מאגר תרגילים</b><span class="m40">${ic("left")}</span></button>`;const i=h.indexOf("</header>");return i<0?b+h:h.slice(0,i+9)+b+h.slice(i+9)}}
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
