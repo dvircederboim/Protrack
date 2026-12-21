@@ -1977,3 +1977,12 @@ html[dir="ltr"] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial
 .w75-r{display:flex;gap:8px;margin-bottom:8px}.w75-up{flex:1;text-align:center;cursor:pointer}
 .w75-sh{display:flex;gap:8px;margin-top:10px}.w75-sh .btn,.w75-sh .btn2{flex:1 1 0;width:auto;min-width:0;margin:0;white-space:nowrap}
 .w75-wa{background:#25d366;color:#04230f}.w75-ig{background:#fff;color:#111}
+
+/* v76 exercise library */
+.xl76-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:4px}
+.xl76-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px;margin-top:10px}
+.xl76-c{display:flex;flex-direction:column;gap:6px;padding:14px 16px}.xl76-c h3{margin:0;font-size:16px;line-height:1.3}
+.xl76-en{color:var(--t3);font-size:13px;text-align:right}
+.xl76-t{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px}.xl76-t span{background:var(--field);border-radius:6px;padding:2px 8px}.xl76-t .on{background:var(--redsoft);color:var(--red)}
+.xl76-v{display:flex;gap:8px;margin-top:auto;padding-top:6px}.xl76-v a{width:auto;flex:1;height:40px;font-size:14px;text-decoration:none}
+#xl76more{display:flex;margin-inline:auto;width:auto;padding:0 26px}#xl76more[hidden]{display:none}
