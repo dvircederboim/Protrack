@@ -53,7 +53,7 @@ function loadExt(){loadDict("exercises").catch(()=>{});fetch("./exercises.json")
  if(modal?.t==="picker"){const el=document.getElementById("pickList");if(el)el.innerHTML=pickList(pickQ)}}).catch(()=>{})}
 const allEx=()=>{const own=[...BASE,...LIB,...(S.custom||[])],have=new Set(own.map(e=>e.name));return[...own,...EXT.filter(e=>!e.base&&!have.has(e.name))]};
 const extInfo=n=>EXT.find(e=>e.name===n)||null;
-const byName=n=>allEx().find(e=>e.name===n);
+const byName=n=>allEx().find(e=>e.name===n)||xlFind76(n);
 let S=empty();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -310,6 +310,7 @@ function catChips(){const o=[["all","הכול"],["home","בלי חדר כושר"
 function pickList(q){q=q.trim();pickQ=q;
  const ql=q.toLowerCase(),l=allEx().filter(e=>e.name!==modal.exclude&&(!q||e.name.includes(q)||(e.en||"").toLowerCase().includes(ql)||e.muscles.includes(q)||catOf(e).includes(q))
   &&(pickCat==="all"||(pickCat==="home"?e.home||e.weight==="bw":catOf(e)===pickCat)));
+ if(q){xload76();const hv=new Set(l.map(e=>e.name));l.push(...xlSearch76(q,e=>e.name!==modal.exclude&&!hv.has(e.name)&&(pickCat==="all"||(pickCat==="home"?e.home:catOf(e)===pickCat)),40))}
  if(!l.length)return`<p class="s12 m30" style="text-align:center;padding:16px 0">אין תוצאות.</p>`;
  return[...CATS,"אחר"].map(c=>{const g=l.filter(e=>catOf(e)===c);if(!g.length)return"";
   const cap=!q&&pickCat==="all"?12:400,more=g.length-cap;
@@ -1408,9 +1409,10 @@ function wBody(full){const p=ped.plan,w=p.workouts[p.cycle[ped.wi]];
  return`<div class="c4-wh"><input id="pe_wn" class="field sm" value="${esc(w.name)}" aria-label="שם האימון"><div class="chips">${DOW.map((d,j)=>`<button class="chip sm${(w.days||[]).includes(j)?" on":""}" data-act="peDay" data-arg="${j}" aria-pressed="${(w.days||[]).includes(j)}">${d}</button>`).join("")}</div>${p.cycle.length>1?`<button class="ghost c4-wdel" data-act="peWDel">מחק אימון</button>`:""}</div>
  ${full?`<div class="c4-exh"><span></span><span>תרגיל</span><span>סטים</span><span>חזרות</span><span>מנוחה</span><span>הערה למתאמן</span><span>מדריך</span><span></span></div>`:""}<div class="c4-exl${full?" full":""}">${w.exercises.map((e,i)=>exRow(e,i,full)).join("")||`<p class="s13 m40 p16">עוד אין תרגילים באימון הזה.</p>`}</div>
  <button class="addman mt8" data-act="pePick">${ic("plus")} הוסף תרגיל מהמאגר</button>`}
-function libList(){const q=cv.libQ.trim(),l=allEx().filter(e=>(cv.libCat==="all"||catOf(e)===cv.libCat)&&(!q||e.name.includes(q)||(e.en||"").toLowerCase().includes(q.toLowerCase()))).slice(0,60);
- return l.map(e=>`<button class="c4-li" data-act="peAdd" data-arg="${esc(e.name)}"><span><b>${esc(e.name)}</b><small>${esc(catOf(e))}${e.home?" · בבית":""}</small></span><i>+</i></button>`).join("")||`<p class="s13 m40">לא נמצאו תרגילים.</p>`}
-IN.lq=v=>{cv.libQ=v;const e=document.getElementById("libList");if(e)e.innerHTML=libList()};
+function libList(){const q=cv.libQ.trim(),own=allEx().filter(e=>(cv.libCat==="all"||catOf(e)===cv.libCat)&&(!q||e.name.includes(q)||(e.en||"").toLowerCase().includes(q.toLowerCase()))).slice(0,60),hv=new Set(own.map(e=>e.name)),l=[...own,...xlSearch76(q,e=>!hv.has(e.name)&&(cv.libCat==="all"||catOf(e)===cv.libCat),60)].slice(0,60);
+ const hint=q?(XL76.rows?`<p class="s12 m40 mt8">כולל המאגר המלא · ${XL76.rows.length.toLocaleString("en-US")} תרגילים</p>`:XL76.err?"":`<p class="s12 m40 mt8">טוען את המאגר המלא…</p>`):`<p class="s12 m40 mt8">הקלידו שם תרגיל כדי לחפש גם במאגר המלא.</p>`;
+ return hint+l.map(e=>`<button class="c4-li" data-act="peAdd" data-arg="${esc(e.name)}"><span><b>${esc(e.name)}</b><small>${esc(catOf(e))}${e.home?" · בבית":""}</small></span><i>+</i></button>`).join("")||`<p class="s13 m40">לא נמצאו תרגילים.</p>`}
+IN.lq=v=>{if(v.trim())xload76();cv.libQ=v;const e=document.getElementById("libList");if(e)e.innerHTML=libList()};
 function planStart(ctx){const tp=S.tplPlans||[];
  return`<div class="card p16 mt16"><h3>${ctx==="tr"?"עוד אין תוכנית":"תבנית חדשה"}</h3><p class="s13 m40 mt4">איך מתחילים?</p>
  <div class="c4-opts mt12"><button class="c4-op" data-act="peBlank"><b>תוכנית ריקה</b><small>בונים כל אימון בעצמך</small></button>${[2,3,4].map(n=>`<button class="c4-op" data-act="peGen" data-arg="${n}"><b>תבנית מוכנה · ${n} ימים</b><small>נקודת התחלה שאפשר לשנות</small></button>`).join("")}
@@ -4144,21 +4146,25 @@ A.w75share=async()=>{try{const b=await png75(),f=new File([b],"protrack-workout.
  await A.w75dl();toast("השיתוף לא נתמך במכשיר הזה, התמונה נשמרה")}catch(e){if(e&&e.name==="AbortError")return;console.error(e);toast("לא הצלחתי לשתף")}};
 /* ================= v76: exercise library (10,129 exercises, loaded only when opened) ================= */
 const XL76={rows:null,loading:false,err:false,q:"",m:"",t:"",e:"",l:"",shown:60};
+const XM76={"ארבע ראשי":"רגליים","ליבה":"בטן","גוף מלא":"כל הגוף","גב עליון":"גב","אלכסוניים":"בטן","רחב גבי":"גב","המסטרינג":"ירך אחורית","גב תחתון":"גב","מרחיקים":"רגליים","מקרבים":"רגליים","כופפי ירך":"רגליים","טרפזים":"גב"};
+const xobj76=r=>({name:r[0],en:r[1],muscles:XM76[r[2]]||r[2],equip:r[3],home:r[4]!=="חדר כושר",sets:3,reps:10,repsLabel:"8-12",weight:r[3]==="משקל גוף"?"bw":0,rest:90,restLabel:"90 שנ׳",guide:"",img:"",tips:r[8]?[r[8]]:[],video:"https://www.youtube.com/watch?v="+r[6],base:false,ext:true});
+function xlFind76(n){const r=XL76.rows&&XL76.rows.find(x=>x[0]===n);return r?xobj76(r):null}
+function xlSearch76(q,keep,max){if(!XL76.rows||!q)return[];const k=xn76(q).split(" ").filter(Boolean),o=[];for(const r of XL76.rows){if(k.every(w=>r.k.includes(w))){const e=xobj76(r);if(keep(e)){o.push(e);if(o.length>=max)break}}}return o}
 const xn76=s=>String(s).toLowerCase().replace(/[֑-ׇ'"׳״\-]/g,"").replace(/\s+/g," ");
 function xload76(){if(XL76.rows||XL76.loading)return;XL76.loading=true;XL76.err=false;
- fetch("./exercise-library.json").then(r=>{if(!r.ok)throw new Error("http");return r.json()}).then(a=>{a.forEach(r=>r.k=xn76(r[0]+" "+r[1]));XL76.rows=a;XL76.loading=false;if(view==="exlib")render()}).catch(e=>{console.error(e);XL76.loading=false;XL76.err=true;if(view==="exlib")render()})}
+ fetch("./exercise-library.json").then(r=>{if(!r.ok)throw new Error("http");return r.json()}).then(a=>{a.forEach(r=>r.k=xn76(r[0]+" "+r[1]));XL76.rows=a;XL76.loading=false;if(view==="exlib")render();const ll=document.getElementById("libList");if(ll)ll.innerHTML=libList()}).catch(e=>{console.error(e);XL76.loading=false;XL76.err=true;if(view==="exlib")render()})}
 function xhits76(){const q=xn76(XL76.q.trim()),w=q?q.split(" "):[];let h=XL76.rows.filter(r=>(!XL76.m||r[2]===XL76.m)&&(!XL76.t||r[4]===XL76.t)&&(!XL76.e||r[3]===XL76.e)&&(!XL76.l||r[5]===XL76.l)&&w.every(x=>r.k.includes(x)));
  if(q){const sc=r=>(xn76(r[0]).startsWith(q)||xn76(r[1]).startsWith(q)?0:1000)+r[0].length;h.sort((a,b)=>sc(a)-sc(b))}return h}
-const xcard76=r=>`<article class="card xl76-c"><h3>${esc(r[0])}</h3><div class="xl76-en" dir="ltr">${esc(r[1])}</div><div class="xl76-t"><span class="on">${esc(r[2])}</span><span>${esc(r[3])}</span><span>${esc(r[4])}</span>${r[5]?`<span>${esc(r[5])}</span>`:""}</div>${r[8]?`<p class="s13 m55" style="line-height:1.55">${esc(r[8])}</p>`:""}<div class="xl76-v"><a class="btn2" href="https://www.youtube.com/watch?v=${esc(r[6])}" target="_blank" rel="noopener">סרטון הדרכה</a>${r[7]?`<a class="btn2" href="https://www.youtube.com/watch?v=${esc(r[7])}" target="_blank" rel="noopener">סרטון נוסף</a>`:""}</div></article>`;
+const xcard76=r=>`<article class="card xl76-c"><h3>${esc(r[0])}</h3><div class="xl76-en" dir="ltr">${esc(r[1])}</div><div class="xl76-t"><span class="on">${esc(r[2])}</span><span>${esc(r[3])}</span><span>${esc(r[4])}</span>${r[5]?`<span>${esc(r[5])}</span>`:""}</div>${r[8]?`<p class="s13 m55" style="line-height:1.55">${esc(r[8])}</p>`:""}<div class="xl76-v"><a class="chip sm xl76-a on" href="https://www.youtube.com/watch?v=${esc(r[6])}" target="_blank" rel="noopener">${ic("play")}סרטון הדרכה</a>${r[7]?`<a class="chip sm xl76-a" href="https://www.youtube.com/watch?v=${esc(r[7])}" target="_blank" rel="noopener">סרטון נוסף</a>`:""}</div></article>`;
 function xlist76(){const h=xhits76();return{n:h.length,html:h.slice(0,XL76.shown).map(xcard76).join(""),more:h.length>XL76.shown}}
 function xopts76(k,all){const c={};XL76.rows.forEach(r=>{if(r[k])c[r[k]]=(c[r[k]]||0)+1});return`<option value="">${all}</option>`+Object.keys(c).sort((a,b)=>c[b]-c[a]).map(v=>`<option value="${esc(v)}">${esc(v)} (${c[v]})</option>`).join("")}
 V.exlib=function(){xload76();const hd=`${isDesk()?"":back("me")}`+c4head("מאגר תרגילים","חדר כושר, משקל גוף ואימון ביתי");
  if(XL76.err)return hd+`<div class="card p16 mt16"><p class="s13 m55">טעינת המאגר נכשלה. בדוק חיבור לאינטרנט.</p><button class="btn2 mt12" data-act="xl76retry">נסה שוב</button></div>`;
  if(!XL76.rows)return hd+`<p class="s13 m40 mt16">טוען את המאגר…</p>`;
  const ms={};XL76.rows.forEach(r=>ms[r[2]]=(ms[r[2]]||0)+1);const mk=Object.keys(ms).sort((a,b)=>ms[b]-ms[a]),L=xlist76();
- const chips=`<div class="chips74" role="group" aria-label="קבוצת שרירים"><button class="${XL76.m?"":"on"}" data-act="xl76m" data-arg="">הכול</button>${mk.map(k=>`<button class="${XL76.m===k?"on":""}" data-act="xl76m" data-arg="${esc(k)}">${esc(k)}</button>`).join("")}</div>`;
+ const chips=`<div class="chips xl76-ch mt12" role="group" aria-label="קבוצת שרירים"><button class="chip sm${XL76.m?"":" on"}" data-act="xl76m" data-arg="">הכול</button>${mk.map(k=>`<button class="chip sm${XL76.m===k?" on":""}" data-act="xl76m" data-arg="${esc(k)}">${esc(k)}</button>`).join("")}</div>`;
  const sel=(k,all,key)=>`<select class="field sm" data-in="xl76" data-k="${key}" aria-label="${all}">${xopts76(k,all).replace(`value="${esc(XL76[key])}"`,`value="${esc(XL76[key])}" selected`)}</select>`;
- return hd+`<input class="field mt16" type="search" id="xl76q" data-in="xl76" data-k="q" value="${esc(XL76.q)}" placeholder="חיפוש תרגיל, בעברית או באנגלית" aria-label="חיפוש תרגיל">${chips}<div class="xl76-f">${sel(4,"כל סוגי האימון","t")}${sel(3,"כל הציוד","e")}${sel(5,"כל הרמות","l")}</div>
+ return hd+`<input class="field sm mt16" type="search" id="xl76q" data-in="xl76" data-k="q" value="${esc(XL76.q)}" placeholder="חיפוש תרגיל, בעברית או באנגלית" aria-label="חיפוש תרגיל">${chips}<div class="xl76-f">${sel(4,"כל סוגי האימון","t")}${sel(3,"כל הציוד","e")}${sel(5,"כל הרמות","l")}</div>
  <p class="s13 m55 mt8"><b id="xl76n">${L.n.toLocaleString("en-US")}</b> תרגילים</p><div id="xl76l" class="xl76-g">${L.html}</div><button class="btn2 mt16" id="xl76more" data-act="xl76more"${L.more?"":" hidden"}>עוד תרגילים</button>
  <p class="s12 m40 mt16" style="line-height:1.6">הנתונים נאספו ממאגרי תרגילים פתוחים. הקישורים לסרטונים נלקחו מהמאגרים המקוריים, ולא כל סרטון נצפה ונבדק אישית.</p>`};
 WIDE.push("exlib");
