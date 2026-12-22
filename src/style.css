@@ -1999,3 +1999,11 @@ html[dir="ltr"] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial
 .st77{display:grid;grid-template-columns:repeat(3,1fr) auto;align-items:center;gap:8px;width:100%;padding:8px 14px;border-bottom:1px solid var(--line);text-align:start;flex:none}.st77 span{font-size:11px;color:var(--t2)}.st77 b{display:block;font-size:15px;font-weight:500;color:var(--ink)}.st77 svg{width:15px;height:15px;color:var(--t3)}
 @media(min-width:1180px){.m21-3{grid-template-columns:300px minmax(0,1fr) 290px}.m21-3 .m77{display:flex}.m21-3 .st77{display:none}}
 .s77 .card .row>h3{font-size:0}
+/* v78 plate photo */
+.cam78{background:var(--red)!important;color:var(--onbrand,#fff)!important;border-color:var(--red)!important}
+.ph78{position:relative;margin-top:12px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--field)}.ph78 img{display:block;width:100%;max-height:46vh;object-fit:cover}
+.ph78.on::after{content:"";position:absolute;inset-inline:0;top:0;height:2px;background:var(--red);box-shadow:0 0 18px 4px var(--redline);animation:sc78 1.8s ease-in-out infinite alternate}@keyframes sc78{to{top:calc(100% - 2px)}}
+.g78{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.g78 div{border:1px solid var(--line);border-radius:12px;padding:5px 10px;font-size:11px;color:var(--t2)}.g78 b{display:block;font-size:15px;font-weight:500;color:var(--ink)}
+.un78{border-color:var(--redline)!important}.bd78{font-size:11px;font-weight:700;border-radius:99px;padding:2px 9px;background:var(--redsoft);color:var(--red);flex:none}
+.ck78{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5}.ck78 input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--red)}
+@media(prefers-reduced-motion:reduce){.ph78.on::after{animation:none;top:50%}}
