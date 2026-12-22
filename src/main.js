@@ -3898,9 +3898,10 @@ const LEGAL66=[
 "איפה: ב-Firebase של Google (הזדהות, מסד נתונים ואחסון קבצים). העיבוד עשוי להתבצע גם מחוץ לישראל. הנתונים של כל משתמש מוגנים בכללי גישה, ורק הוא רואה אותם.",
 "מי עוד רואה: מאמן רואה את הנתונים שלכם רק אחרי שאישרתם את ההזמנה שלו. אפשר להתנתק בעצמכם בהגדרות (״אני״), או לבקש מהמאמן להסיר אתכם.",
 "שירותים נוספים: התראת סיום מנוחה, מאגר המוצרים וקריאת תמונה של טבלת ערכים תזונתיים עוברים דרך שרת ב-Cloudflare. תמונת הטבלה נשלחת לקריאה ואינה נשמרת בשרת. חיפוש מוצרים ופריטי מזון נשלח גם ל-Open Food Facts ול-USDA. חיבור היומן של Google הוא אופציונלי ונשמר במכשיר שלכם.",
+"צילום צלחת (רק אם אישרתם): התמונה והרמז שכתבתם נשלחים ל-OpenAI לזיהוי האוכל, ואם השירות לא זמין ל-Cloudflare. ProTrack לא שומרת את התמונה. ספק הזיהוי עשוי לשמור אותה לזמן מוגבל לפי התנאים שלו.",
 "אין פרסום, אין כלי מעקב שיווקיים ואין מכירת מידע.",
 "מחיקה: בהגדרות יש מחיקה של כל נתוני האימון. למחיקת החשבון עצמו או לעיון במידע, כתבו אלינו."]],
-["יצירת קשר",["protrackil1@gmail.com. אל תשלחו סיסמאות או מידע רפואי בהודעה.","עדכון אחרון: 20 בדצמבר 2026."]]];
+["יצירת קשר",["protrackil1@gmail.com. אל תשלחו סיסמאות או מידע רפואי בהודעה.","עדכון אחרון: 22 בדצמבר 2026."]]];
 function legalHtml66(){return LEGAL66.map(([h,ps])=>`<h4 class="mt16">${esc(h)}</h4>`+ps.map(p=>`<p class="s13 m55 mt8" style="line-height:1.7">${esc(p)}</p>`).join("")).join("")}
 Object.assign(A,{
  legal66(){modal={t:"legal66"};renderModal()},
@@ -4227,6 +4228,47 @@ const _rm77=renderModal;renderModal=function(){
 const _cb77=chatBox;chatBox=function(o={}){const h=_cb77.apply(this,arguments);if(role!=="coach")return h;const t=trainees.find(x=>x.email===(view==="messages"?msg21:arg));if(!t)return h;const i=info77(t);
  return h.replace('<div class="c6-th"',`<button class="st77" data-act="tc77" data-arg="${esc(t.email)}" aria-label="פרטי ${esc(t.name)}"><span>משקל<b>${i.kg??"—"}</b></span><span>אימונים<b><bdi dir="ltr">${i.wk===null?"—":i.wk+(i.of?"/"+i.of:"")}</bdi></b></span><span>חלבון היום<b>${i.prot}</b></span>${ic("left")}</button><div class="c6-th"`)};
 const _vm77=V.messages;V.messages=function(){const h=_vm77.apply(this,arguments);if(!isDesk())return h;const t=trainees.find(x=>x.email===msg21);if(!t)return h;return h.replace(/<\/div>\s*$/,`<aside class="card tc77 m77" aria-label="פרטי המתאמן">${card77(t)}</aside></div>`).replace('<div class="m21 mt16">','<div class="m21 m21-3 mt16">')};
+/* ================= v78: photo of the plate -> foods, grams, calories and protein. The trainee checks and approves. ================= */
+IC.cam78='<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>';
+const PSZ78=[["s","קטנה",.7],["m","בינונית",1],["l","גדולה",1.4]];
+const pk78=r=>Math.round((+r.kcal||0)*(+r.g||0)/100),pp78=r=>r.p==null?null:Math.round((+r.p||0)*(+r.g||0)/100);
+const _mm78=mealModal;mealModal=function(){return _mm78.apply(this,arguments).replace('<button class="fs22-b" data-act="bc22"',`<button class="fs22-b cam78" data-act="plate78" aria-label="צילום הצלחת">${ic("cam78")}<span>צילום</span></button><button class="fs22-b" data-act="bc22"`)};
+function plateHtml78(){const m=modal,top=(t,b,a)=>`<div class="row"><h3 style="flex:1">${t}</h3><button class="mini" data-act="${a}">${b}</button></div>`;
+ if(m.stage==="ask")return`${top("צילום הצלחת","ביטול","plBack78")}<p class="s14 m55 mt12" style="line-height:1.7">התמונה נשלחת ל-OpenAI לזיהוי האוכל. ProTrack לא שומרת אותה.</p><label class="ck78 mt16"><input type="checkbox" id="pl78ok"><span>אני בן 18 ומעלה, או בן 13 ומעלה עם אישור הורה</span></label><p id="pl78e" class="s12 red mt8" aria-live="polite"></p><button class="btn mt8" data-act="plOk78">אישור וצילום</button>`;
+ if(m.stage==="shot"||m.stage==="load")return`${top(m.stage==="load"?"מזהה את הצלחת…":"הצלחת שלי",m.stage==="load"?"ביטול":"צילום אחר",m.stage==="load"?"plBack78":"plShoot78")}<div class="ph78${m.stage==="load"?" on":""}"><img src="${esc(m.img)}" alt="התמונה שצולמה"></div>${m.stage==="load"?"":`<input id="pl78h" class="field sm mt12" maxlength="160" value="${esc(m.hint||"")}" placeholder="מה יש בצלחת? (לא חובה)" aria-label="מה יש בצלחת"><button class="btn mt12" data-act="plGo78">זיהוי</button><button class="ghost" data-act="plBack78">ביטול</button>`}`;
+ if(m.stage==="err")return`${top("לא הצלחתי לזהות","סגירה","plBack78")}<p class="s14 m55 mt12" style="line-height:1.7">${esc(m.err)}</p><button class="btn mt16" data-act="plShoot78">צילום חדש</button><button class="btn2 mt8" data-act="plBack78">הזנה ידנית</button>`;
+ if(m.stage==="edit"){const r=m.draft,f=(k,l,v,t)=>`<label class="auth-l mt8">${l}<input class="field sm" data-pl78="${k}" value="${esc(v??"")}"${t?"":' inputmode="decimal" dir="ltr"'}></label>`;
+  return`${top(m.ix==null?"פריט חדש":"עריכת פריט","ביטול","plList78")}${f("name","שם",r.name,1)}${f("g","כמה אכלתי (גרם)",r.g)}${f("kcal","קלוריות ל-100 גרם",r.kcal)}${f("p","חלבון ל-100 גרם",r.p)}<div class="card p16 mt12"><div class="row s13"><span class="m40">סה״כ מחושב</span><b id="pl78t">${pk78(r)} קל׳ · ${pp78(r)??0} ג׳ חלבון</b></div></div><p id="pl78e" class="s12 red mt8" aria-live="polite"></p><button class="btn mt8" data-act="plSave78">שמירה</button>${m.ix==null?"":'<button class="btn2 danger mt8" data-act="plDel78">מחיקת הפריט</button>'}`}
+ const k=m.items.reduce((a,r)=>a+pk78(r),0),p=m.items.reduce((a,r)=>a+(pp78(r)||0),0);
+ return`${top("מה זיהיתי","צילום חדש","plShoot78")}<div class="stack mt12">${m.items.map((r,i)=>`<div class="pick${r.sure?"":" un78"}"><div class="row" style="gap:8px"><p class="s14" style="flex:1;min-width:0">${esc(r.name)}</p>${r.sure?"":'<span class="bd78">לבדיקה</span>'}<button class="mini" data-act="plEdit78" data-arg="${i}" aria-label="עריכת ${esc(r.name)}">עריכה</button></div><div class="g78"><div>גרם<b>${r.g}</b></div><div>קלוריות<b>${pk78(r)}</b></div><div>חלבון<b>${pp78(r)??"—"}</b></div></div><div class="chips mt8" role="group" aria-label="גודל המנה">${PSZ78.map(([z,l])=>`<button class="chip sm${r.sz===z?" on":""}" data-act="plSz78" data-arg="${i}:${z}" aria-pressed="${r.sz===z}">${l}</button>`).join("")}</div></div>`).join("")}</div>
+ <button class="addman mt12" data-act="plNew78">${ic("plus")} פריט שחסר</button><div class="card p16 mt12"><div class="row s13"><span class="m40">סה״כ</span><b>${k} קל׳ · ${p} ג׳ חלבון</b></div></div><button class="btn mt12" data-act="plAdd78"${m.items.length?"":" disabled"}>אישור והוספה לארוחה</button><button class="ghost" data-act="plBack78">ביטול</button>`}
+const _rm78=renderModal;renderModal=function(){if(modal?.t!=="plate")return _rm78();mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="צילום הצלחת">${plateHtml78()}</div></div>`};
+function shoot78(){const i=document.createElement("input");i.type="file";i.accept="image/*";i.setAttribute("capture","environment");i.style.display="none";document.body.appendChild(i);
+ i.onchange=async()=>{const f=i.files?.[0];i.remove();if(!f||modal?.t!=="plate")return;try{modal.img=await shrink25(f,1024);modal.stage="shot"}catch(e){modal.stage="err";modal.err="לא הצלחתי לפתוח את התמונה."}renderModal()};i.addEventListener("cancel",()=>{i.remove();if(modal?.t==="plate"&&!modal.img&&!modal.items)A.plBack78()});i.click()}
+const plDraft78=()=>{const d=modal.draft;document.querySelectorAll("[data-pl78]").forEach(e=>{d[e.dataset.pl78]=e.dataset.pl78==="name"?e.value:e.value.replace(",",".").trim()})};
+document.addEventListener("input",e=>{if(!e.target.dataset?.pl78||modal?.stage!=="edit")return;plDraft78();const t=document.getElementById("pl78t");if(t)t.textContent=`${pk78(modal.draft)} קל׳ · ${pp78(modal.draft)??0} ג׳ חלבון`});
+Object.assign(A,{
+ plate78(){syncMeal();const ok=!!S.settings.plateOk;modal={t:"plate",stage:ok?"wait":"ask",back:{...modal}};if(ok){shoot78();return}renderModal()},
+ plOk78(){if(!document.getElementById("pl78ok")?.checked){document.getElementById("pl78e").textContent="צריך לאשר כדי להמשיך.";return}S.settings.plateOk=new Date().toISOString();store.meta();shoot78()},
+ plShoot78(){shoot78()},
+ plBack78(){modal=modal.back;renderModal()},
+ plList78(){modal.stage="list";modal.draft=null;renderModal()},
+ async plGo78(){const m=modal;m.hint=(document.getElementById("pl78h")?.value||"").trim();m.stage="load";renderModal();const bad=t=>{if(modal!==m)return;m.stage="err";m.err=t;renderModal()};
+  try{const r=await fetch(`${FOOD25}/plate`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await store.idToken()},body:JSON.stringify({image:m.img,hint:m.hint})}),j=await r.json().catch(()=>({}));if(modal!==m)return;
+   if(r.status===429)return bad(j.error==="daily limit"?"הגעת ל-10 צילומים היום. אפשר להזין את הארוחה ידנית.":"יש עומס כרגע. נסו שוב בעוד כמה דקות.");
+   if(!r.ok||!j.ok)return bad("הזיהוי לא זמין כרגע. נסו שוב או הזינו ידנית.");
+   if(!j.items?.length)return bad("לא מצאתי אוכל בתמונה. נסו לצלם מלמעלה, באור טוב.");
+   m.items=j.items.map(x=>({name:String(x.name),g:+x.g,g0:+x.g,kcal:+x.kcal,p:x.p==null?null:+x.p,sure:!!x.sure,sz:"m"}));m.stage="list";renderModal()}
+  catch(e){bad("אין חיבור כרגע. נסו שוב או הזינו ידנית.")}},
+ plSz78(a){const[i,z]=a.split(":"),r=modal.items[+i];r.sz=z;r.g=Math.max(1,Math.round(r.g0*PSZ78.find(x=>x[0]===z)[2]));renderModal()},
+ plEdit78(i){modal.ix=+i;modal.draft={...modal.items[+i]};modal.stage="edit";renderModal()},
+ plNew78(){modal.ix=null;modal.draft={name:"",g:"100",kcal:"",p:""};modal.stage="edit";renderModal()},
+ plDel78(){modal.items.splice(modal.ix,1);A.plList78()},
+ plSave78(){plDraft78();const d=modal.draft,n=String(d.name||"").trim(),g=parseFloat(d.g),k=parseFloat(d.kcal),p=d.p===""||d.p==null?null:parseFloat(d.p),e=t=>{document.getElementById("pl78e").textContent=t};
+  if(!n)return e("צריך שם.");if(!(g>0&&g<=3000))return e("הכמות צריכה להיות בין 1 ל-3000 גרם.");if(!(k>=0&&k<=950))return e("קלוריות ל-100 גרם: בין 0 ל-950.");if(p!=null&&!(p>=0&&p<=100))return e("חלבון ל-100 גרם: בין 0 ל-100.");
+  const r={name:n.slice(0,60),g:Math.round(g),g0:Math.round(g),kcal:k,p,sure:true,sz:"m"};if(modal.ix==null)modal.items.push(r);else modal.items[modal.ix]=r;A.plList78()},
+ plAdd78(){const b=modal.back,rows=modal.items.map(r=>({name:r.name,g:String(r.g),kcal:String(pk78(r)),per:r.kcal,pp:r.p,manual:false}));b.rows=[...b.rows.filter(r=>r.name.trim()),...rows];b.res22=[];b.q22="";b.st22="";modal=b;renderModal();toast("נוסף. נשאר לשמור את הארוחה")}
+});
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
