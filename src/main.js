@@ -310,11 +310,15 @@ function catChips(){const o=[["all","הכול"],["home","בלי חדר כושר"
 function pickList(q){q=q.trim();pickQ=q;
  const ql=q.toLowerCase(),l=allEx().filter(e=>e.name!==modal.exclude&&(!q||e.name.includes(q)||(e.en||"").toLowerCase().includes(ql)||e.muscles.includes(q)||catOf(e).includes(q))
   &&(pickCat==="all"||(pickCat==="home"?e.home||e.weight==="bw":catOf(e)===pickCat)));
- if(q){xload76();const hv=new Set(l.map(e=>e.name));l.push(...xlSearch76(q,e=>e.name!==modal.exclude&&!hv.has(e.name)&&(pickCat==="all"||(pickCat==="home"?e.home:catOf(e)===pickCat)),40))}
- if(!l.length)return`<p class="s12 m30" style="text-align:center;padding:16px 0">אין תוצאות.</p>`;
- return[...CATS,"אחר"].map(c=>{const g=l.filter(e=>catOf(e)===c);if(!g.length)return"";
-  const cap=!q&&pickCat==="all"?12:400,more=g.length-cap;
-  return`<p class="s12 m30 mt12 mb12">${esc(c)} · ${g.length}</p><div class="stack">${g.slice(0,cap).map(e=>`<div style="display:flex;gap:6px"><button class="pick" style="flex:1" data-act="pick" data-arg="${esc(e.name)}"><p class="s14">${esc(e.name)}</p><p class="s11 m40 mt4">${esc(e.muscles)} · ${e.sets}×${esc(e.repsLabel)}${e.home||e.weight==="bw"?" · בלי חדר כושר":""}${e.equip?" · "+esc(e.equip):""}${e.custom?" · שלי":""}</p></button><button class="pick" style="width:46px;flex:none;text-align:center" data-act="info" data-arg="${esc(e.name)}" aria-label="הסבר על ${esc(e.name)}">?</button></div>`).join("")}</div>${more>0?`<button class="mini w mt8" data-act="pickCat" data-arg="${esc(c)}">עוד ${more} ב${esc(c)}</button>`:""}`}).join("")}
+ const lib=role==="coach";if(lib)xload76();
+ const LB={};let ln=0;if(lib&&XL76.rows){const hv=new Set(l.map(e=>e.name)),k=q?xn76(q).split(" ").filter(Boolean):[];
+  for(const r of XL76.rows){if(r[0]===modal.exclude||hv.has(r[0]))continue;const c=xcat76(r);if(!(pickCat==="all"||(pickCat==="home"?r[4]!=="חדר כושר":c===pickCat)))continue;if(k.length&&!(k.every(w=>r.k.includes(w))||c.includes(q)))continue;(LB[c]||(LB[c]=[])).push(r);ln++}}
+ const head=lib?`<p class="s12 m40 mt12">${XL76.rows?`כולל המאגר המלא · ${XL76.rows.length.toLocaleString("en-US")} תרגילים`:XL76.err?"המאגר המלא לא נטען. בדקו חיבור ונסו שוב.":"טוען את המאגר המלא…"}</p>`:"";
+ if(!l.length&&!ln)return head+`<p class="s12 m30" style="text-align:center;padding:16px 0">אין תוצאות.</p>`;
+ const row=e=>`<div style="display:flex;gap:6px"><button class="pick" style="flex:1" data-act="pick" data-arg="${esc(e.name)}"><p class="s14">${esc(e.name)}</p><p class="s11 m40 mt4">${esc(e.muscles)} · ${e.sets}×${esc(e.repsLabel)}${e.home||e.weight==="bw"?" · בלי חדר כושר":""}${e.equip?" · "+esc(e.equip):""}${e.custom?" · שלי":""}</p></button><button class="pick" style="width:46px;flex:none;text-align:center" data-act="info" data-arg="${esc(e.name)}" aria-label="הסבר על ${esc(e.name)}">?</button></div>`;
+ return head+[...CATS,"אחר"].map(c=>{const g=l.filter(e=>catOf(e)===c),lg=LB[c]||[],tot=g.length+lg.length;if(!tot)return"";
+  const all=!q&&pickCat==="all",cap=all?12:pickN76,more=tot-cap,items=[...g.slice(0,cap),...lg.slice(0,Math.max(0,cap-g.length)).map(xobj76)];
+  return`<p class="s12 m30 mt12 mb12">${esc(c)} · ${tot.toLocaleString("en-US")}</p><div class="stack">${items.map(row).join("")}</div>${more>0?(all?`<button class="mini w mt8" data-act="pickCat" data-arg="${esc(c)}">עוד ${more.toLocaleString("en-US")} ב${esc(c)}</button>`:`<button class="mini w mt8" data-act="pickMore76">עוד תרגילים</button>`):""}`}).join("")}
 function reportHtml(){const ws=weekStart().getTime(),we=ws+7*864e5,inW=x=>{const t=new Date(x.date).getTime();return t>=ws&&t<we};
  const w=S.workouts.filter(inW),r=S.runs.filter(inW),min=w.reduce((s,x)=>s+(x.duration_minutes||0),0)+r.reduce((s,x)=>s+(+x.minutes||0),0),km=r.reduce((s,x)=>s+(+x.km||0),0);
  const rows=WD7.map((d,i)=>{const t=ws+i*864e5,c=a=>a.filter(x=>{const v=new Date(x.date).getTime();return v>=t&&v<t+864e5}).length;return`<tr><td style="text-align:right">${d}</td><td>${c(w)}</td><td>${c(r)}</td></tr>`}).join("");
@@ -358,7 +362,7 @@ const A={
  close(){modal=null;renderModal()},
  info(n){modal={t:"info",name:n,prev:modal&&modal.t==="picker"?modal:null};renderModal()},
  infoBack(){modal=modal.prev;renderModal()},
- pickCat(c){pickCat=c;document.getElementById("pickCats").innerHTML=catChips();document.getElementById("pickList").innerHTML=pickList(pickQ)},
+ pickCat(c){pickN76=100;pickCat=c;document.getElementById("pickCats").innerHTML=catChips();document.getElementById("pickList").innerHTML=pickList(pickQ)},
  addTrainee(){const g=id=>document.getElementById(id),err=g("tErr"),mail=g("tMail").value.trim().toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){err.textContent="צריך אימייל תקין.";return}
   const age=parseInt(g("tAge")?.value)||0;store.addTrainee({email:mail,name:g("tName").value.trim(),phone:g("tPhone").value.trim()}).then(()=>{if(age>=10&&age<=99){tm74(mail).age=age;store.meta()}traineesLoaded=false;toast("המתאמן הוזמן");render()}).catch(e=>{console.error(e);err.textContent="לא הצלחתי להזמין. ייתכן שכבר קיימת הזמנה למייל הזה."})},
@@ -389,7 +393,7 @@ const A={
 };
 const IN={
  w(v){sess.sets.find(s=>!s.done).weight=v},r(v){sess.sets.find(s=>!s.done).reps=v},
- pq(v){document.getElementById("pickList").innerHTML=pickList(v)},
+ pq(v){pickN76=100;document.getElementById("pickList").innerHTML=pickList(v)},
  km(v,t){runCalc("km")},min(){runCalc("min")},pace(){runCalc("pace")}
 };
 function runCalc(f){const g=id=>document.getElementById(id),K=g("rkm"),M=g("rmin"),P=g("rpace");g("rerr").textContent="";
@@ -2682,7 +2686,7 @@ A.ph20=function(id){if(!ph20)return;if(id===ph20.a||id===ph20.b)return;const ps=
 /* ================= v20c: quick search (Ctrl+K) for the coach ================= */
 let pal20={q:"",i:0};
 function pal20Items(){const q=pal20.q.trim(),tr=trainees.filter(t=>!q||(t.name||"").includes(q)).slice(0,q?8:4).map(t=>({ic:"user",h:t.name,s:"פתיחת הכרטיס",go:()=>go("tr:"+t.email)}));
- const acts=[["plus","מתאמן חדש",()=>go("newtr")],["cal","פגישה חדשה",()=>{go("calendar");setTimeout(()=>A.cal19New(),60)}],["send","שליחה לכולם",()=>{go("messages");setTimeout(()=>A.bcOpen(),60)}],["card","תשלומים",()=>go("payments")],["zap","אוטומציות",()=>go("auto")],["trophy","ניצחונות",()=>go("wins")],["dumb","מאגר תרגילים",()=>go("exlib")]].filter(a=>!q||a[1].includes(q)).map(([i,h,f])=>({ic:i,h,s:"פעולה",go:f}));
+ const acts=[["plus","מתאמן חדש",()=>go("newtr")],["cal","פגישה חדשה",()=>{go("calendar");setTimeout(()=>A.cal19New(),60)}],["send","שליחה לכולם",()=>{go("messages");setTimeout(()=>A.bcOpen(),60)}],["card","תשלומים",()=>go("payments")],["zap","אוטומציות",()=>go("auto")],["trophy","ניצחונות",()=>go("wins")]].filter(a=>!q||a[1].includes(q)).map(([i,h,f])=>({ic:i,h,s:"פעולה",go:f}));
  if(q)tr.forEach(t=>{const em=trainees.find(x=>x.name===t.h)?.email;if(em)acts.push({ic:"msg",h:`הודעה ל${t.h}`,s:"צ׳אט",go:()=>go("chat:"+em)})});
  return[...tr,...acts]}
 function pal20Render(){const L=pal20Items();pal20.i=Math.min(pal20.i,Math.max(0,L.length-1));
@@ -4148,11 +4152,13 @@ A.w75share=async()=>{try{const b=await png75(),f=new File([b],"protrack-workout.
 const XL76={rows:null,loading:false,err:false,q:"",m:"",t:"",e:"",l:"",shown:60};
 const XM76={"ארבע ראשי":"רגליים","ליבה":"בטן","גוף מלא":"כל הגוף","גב עליון":"גב","אלכסוניים":"בטן","רחב גבי":"גב","המסטרינג":"ירך אחורית","גב תחתון":"גב","מרחיקים":"רגליים","מקרבים":"רגליים","כופפי ירך":"רגליים","טרפזים":"גב"};
 const xobj76=r=>({name:r[0],en:r[1],muscles:XM76[r[2]]||r[2],equip:r[3],home:r[4]!=="חדר כושר",sets:3,reps:10,repsLabel:"8-12",weight:r[3]==="משקל גוף"?"bw":0,rest:90,restLabel:"90 שנ׳",guide:"",img:"",tips:r[8]?[r[8]]:[],video:"https://www.youtube.com/watch?v="+r[6],base:false,ext:true});
+let pickN76=100;const xcat76=r=>catOf({muscles:XM76[r[2]]||r[2]});
+A.pickMore76=()=>{pickN76+=100;const el=document.getElementById("pickList");if(el)el.innerHTML=pickList(pickQ)};
 function xlFind76(n){const r=XL76.rows&&XL76.rows.find(x=>x[0]===n);return r?xobj76(r):null}
 function xlSearch76(q,keep,max){if(!XL76.rows||!q)return[];const k=xn76(q).split(" ").filter(Boolean),o=[];for(const r of XL76.rows){if(k.every(w=>r.k.includes(w))){const e=xobj76(r);if(keep(e)){o.push(e);if(o.length>=max)break}}}return o}
 const xn76=s=>String(s).toLowerCase().replace(/[֑-ׇ'"׳״\-]/g,"").replace(/\s+/g," ");
 function xload76(){if(XL76.rows||XL76.loading)return;XL76.loading=true;XL76.err=false;
- fetch("./exercise-library.json").then(r=>{if(!r.ok)throw new Error("http");return r.json()}).then(a=>{a.forEach(r=>r.k=xn76(r[0]+" "+r[1]));XL76.rows=a;XL76.loading=false;if(view==="exlib")render();const ll=document.getElementById("libList");if(ll)ll.innerHTML=libList()}).catch(e=>{console.error(e);XL76.loading=false;XL76.err=true;if(view==="exlib")render()})}
+ fetch("./exercise-library.json").then(r=>{if(!r.ok)throw new Error("http");return r.json()}).then(a=>{a.forEach(r=>r.k=xn76(r[0]+" "+r[1]));XL76.rows=a;XL76.loading=false;if(view==="exlib")render();const ll=document.getElementById("libList");if(ll)ll.innerHTML=libList();if(modal?.t==="picker"){const pl=document.getElementById("pickList");if(pl)pl.innerHTML=pickList(pickQ)}}).catch(e=>{console.error(e);XL76.loading=false;XL76.err=true;if(view==="exlib")render();if(modal?.t==="picker"){const pl=document.getElementById("pickList");if(pl)pl.innerHTML=pickList(pickQ)}})}
 function xhits76(){const q=xn76(XL76.q.trim()),w=q?q.split(" "):[];let h=XL76.rows.filter(r=>(!XL76.m||r[2]===XL76.m)&&(!XL76.t||r[4]===XL76.t)&&(!XL76.e||r[3]===XL76.e)&&(!XL76.l||r[5]===XL76.l)&&w.every(x=>r.k.includes(x)));
  if(q){const sc=r=>(xn76(r[0]).startsWith(q)||xn76(r[1]).startsWith(q)?0:1000)+r[0].length;h.sort((a,b)=>sc(a)-sc(b))}return h}
 const xcard76=r=>`<article class="card xl76-c"><h3>${esc(r[0])}</h3><div class="xl76-en" dir="ltr">${esc(r[1])}</div><div class="xl76-t"><span class="on">${esc(r[2])}</span><span>${esc(r[3])}</span><span>${esc(r[4])}</span>${r[5]?`<span>${esc(r[5])}</span>`:""}</div>${r[8]?`<p class="s13 m55" style="line-height:1.55">${esc(r[8])}</p>`:""}<div class="xl76-v"><a class="chip sm xl76-a on" href="https://www.youtube.com/watch?v=${esc(r[6])}" target="_blank" rel="noopener">${ic("play")}סרטון הדרכה</a>${r[7]?`<a class="chip sm xl76-a" href="https://www.youtube.com/watch?v=${esc(r[7])}" target="_blank" rel="noopener">סרטון נוסף</a>`:""}</div></article>`;
@@ -4173,7 +4179,6 @@ IN.xl76=(v,el)=>{XL76[el.dataset.k]=v;XL76.shown=60;xrefresh76()};
 A.xl76m=m=>{XL76.m=m;XL76.shown=60;render()};
 A.xl76more=()=>{XL76.shown+=60;xrefresh76()};
 A.xl76retry=()=>{XL76.err=false;render()};
-{const _m=V.me;V.me=function(){const h=_m.apply(this,arguments);if(typeof h!=="string")return h;const b=`<button class="card c19-mlb mt12" data-act="go" data-arg="exlib">${ic("dumb")}<b>מאגר תרגילים</b><span class="m40">${ic("left")}</span></button>`;const i=h.indexOf("</header>");return i<0?b+h:h.slice(0,i+9)+b+h.slice(i+9)}}
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
