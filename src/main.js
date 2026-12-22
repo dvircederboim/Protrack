@@ -4179,6 +4179,54 @@ IN.xl76=(v,el)=>{XL76[el.dataset.k]=v;XL76.shown=60;xrefresh76()};
 A.xl76m=m=>{XL76.m=m;XL76.shown=60;render()};
 A.xl76more=()=>{XL76.shown+=60;xrefresh76()};
 A.xl76retry=()=>{XL76.err=false;render()};
+/* ================= v77: tidy "Me" page (one row per setting, details on their own screen) + trainee card beside the chat ================= */
+Object.assign(IC,{brush77:'<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200-.6-1.500.3-2.800 2-2.800H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z"/><circle cx="8" cy="10" r=".8"/><circle cx="12" cy="7.500" r=".8"/><circle cx="16" cy="10" r=".8"/>',doc77:'<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',down77:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',spark77:'<path d="M12 4l1.800 5.200L19 11l-5.200 1.800L12 18l-1.800-5.200L5 11l5.200-1.800z"/>',shield77:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>'});
+const mrow77=(i,t,v,act,arg,red)=>`<button class="lr" data-act="${act}"${arg?` data-arg="${arg}"`:""}${red?' style="color:var(--red2)"':""}><span class="lr-i"${red?' style="color:var(--red2)"':""}>${ic(i)}</span><span>${t}</span><span class="lr-v">${v||""}${red?"":`<span class="m30">${ic("left")}</span>`}</span></button>`;
+const mgrp77=(t,rows)=>{const r=rows.filter(Boolean);return r.length?`<p class="gl">${t}</p><div class="card">${r.join("")}</div>`:""};
+const nfOk77=()=>store.cloud&&nfSupported70();
+const app77=()=>mgrp77("אפליקציה",[nfOk77()?mrow77("bell","התראות",nf70().on?"מופעל":"כבוי","go","meNotif"):"",mrow77("globe","שפה",LANG==="en"?"English":"עברית","lang70"),standalone()?"":mrow77("down77","התקנה בטלפון","","inst77")]);
+const ver77=()=>`<p class="note mt24" style="text-align:center">ProTrack · גרסה ${APP_VERSION}</p>`;
+function meCoach77(){const nm=user?.displayName||user?.email||"מאמן",n=unreadTotal(),av=!!S.settings.avail?.on,mode=({morning:"כל בוקר",twice:"פעמיים ביום",evening:"רק בערב",manual:"ידני"})[as28().mode]||"";
+ const tile=(i,t,to,b)=>`<button class="card" data-act="go" data-arg="${to}">${ic(i)}<span>${t}</span>${b?`<i>${b}</i>`:""}</button>`;
+ return`<div class="me77"><div class="me-h">${avatar(nm)}<b>${esc(nm)}</b><small>חשבון מאמן</small></div>
+ ${isDesk()?"":`<div class="q77">${tile("msg","הודעות","messages",n)}${tile("cal","יומן","calendar")}${tile("card","תשלומים","payments")}${tile("trophy","ניצחונות","wins")}</div>`}
+ ${mgrp77("העסק שלי",[mrow77("brush77","המיתוג שלי","","go","meBrand"),mrow77("doc77","מסמכים לחתימה",docLib?.length||"","go","meDocs"),mrow77("clock","שעות זמינות",av?"מופעל":"כבוי","go","meHours")])}
+ ${mgrp77("אוטומציה",[mrow77("zap","אוטומציות","","go","auto"),mrow77("spark77","העוזר",mode,"go","asst28")])}
+ ${app77()}
+ ${mgrp77("חשבון",[mrow77("shield77","תנאי שימוש ופרטיות","","legal66"),mrow77("out","התנתקות","","logout","",1)])}${ver77()}</div>`}
+function meTrainee77(){const uname=store.usernameOf(user?.email),nm=user?.displayName||uname||"?",cf=coachName().split(" ")[0],ph=S.coachPlan?.coachPhone,rs=S.settings.rest_seconds||90,vib=S.settings.vibrate!==false;
+ return`<div class="me77"><div class="me-h">${avatar(nm)}<b>${esc(nm)}</b><small dir="ltr">${esc(uname||user?.email||"")}</small>
+ <div class="me-c"><button class="mini" data-act="msgCoach">${ic("msg")} הודעה ל${esc(cf)}</button>${ph?`<a class="mini" href="https://wa.me/${waNum23(ph)}" target="_blank" rel="noopener">${ic("phone")} וואטסאפ</a>`:""}</div></div>
+ ${myTrack70()}
+ ${mgrp77("אימון",[mrow77("clock","מנוחה בין סטים",`${rs} שנ׳`,"restSheet"),`<button class="lr" data-act="tglVib" role="switch" aria-checked="${vib}"><span class="lr-i">${ic("vib")}</span><span>רטט בסוף המנוחה</span><span class="tgl${vib?"":" off"}"></span></button>`])}
+ ${app77()}
+ ${mgrp77("חשבון",[store.cloud?mrow77("padlock","שינוי סיסמה","","pwSheet"):"",coachRow68(),mrow77("shield77","תנאי שימוש ופרטיות","","legal66"),mrow77("out","התנתקות","","logout","",1)])}${ver77()}</div>`}
+V.me=function(){return role==="coach"?meCoach77():meTrainee77()};
+const sub77=(t,h)=>`<div class="me77 s77">${back("me")}<h1>${t}</h1>${h}</div>`;
+V.meNotif=()=>sub77("התראות",nfOk77()?nfCard70().replace('<p class="gl">התראות</p>','<div class="mt16"></div>'):"");
+V.meDocs=()=>sub77("מסמכים לחתימה",docLib===null?(loadDocLib(),'<p class="s13 m40 mt16">טוען…</p>'):libCard());
+V.meHours=()=>sub77("שעות זמינות",availCard());
+V.meBrand=()=>{const h=settings29();return sub77("המיתוג שלי",`<div class="mt16">${h.slice(h.lastIndexOf('<div class="card c4-p s29">'))}</div>`)};
+A.inst77=async()=>{if(deferredInstall){A.install();return}modal={t:"inst77"};renderModal()};
+/* trainee card beside the chat (coach) */
+const TD77={};
+function first77(t){if(!t?.traineeUid||TD77[t.email])return TD77[t.email]||null;TD77[t.email]={};store.loadResult(t.traineeUid).then(r=>{TD77[t.email]=r||{};if(view==="messages"||modal?.t==="tc77")view==="messages"&&!modal?render():renderModal()}).catch(()=>{});return null}
+function info77(t){const d=trData(t)||{},r=first77(t)||{},ws=(d.weights||[]).slice().sort((a,b)=>a.date<b.date?1:-1),kg=ws[0]?.kg??r.w1?.kg??null,kg0=r.w0?.kg??null,rec=(d.meals||[]).find(x=>x.id===dayISO()),pl=d.plan,lw=(d.workouts||[]).slice().sort((a,b)=>a.date<b.date?1:-1)[0];
+ return{kg,dl:kg!==null&&kg0!==null&&r.w1?+kg-+kg0:null,wk:d.workouts?weekCount(d.workouts):null,of:pl?.cycle?.length||0,kcal:Math.round(kcalOfRec(rec)),prot:Math.round(items28(rec).reduce((a,i)=>a+(+i.p||0),0)),pl,lw,menu:d.menu}}
+function card77(t){const i=info77(t),p=payState(t),age=tm74(t.email).age,goal=tagGoal(t)||t.goal||"",c=(l,v)=>`<div>${l}<b>${v}</b></div>`,l=(k,v)=>v?`<div class="l77"><span>${k}</span><b>${v}</b></div>`:"";
+ return`<div class="tc77-h">${avatar(t.name,"r")}<h3>${esc(t.name)}</h3></div>
+ <div class="k77">${c("משקל",i.kg??"—")}${c("שינוי",i.dl===null?"—":`<bdi dir="ltr">${i.dl>0?"+":i.dl<0?"−":""}${Math.abs(i.dl).toFixed(1)}</bdi>`)}${c("אימונים השבוע",i.wk===null?"—":`<bdi dir="ltr">${i.wk}${i.of?"/"+i.of:""}</bdi>`)}${c("גיל",age||"—")}${c("קלוריות היום",i.kcal.toLocaleString("en-US"))}${c("חלבון היום",i.prot)}</div>
+ <div>${l("מטרה",esc(goal))}${l("תוכנית",esc(i.pl?.label||""))}${l("בתוקף עד",i.pl?.validUntil?dLbl70(i.pl.validUntil):"")}${l("אימון אחרון",i.lw?`${ago(i.lw.date)} · ${esc(i.lw.program_name||"")}`:"")}${l("תשלום",p?p.txt:"")}${t.notes?`<div class="l77 n"><span>הערות שלי</span><p>${esc(t.notes)}</p></div>`:""}</div>
+ <button class="btn2" data-act="full77" data-arg="${esc(t.email)}">כרטיס מלא</button>`}
+A.full77=em=>{modal=null;renderModal();go("tr:"+em)};
+A.tc77=em=>{modal={t:"tc77",em};renderModal()};
+const _rm77=renderModal;renderModal=function(){
+ if(modal?.t==="tc77"){const t=trainees.find(x=>x.email===modal.em);mroot.innerHTML=t?`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="פרטי המתאמן"><div class="tc77">${card77(t)}</div><button class="ghost mt8" data-act="close">סגירה</button></div></div>`:"";return}
+ if(modal?.t==="inst77"){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="התקנה בטלפון"><h3>התקנה בטלפון</h3><p class="s14 mt12" style="line-height:1.7">${ios?"ב-Safari: לוחצים על כפתור השיתוף ובוחרים \"הוסף למסך הבית\".":"ב-Chrome: לוחצים על ⋮ ובוחרים \"התקן אפליקציה\" או \"הוסף למסך הבית\"."}</p><button class="btn mt16" data-act="close">הבנתי</button></div></div>`;return}
+ return _rm77()};
+const _cb77=chatBox;chatBox=function(o={}){const h=_cb77.apply(this,arguments);if(role!=="coach")return h;const t=trainees.find(x=>x.email===(view==="messages"?msg21:arg));if(!t)return h;const i=info77(t);
+ return h.replace('<div class="c6-th"',`<button class="st77" data-act="tc77" data-arg="${esc(t.email)}" aria-label="פרטי ${esc(t.name)}"><span>משקל<b>${i.kg??"—"}</b></span><span>אימונים<b><bdi dir="ltr">${i.wk===null?"—":i.wk+(i.of?"/"+i.of:"")}</bdi></b></span><span>חלבון היום<b>${i.prot}</b></span>${ic("left")}</button><div class="c6-th"`)};
+const _vm77=V.messages;V.messages=function(){const h=_vm77.apply(this,arguments);if(!isDesk())return h;const t=trainees.find(x=>x.email===msg21);if(!t)return h;return h.replace(/<\/div>\s*$/,`<aside class="card tc77 m77" aria-label="פרטי המתאמן">${card77(t)}</aside></div>`).replace('<div class="m21 mt16">','<div class="m21 m21-3 mt16">')};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
