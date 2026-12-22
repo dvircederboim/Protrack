@@ -35,6 +35,14 @@ class_name = "Notif"
 tag = "v4"
 new_sqlite_classes = ["Notif"]
 
+[[durable_objects.bindings]]
+name = "WA"
+class_name = "Wa"
+
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["Wa"]
+
 [triggers]
 crons = ["*/5 * * * *"]
 
