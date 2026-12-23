@@ -5,7 +5,8 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { food, Foods } from "./food.js";
 import { verifyUser, allow, pushEndpointOk, Limiter } from "./guard.js";
 import { notifRoute, Notif } from "./notif.js";
-export { Foods, Limiter, Notif };
+import { waRoute, waTick, Wa } from "./wa.js";
+export { Foods, Limiter, Notif, Wa };
 
 const ORIGINS = ["https://dvircederboim.github.io", "http://localhost:5173", "http://localhost:4173"];
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -31,6 +32,9 @@ export default {
         res = await notifRoute(req, env, url);
       } else if (url.pathname.startsWith("/food/")) {
         res = await food(req, env, ctx, url);
+      } else if (url.pathname.startsWith("/wa/")) {
+        res = await waRoute(req, env, ctx, url);
+        if (url.pathname === "/wa/connect" || url.pathname === "/wa/hook") return res;
       } else if (url.pathname === "/key" && req.method === "GET") {
         res = await env.TIMER.get(env.TIMER.idFromName("vapid")).fetch("https://do/key");
       } else if ((url.pathname === "/at" || url.pathname === "/cancel") && req.method === "POST") {
@@ -51,6 +55,7 @@ export default {
   // Every 5 minutes: reminders that are due (breakfast, dinner, weigh in, the weekly one).
   async scheduled(event, env, ctx) {
     ctx.waitUntil(env.NOTIF.get(env.NOTIF.idFromName("all")).fetch("https://do/tick", { method: "POST", body: "{}" }));
+    ctx.waitUntil(Promise.resolve(waTick(env)).catch(() => {}));
   },
 };
 

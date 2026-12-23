@@ -3899,6 +3899,7 @@ const LEGAL66=[
 "מי עוד רואה: מאמן רואה את הנתונים שלכם רק אחרי שאישרתם את ההזמנה שלו. אפשר להתנתק בעצמכם בהגדרות (״אני״), או לבקש מהמאמן להסיר אתכם.",
 "שירותים נוספים: התראת סיום מנוחה, מאגר המוצרים וקריאת תמונה של טבלת ערכים תזונתיים עוברים דרך שרת ב-Cloudflare. תמונת הטבלה נשלחת לקריאה ואינה נשמרת בשרת. חיפוש מוצרים ופריטי מזון נשלח גם ל-Open Food Facts ול-USDA. חיבור היומן של Google הוא אופציונלי ונשמר במכשיר שלכם.",
 "צילום צלחת (רק אם אישרתם): התמונה והרמז שכתבתם נשלחים ל-OpenAI לזיהוי האוכל, ואם השירות לא זמין ל-Cloudflare. ProTrack לא שומרת את התמונה. ספק הזיהוי עשוי לשמור אותה לזמן מוגבל לפי התנאים שלו.",
+"וואטסאפ (רק אם המאמן חיבר אותו ואתם אישרתם): מספר הטלפון וההודעות עם המאמן עוברים דרך WhatsApp של Meta ונשמרים בשרת של ProTrack ב-Cloudflare, כדי שהמאמן יראה אותם באפליקציה. אפשר להפסיק ב״אני״, וההודעות נמחקות מ-ProTrack.",
 "אין פרסום, אין כלי מעקב שיווקיים ואין מכירת מידע.",
 "מחיקה: בהגדרות יש מחיקה של כל נתוני האימון. למחיקת החשבון עצמו או לעיון במידע, כתבו אלינו."]],
 ["יצירת קשר",["protrackil1@gmail.com. אל תשלחו סיסמאות או מידע רפואי בהודעה.","עדכון אחרון: 22 בדצמבר 2026."]]];
@@ -3931,7 +3932,7 @@ for(const k of ["progress","workouts"]){const _v=V[k];if(typeof _v==="function")
 let coachLink67=null;
 Object.assign(A,{leave67(){modal={t:"confirm4",k:"leave67",title:"להתנתק מהמאמן?",body:"המאמן יפסיק לראות את האימונים, הארוחות, המשקל והתמונות שלך. מה שהוא כבר שלח לך נשאר אצלך. אפשר לקבל הזמנה חדשה ממנו בהמשך.",ok:"כן, התנתק"};renderModal()}});
 const _yes68=A.yes4;A.yes4=function(){if(modal?.k!=="leave67")return _yes68();modal=null;renderModal();
- store.leaveCoach().then(()=>{coachLink67=null;toast("התנתקת מהמאמן");render()}).catch(e=>{console.error(e);toast("הניתוק נכשל. בדוק את החיבור ונסה שוב")})};
+ (wm79.on?wapi79("/consent",{on:false}).catch(()=>{}):Promise.resolve()).then(()=>store.leaveCoach()).then(()=>{coachLink67=null;toast("התנתקת מהמאמן");render()}).catch(e=>{console.error(e);toast("הניתוק נכשל. בדוק את החיבור ונסה שוב")})};
 const coachRow68=()=>coachLink67&&role!=="coach"?`<button class="lr" data-act="leave67"><span class="lr-i">${ic("out")}</span><span>התנתקות מהמאמן${coachLink67.coachName?" · "+esc(coachLink67.coachName):""}</span></button>`:"";
 /* v69: no inline event handlers (the page now has a content security policy that forbids them). */
 Object.assign(A,{reloadApp(){location.reload()},logoutApp(){document.dispatchEvent(new Event("pt-logout"))}});
@@ -4269,6 +4270,58 @@ Object.assign(A,{
   const r={name:n.slice(0,60),g:Math.round(g),g0:Math.round(g),kcal:k,p,sure:true,sz:"m"};if(modal.ix==null)modal.items.push(r);else modal.items[modal.ix]=r;A.plList78()},
  plAdd78(){const b=modal.back,rows=modal.items.map(r=>({name:r.name,g:String(r.g),kcal:String(pk78(r)),per:r.kcal,pp:r.p,manual:false}));b.rows=[...b.rows.filter(r=>r.name.trim()),...rows];b.res22=[];b.q22="";b.st22="";modal=b;renderModal();toast("נוסף. נשאר לשמור את הארוחה")}
 });
+/* ================= v79: WhatsApp Business for the coach. Hidden until the service is set up; the in-app chat always keeps working. ================= */
+const WA79=FOOD25.replace(/\/food$/,"/wa");
+IC.wa79='<path d="M4 20l1.300-4A8 8 0 1 1 8 18.800z"/><path d="M9 9.500c0 3 2.500 5.500 5.500 5.500l1-1.500-2-1-1 .8a5 5 0 0 1-1.800-1.800l.8-1-1-2z"/>';
+let wa79={at:0,ready:false},wm79={at:0},wt79={},wch79={},waPoll79=0;
+async function wapi79(p,b={}){const r=await fetch(WA79+p,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await store.idToken()},body:JSON.stringify(b)});return r.json()}
+async function waLoad79(force){if(!store.cloud||role!=="coach"||(!force&&Date.now()-wa79.at<60e3))return;const was=JSON.stringify([wa79.ready,wa79.connected,wa79.state,wa79.agreed]);wa79.at=Date.now();try{const j=await wapi79("/status");wa79={...j,at:Date.now()};if(JSON.stringify([j.ready,j.connected,j.state,j.agreed])!==was&&!modal&&["me","meWa","messages","ctrainee"].includes(view))render()}catch(e){}}
+async function waMine79(force){if(!store.cloud||role==="coach"||(!force&&Date.now()-wm79.at<300e3))return;const was=JSON.stringify([wm79.connected,wm79.on]);wm79.at=Date.now();try{const j=await wapi79("/mine");wm79={...j,at:Date.now()};if(JSON.stringify([j.connected,j.on])!==was&&view==="me"&&!modal)render()}catch(e){}}
+const waOn79=()=>wa79.ready&&wa79.connected&&wa79.state==="ok";
+/* settings */
+V.meWa=()=>{waLoad79();const c=wa79.connected,lost=c&&wa79.state!=="ok",when=c&&wa79.exp?Math.ceil((wa79.exp-Date.now())/864e5):0;
+ return sub77("וואטסאפ עסקי",`<div class="card p16 mt16"><div class="row" style="gap:12px"><span class="wi79">${ic("wa79")}</span><b style="flex:1;font-weight:500">${esc(wa79.name||"WhatsApp Business")}</b><span class="wb79${c&&!lost?"":" off"}">${!c?"לא מחובר":lost?"החיבור נותק":"מחובר"}</span></div>
+ ${c?`<div class="mt12"><div class="l77"><span>מספר</span><b dir="ltr">${esc(wa79.phone||"")}</b></div><div class="l77"><span>מתאמנים שאישרו</span><b>${(wa79.agreed||[]).length} מתוך ${trainees.length}</b></div></div>`:""}
+ ${when?`<p class="s13 red mt12">ההרשאה של Meta תפוג בעוד ${when} ימים. אפשר לחדש עכשיו.</p>`:""}
+ ${!c||lost||when?`<button class="btn mt16" data-act="waGo79">${c?"חיבור מחדש":"התחברות עם Meta"}</button>`:""}${c?`<button class="btn2 mt8" data-act="waOff79">ניתוק</button>`:""}<p id="wa79e" class="s13 m55 mt12" role="status"></p></div>`)};
+const _mc79=meCoach77;meCoach77=function(){waLoad79();const h=_mc79.apply(this,arguments);if(!wa79.ready)return h;return h.replace('<button class="lr" data-act="go" data-arg="meDocs">',mrow77("wa79","וואטסאפ עסקי",!wa79.connected?"לא מחובר":wa79.state==="ok"?"מחובר":"נותק","go","meWa")+'<button class="lr" data-act="go" data-arg="meDocs">')};
+const _mt79=meTrainee77;meTrainee77=function(){waMine79();const h=_mt79.apply(this,arguments);if(!wm79.ready||!(wm79.connected||wm79.on))return h;return h.replace('<p class="gl">אפליקציה</p>',mgrp77("המאמן",[mrow77("wa79","הודעות בוואטסאפ",wm79.on?"מופעל":"כבוי","waAsk79")])+'<p class="gl">אפליקציה</p>')};
+/* chat in WhatsApp */
+const tk79=m=>m.me?`<span class="c6-tk${m.st==="read"?" rd":""}" aria-label="${({sent:"נשלח",delivered:"נמסר",read:"נקרא",failed:"לא נשלח"})[m.st]||""}">${m.st==="failed"?"!":m.st==="sent"?"✓":"✓✓"}</span>`:"";
+function wth79(t){const s=wt79[t.email];if(!s)return`<p class="s13 m40" style="text-align:center;margin:auto">טוען…</p>`;const L=[...s.m.values()].sort((a,b)=>a.at-b.at);if(!L.length)return`<p class="s13 m40" style="text-align:center;margin:auto">עוד אין הודעות בוואטסאפ.</p>`;let d="";
+ return L.map(m=>{const x=new Date(m.at),k=x.toDateString(),sep=k!==d?`<div class="c6-sep">${k===new Date().toDateString()?"היום":x.toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"numeric"})}</div>`:"";d=k;return sep+`<div class="c6-b${m.me?" me":""}"><p>${esc(m.body)}</p><small>${x.toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"})} ${tk79(m)}</small></div>`}).join("")}
+const TPL79=[["week",n=>`היי ${n}, איך עבר השבוע? אשמח לעדכון קצר.`],["plan",n=>`היי ${n}, התוכנית שלך ב-ProTrack עודכנה.`],["weigh",n=>`היי ${n}, תזכורת לשקילה השבועית שלך.`]];
+function wfoot79(t){const s=wt79[t.email],n=fname(t.name);if(!s)return"";if(s.agreed===false)return`<div class="wf79"><p class="s14 m55">${esc(n)} עוד לא אישר/ה הודעות בוואטסאפ.</p><button class="btn2 mt12" data-act="waInv79" data-arg="${esc(t.email)}">בקשת אישור בצ׳אט</button></div>`;
+ if(!(s.openUntil>Date.now()))return`<div class="wf79"><p class="s13 m55">עברו 24 שעות מההודעה האחרונה של ${esc(n)}. אפשר לשלוח תבנית:</p><div class="stack mt8">${TPL79.map(([k,f])=>`<button class="pick" data-act="waTpl79" data-arg="${k}"><p class="s14">${esc(f(n))}</p></button>`).join("")}</div></div>`;
+ return`<div class="c8-in"><div class="c8-pill"><input id="wa79i" placeholder="הודעה בוואטסאפ" aria-label="הודעה בוואטסאפ" maxlength="4000" enterkeyhint="send" autocomplete="off" style="padding-inline-start:16px"></div><button class="c8-mb" data-act="waSend79" aria-label="שליחה">${ic("send")}</button></div>`}
+const wcur79=()=>trainees.find(x=>x.email===(view==="messages"?msg21:arg));
+const _cb79=chatBox;chatBox=function(){const h=_cb79.apply(this,arguments);if(role!=="coach")return h;waLoad79();const t=wcur79();if(!t?.traineeUid||!waOn79())return h;
+ const i=h.indexOf('<div class="c6-th"');if(i<0)return h;const on=(wch79[t.email]||((wa79.agreed||[]).includes(t.traineeUid)?"wa":"app"))==="wa";
+ const tabs=`<div class="wc79" role="group" aria-label="איפה לכתוב"><button class="chip sm${on?" on":""}" data-act="waCh79" data-arg="wa" aria-pressed="${on}">וואטסאפ</button><button class="chip sm${on?"":" on"}" data-act="waCh79" data-arg="app" aria-pressed="${!on}">צ׳אט באפליקציה</button></div>`;
+ if(!on)return h.slice(0,i)+tabs+h.slice(i);waPull79(t);setTimeout(()=>{const e=document.getElementById("wa79t");if(e)e.scrollTop=1e9});
+ return h.slice(0,i)+tabs+`<div class="c6-th" id="wa79t" role="log" aria-live="polite">${wth79(t)}</div><div id="wa79f">${wfoot79(t)}</div></div>`};
+async function waPull79(t){const s=wt79[t.email];if(s?.busy)return;if(s)s.busy=true;try{const j=await wapi79("/thread",{trainee:t.traineeUid,after:s?.seq||0});const n=wt79[t.email]=wt79[t.email]||{m:new Map(),seq:0};n.busy=false;const ch=!s||j.msgs?.length||n.agreed!==j.agreed||(n.openUntil>Date.now())!==(j.openUntil>Date.now());(j.msgs||[]).forEach(m=>n.m.set(m.id,m));n.seq=j.seq||n.seq;n.agreed=j.agreed;n.openUntil=j.openUntil||0;n.at=Date.now();
+  if(j.state&&j.state!=="ok"&&wa79.state==="ok"){wa79.state=j.state;render();return}if(ch)waPaint79(t)}catch(e){if(wt79[t.email])wt79[t.email].busy=false}}
+function waPaint79(t){if(wcur79()?.email!==t.email)return;const e=document.getElementById("wa79t"),f=document.getElementById("wa79f");if(!e)return;const end=e.scrollHeight-e.scrollTop-e.clientHeight<80;e.innerHTML=wth79(t);if(end)e.scrollTop=1e9;const i=document.getElementById("wa79i");if(f&&!(i&&wt79[t.email]?.openUntil>Date.now()))f.innerHTML=wfoot79(t)}
+setInterval(()=>{if(document.hidden||!document.getElementById("wa79t"))return;const t=wcur79();if(t)waPull79(t)},5000);
+async function waOut79(t,b){const e={"window closed":"עברו 24 שעות. אפשר לשלוח תבנית.","template waiting":"Meta עוד לא אישרה את התבנית. בדרך כלל זה לוקח זמן קצר.","not connected":"החיבור לוואטסאפ נותק. מתחברים שוב ב״אני״.","no consent":"המתאמן עוד לא אישר הודעות בוואטסאפ."};
+ try{const j=await wapi79("/send",{trainee:t.traineeUid,name:fname(t.name),id:uid(),...b});if(j.ok){if(wt79[t.email])wt79[t.email].busy=false;await waPull79(t);const x=document.getElementById("wa79t");if(x)x.scrollTop=1e9;return true}toast(e[j.error]||"ההודעה לא נשלחה. נסו שוב.");if(j.error==="not connected")waLoad79(true);if(j.error==="window closed"&&wt79[t.email]){wt79[t.email].openUntil=0;const f=document.getElementById("wa79f");if(f)f.innerHTML=wfoot79(t)}}catch(x){toast("אין חיבור. ההודעה לא נשלחה.")}return false}
+Object.assign(A,{
+ waCh79(k){const t=wcur79();if(!t)return;wch79[t.email]=k;chat.painted=false;render()},
+ async waSend79(){const t=wcur79(),i=document.getElementById("wa79i"),v=(i?.value||"").trim();if(!t||!v||i.disabled)return;i.disabled=true;const ok=await waOut79(t,{text:v});const n=document.getElementById("wa79i");if(n){n.disabled=false;if(ok)n.value="";n.focus()}},
+ async waTpl79(k){const t=wcur79();if(!t||waPoll79===-1)return;waPoll79=-1;if(await waOut79(t,{tpl:k}))toast("נשלח בוואטסאפ");waPoll79=0},
+ waInv79(em){wch79[em]="app";chatPrefill18(em,"אפשר לדבר גם בוואטסאפ. כדי לאשר: ״אני״ ואז ״הודעות בוואטסאפ״.")},
+ async waGo79(){const w=window.open("about:blank","_blank"),m=t=>{const e=document.getElementById("wa79e");if(e)e.textContent=t};m("פותח…");try{const j=await wapi79("/start");if(!j.url)throw 0;if(w)w.location.href=j.url;else location.href=j.url;m("משלימים את החיבור בחלון שנפתח.");clearInterval(waPoll79);let n=0;waPoll79=setInterval(async()=>{if(++n>100||view!=="meWa"){clearInterval(waPoll79);waPoll79=0;return}await waLoad79(true);if(waOn79()){clearInterval(waPoll79);waPoll79=0;toast("וואטסאפ מחובר")}},4000)}catch(e){w?.close();m("לא הצלחתי לפתוח את החיבור. נסו שוב.")}},
+ waOff79(){modal={t:"wa79off"};renderModal()},
+ async waOffY79(){modal=null;renderModal();try{await wapi79("/off")}catch(e){}wt79={};await waLoad79(true);render()},
+ waAsk79(){modal={t:"wa79ask"};renderModal()},
+ async waSet79(on){const p=document.getElementById("wa79p")?.value||"",e=document.getElementById("wa79pe");if(on==="1"&&p.replace(/\D/g,"").length<9){e.textContent="צריך מספר טלפון מלא.";return}try{const j=await wapi79("/consent",{on:on==="1",phone:p});if(j.error)throw 0;modal=null;renderModal();toast(on==="1"?"אושר":"הופסק");await waMine79(true);render()}catch(x){if(e)e.textContent="לא נשמר. נסו שוב."}}
+});
+document.addEventListener("keydown",e=>{if(e.target.id==="wa79i"&&e.key==="Enter"&&!e.isComposing){e.preventDefault();A.waSend79()}});
+const _rm79=renderModal;renderModal=function(){const w=h=>{mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="וואטסאפ">${h}</div></div>`};
+ if(modal?.t==="wa79off")return w(`<h3>לנתק את וואטסאפ?</h3><p class="s14 m55 mt8" style="line-height:1.7">הצ׳אט באפליקציה ימשיך לעבוד.</p><button class="btn2 danger mt16" data-act="waOffY79">ניתוק</button><button class="ghost mt8" data-act="close">ביטול</button>`);
+ if(modal?.t==="wa79ask")return w(`<h3>הודעות מהמאמן בוואטסאפ</h3><p class="s14 m55 mt8" style="line-height:1.7">ההודעות עוברות דרך WhatsApp של Meta ונשמרות גם ב-ProTrack. הפסקה מוחקת אותן מ-ProTrack.</p><label class="auth-l mt12">מספר הטלפון שלי בוואטסאפ<input id="wa79p" class="field sm" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" value="${wm79.phone?"+"+esc(wm79.phone):""}"></label><p id="wa79pe" class="s12 red mt8" aria-live="polite"></p><button class="btn mt8" data-act="waSet79" data-arg="1">${wm79.on?"שמירה":"אישור"}</button>${wm79.on?'<button class="btn2 mt8" data-act="waSet79" data-arg="0">הפסקת ההודעות בוואטסאפ</button>':""}<button class="ghost mt8" data-act="close">סגירה</button>`);
+ return _rm79()};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */

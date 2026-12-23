@@ -14,6 +14,7 @@ const TXT = {
   menu: { he: ["התפריט שלך עודכן", "יש תפריט חדש מהמאמן."], en: ["Your menu was updated", "There is a new menu from your coach."] },
   chat: { he: ["הודעה חדשה מהמאמן", "פתח את הצ׳אט כדי לקרוא."], en: ["New message from your coach", "Open the chat to read it."] },
   chatCoach: { he: ["הודעה חדשה ממתאמן", "פתח את הצ׳אט כדי לקרוא."], en: ["New message from a trainee", "Open the chat to read it."] },
+  waLost: { he: ["החיבור לוואטסאפ נותק", "נכנסים ל״אני״ ומתחברים שוב. הצ׳אט באפליקציה ממשיך לעבוד."], en: ["WhatsApp was disconnected", "Open Me and connect again. The in-app chat still works."] },
   breakfast: { he: ["עוד לא תועדה ארוחת בוקר", "מספיק לרשום קלוריות וחלבון. זה לוקח חצי דקה."], en: ["No breakfast logged yet", "Calories and protein are enough. It takes half a minute."] },
   dinner: { he: ["עוד לא תועדה ארוחת ערב", "מספיק לרשום קלוריות וחלבון. זה לוקח חצי דקה."], en: ["No dinner logged yet", "Calories and protein are enough. It takes half a minute."] },
   weigh: { he: ["זמן לשקילה", "שקילה בבוקר, לפני אוכל, נותנת את המספר הכי אמין."], en: ["Time to weigh in", "A morning weigh-in before eating gives the most reliable number."] },
