@@ -1,0 +1,84 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { generateKeyPairSync, createSign } from "node:crypto";
+import { statsRoute, summarize, period, dayOf, Stats } from "../src/stats.js";
+
+const NOW = Date.parse("2026-12-27T10:00:00Z"), D = 86400_000; // a Sunday
+const u = (id, agoCreated, agoSeen) => ({ id, created: NOW - agoCreated * D, seen: NOW - agoSeen * D });
+
+test("periods: week starts on Sunday, months and years roll over", () => {
+  assert.deepEqual(period("w", "2026-12-27", 0), ["2026-12-27", "2027-01-03"]);
+  assert.deepEqual(period("w", "2026-12-26", 0), ["2026-12-20", "2026-12-27"]);
+  assert.deepEqual(period("m", "2026-12-27", 0), ["2026-12-01", "2027-01-01"]);
+  assert.deepEqual(period("m", "2026-02-10", -3), ["2025-11-01", "2025-12-01"]);
+  assert.deepEqual(period("y", "2026-12-27", -2), ["2024-01-01", "2025-01-01"]);
+  assert.equal(dayOf(Date.parse("2026-12-26T22:30:00Z")), "2026-12-27"); // already Sunday in Israel
+});
+
+test("totals: every account is in exactly one group, test accounts are out", () => {
+  const users = [u("c1", 400, 1), u("c2", 40, 20), u("t1", 10, 6.9), u("t2", 0, 0), u("both", 5, 40), u("x", 3, 31), u("qa", 1, 0)];
+  const s = summarize({ users, now: NOW, coaches: new Set(["c1", "c2", "both", "qa", "deleted"]), linked: new Set(["t1", "t2", "both", "gone"]), test: new Set(["qa"]) });
+  assert.equal(s.total, 6); assert.equal(s.excluded, 1);
+  assert.deepEqual([s.coaches, s.trainees, s.other], [3, 2, 1]);
+  assert.equal(s.coaches + s.trainees + s.other, s.total);
+  assert.deepEqual([s.active7, s.active30], [3, 4]);
+  assert.deepEqual(s.joined, { w: 1, m: 4, y: 5 });
+  for (const k of ["w", "m", "y"]) assert.equal(s.series[k].at(-1).v, 6);
+  assert.deepEqual(s.series.m.map((x) => x.v), [1, 1, 1, 1, 2, 6]);
+  assert.ok(!JSON.stringify(s).includes("c1"), "no ids in the answer");
+});
+
+test("no accounts yet", () => { const s = summarize({ users: [], coaches: new Set(), linked: new Set(), now: NOW }); assert.equal(s.total, 0); assert.equal(s.series.w.length, 8); });
+
+/* the whole route, with a real signature check and Google's answers faked */
+const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const other = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const enc = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const token = (sub, { key = privateKey, exp = 3600 } = {}) => {
+  const n = Math.floor(Date.now() / 1000), h = enc({ alg: "RS256", kid: "k1" }) + "." + enc({ sub, aud: "workout-b5dfd", iss: "https://securetoken.google.com/workout-b5dfd", iat: n - 5, exp: n + exp });
+  return h + "." + createSign("RSA-SHA256").update(h).sign(key).toString("base64url");
+};
+const calls = []; let broken = false;
+globalThis.fetch = async (url, init = {}) => {
+  url = String(url); calls.push({ url, body: String(init.body || "") });
+  const ok = (d) => new Response(JSON.stringify(d));
+  if (url.includes("/jwk/")) return ok({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }] });
+  if (broken) return new Response("{}", { status: 403 });
+  if (url.includes("oauth2")) return ok({ access_token: "tok" });
+  if (url.includes("accounts:batchGet")) return url.includes("nextPageToken=p2") ? ok({ users: [{ localId: "t1", createdAt: String(Date.now()), lastRefreshAt: new Date().toISOString() }] }) : ok({ nextPageToken: "p2", users: [{ localId: "own", createdAt: "1700000000000", lastLoginAt: "1700000000000" }] });
+  if (url.includes("runQuery")) return ok(String(init.body).includes("links") ? [{ document: { name: "a/links/t1" } }] : [{ document: { name: "a/users/own" } }]);
+  throw new Error("unexpected " + url);
+};
+const makeEnv = (extra = {}) => {
+  const m = new Map(), env = { STATS_OWNER_UID: "own", STATS_SERVICE_ACCOUNT: JSON.stringify({ client_email: "x@y", private_key: privateKey.export({ type: "pkcs8", format: "pem" }) }), ...extra };
+  const o = new Stats({ storage: { get: async (k) => m.get(k), put: async (k, v) => m.set(k, v) } }, env);
+  env.STATS = { idFromName: () => 1, get: () => ({ fetch: () => o.fetch() }) }; env.mem = m;
+  return env;
+};
+const ask = (env, t, method = "POST") => statsRoute(new Request("https://w/stats", { method, headers: t ? { Authorization: "Bearer " + t } : {} }), env);
+
+test("only the owner gets an answer; everybody else gets the same 404", async () => {
+  const env = makeEnv();
+  for (const r of [await ask(env), await ask(env, token("someone")), await ask(env, token("own", { key: other.privateKey })), await ask(env, token("own", { exp: -10 })), await ask(env, token("own"), "GET"), await ask(makeEnv({ STATS_OWNER_UID: "" }), token("own")), await ask(makeEnv({ STATS_OWNER_UID: "" }), token(""))]) {
+    assert.equal(r.status, 404); assert.deepEqual(await r.json(), { error: "not found" });
+  }
+  assert.ok(!calls.some((c) => !c.url.includes("/jwk/")), "nothing was read for the others");
+});
+
+test("owner: pages are followed, counted once a day, no personal fields requested", async () => {
+  const env = makeEnv(); calls.length = 0;
+  const [a, b] = await Promise.all([ask(env, token("own")), ask(env, token("own"))]), j = await a.json(); await b.json();
+  assert.deepEqual([j.total, j.coaches, j.trainees, j.other, j.active7], [2, 1, 1, 0, 1]);
+  await ask(env, token("own"));
+  assert.equal(calls.filter((c) => c.url.includes("oauth2")).length, 1);
+  assert.ok(!calls.some((c) => /email|displayName|weight|photo/i.test(decodeURIComponent(c.url) + (c.url.includes("oauth2") ? "" : c.body))));
+});
+
+test("not set up, and Google refusing", async () => {
+  assert.deepEqual(await (await ask(makeEnv({ STATS_SERVICE_ACCOUNT: "" }), token("own"))).json(), { owner: true, error: "setup" });
+  broken = true;
+  const env = makeEnv(); assert.equal((await (await ask(env, token("own"))).json()).error, "failed");
+  const e2 = makeEnv(); e2.mem.set("last", { total: 7, at: Date.now() - 2 * D });
+  const j = await (await ask(e2, token("own"))).json(); assert.equal(j.stale, true); assert.equal(j.total, 7);
+  broken = false;
+});

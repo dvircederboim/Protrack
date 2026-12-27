@@ -43,6 +43,14 @@ class_name = "Wa"
 tag = "v5"
 new_sqlite_classes = ["Wa"]
 
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Stats"
+
+[[migrations]]
+tag = "v6"
+new_sqlite_classes = ["Stats"]
+
 [triggers]
 crons = ["*/5 * * * *"]
 

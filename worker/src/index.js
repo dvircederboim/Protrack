@@ -6,7 +6,8 @@ import { food, Foods } from "./food.js";
 import { verifyUser, allow, pushEndpointOk, Limiter } from "./guard.js";
 import { notifRoute, Notif } from "./notif.js";
 import { waRoute, waTick, Wa } from "./wa.js";
-export { Foods, Limiter, Notif, Wa };
+import { statsRoute, Stats } from "./stats.js";
+export { Foods, Limiter, Notif, Wa, Stats };
 
 const ORIGINS = ["https://dvircederboim.github.io", "http://localhost:5173", "http://localhost:4173"];
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -30,6 +31,8 @@ export default {
     try {
       if (url.pathname.startsWith("/n/") && req.method === "POST") {
         res = await notifRoute(req, env, url);
+      } else if (url.pathname === "/stats") {
+        res = await statsRoute(req, env);
       } else if (url.pathname.startsWith("/food/")) {
         res = await food(req, env, ctx, url);
       } else if (url.pathname.startsWith("/wa/")) {

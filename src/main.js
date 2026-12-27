@@ -1287,7 +1287,7 @@ const _nav3=nav;
 nav=function(){if(role!=="coach")return _nav3();const dk=isDesk();
  const t=dk?[["overview","סקירה","grid"],["trainees","מתאמנים","users"],["plans","תוכניות","dumb"],["menus","תפריטים","food"],["payments","תשלומים","card"],["messages","הודעות","msg"]]
   :[["overview","סקירה","grid"],["trainees","מתאמנים","users"],["plans","תוכניות","dumb"],["menus","תפריטים","food"],["me","אני","user"]];
- const act={ctrainee:"trainees",newtr:"trainees",builder:"trainees"}[view]||view,unread=unreadTotal(),debt=trainees.filter(x=>payState(x)?.cls==="bad").length;
+ const act={ctrainee:"trainees",newtr:"trainees",builder:"trainees",stats80:"me"}[view]||view,unread=unreadTotal(),debt=trainees.filter(x=>payState(x)?.cls==="bad").length;
  const badge=k=>k==="messages"&&unread?`<span class="badge">${unread}</span>`:k==="trainees"&&!dk&&unread?`<span class="badge">${unread}</span>`:k==="payments"&&debt?`<span class="badge">${debt}</span>`:"";
  return`<nav>${dk?`<div class="dk-brand"><i></i>ProTrack</div>`:""}<div class="g" style="grid-template-columns:repeat(${t.length},1fr)">${t.map(([k,l,i])=>`<button class="${act===k?"on":""}" data-act="go" data-arg="${k}"${act===k?' aria-current="page"':""}>${ic(i)}<span>${l}</span>${badge(k)}</button>`).join("")}</div>${dk?`<button class="dk-me" data-act="go" data-arg="me">${avatar(user?.displayName||"מ","r")}<span><b>${esc(user?.displayName||"מאמן")}</b><small>חשבון מאמן</small></span></button>`:""}</nav>`};
 const WIDE=["trainees","overview","builder","ctrainee","newtr","plans","menus","payments","messages"];
@@ -3714,7 +3714,7 @@ function range45(k,off){const n=new Date(),Y=n.getFullYear(),M=n.getMonth();let 
 const lab45=(k,r)=>{const a=r.a;return k==="w"?`${a.getDate()}/${a.getMonth()+1}`:k==="m"?`${a.getMonth()+1}/${String(a.getFullYear()).slice(2)}`:k==="q"?`רבעון ${Math.floor(a.getMonth()/3)+1}`:String(a.getFullYear())};
 function income45(r){const A=dayISO(r.a),B=dayISO(r.b);return trainees.reduce((s,t)=>s+(t.payments||[]).filter(p=>{const d=String(p.date||"").slice(0,10);return d>=A&&d<B}).reduce((a,p)=>a+(+p.amount||0),0),0)}
 const tabs45=(act,k)=>`<div class="pt45" role="group" aria-label="תקופה">${Object.keys(PN45).map(x=>`<button data-act="${act}" data-arg="${x}" aria-pressed="${x===k}">${PN45[x]}</button>`).join("")}</div>`;
-function chart45(ser,gid){const N=ser.length,W=300,H=70,mx=Math.max(1,...ser.map(x=>x.v)),X=i=>W-i*(W/(N-1)),Y=v=>H-8-(v/mx)*(H-18);
+function chart45(ser,gid){const N=ser.length,W=300,H=70,mx=Math.max(1,...ser.map(x=>x.v)),X=i=>LANG==="en"?W-i*(W/(N-1)):i*(W/(N-1)),Y=v=>H-8-(v/mx)*(H-18);/* newest first: on the left in Hebrew, on the right in English, like the labels under it */
  const pts=ser.slice().reverse().map((x,i)=>[X(i),Y(x.v)]),line=pts.map((q,i)=>`${i?"L":"M"}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(" ");
  return`<svg class="ch45" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="מגמה"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--red)" stop-opacity=".34"/><stop offset="1" stop-color="var(--red)" stop-opacity="0"/></linearGradient></defs><path d="${line} L${pts[pts.length-1][0].toFixed(1)} ${H} L${pts[0][0].toFixed(1)} ${H}Z" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><div class="k45-l"><span>${ser[0].l}</span><span>${ser[N-1].l}</span></div>`}
 function incHtml45(){const k=OV45().inc,N={w:8,m:6,q:4,y:3}[k],ser=[];for(let i=-(N-1);i<=0;i++){const r=range45(k,i);ser.push({v:income45(r),l:lab45(k,r)})}
@@ -4322,6 +4322,32 @@ const _rm79=renderModal;renderModal=function(){const w=h=>{mroot.innerHTML=`<div
  if(modal?.t==="wa79off")return w(`<h3>לנתק את וואטסאפ?</h3><p class="s14 m55 mt8" style="line-height:1.7">הצ׳אט באפליקציה ימשיך לעבוד.</p><button class="btn2 danger mt16" data-act="waOffY79">ניתוק</button><button class="ghost mt8" data-act="close">ביטול</button>`);
  if(modal?.t==="wa79ask")return w(`<h3>הודעות מהמאמן בוואטסאפ</h3><p class="s14 m55 mt8" style="line-height:1.7">ההודעות עוברות דרך WhatsApp של Meta ונשמרות גם ב-ProTrack. הפסקה מוחקת אותן מ-ProTrack.</p><label class="auth-l mt12">מספר הטלפון שלי בוואטסאפ<input id="wa79p" class="field sm" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" value="${wm79.phone?"+"+esc(wm79.phone):""}"></label><p id="wa79pe" class="s12 red mt8" aria-live="polite"></p><button class="btn mt8" data-act="waSet79" data-arg="1">${wm79.on?"שמירה":"אישור"}</button>${wm79.on?'<button class="btn2 mt8" data-act="waSet79" data-arg="0">הפסקת ההודעות בוואטסאפ</button>':""}<button class="ghost mt8" data-act="close">סגירה</button>`);
  return _rm79()};
+/* ================= v80: owner numbers. The worker answers only the owner's account; everybody else gets 404 and never sees the row. ================= */
+const ST80=PUSH9+"/stats";
+IC.stat80='<path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/>';
+let st80={at:0,uid:""},st80k="m";
+async function stLoad80(force){const me=user?.uid;if(!store.cloud||role!=="coach"||!me)return;if(st80.uid!==me)st80={at:0,uid:me};if(st80.busy||(!force&&Date.now()-st80.at<(st80.d?6e5:st80.err?6e4:36e5)))return;st80.busy=true;
+ try{const r=await fetch(ST80,{method:"POST",headers:{Authorization:"Bearer "+await store.idToken()}});if(user?.uid!==me)return;const j=r.ok?await r.json():null;st80={at:Date.now(),uid:me,d:j?.owner?j:null}}
+ catch(e){if(st80.uid===me)st80={...st80,at:Date.now(),err:true,busy:false}}
+ if(user?.uid===me&&["me","stats80"].includes(view)&&!modal&&(st80.d||view==="stats80"))render()}
+const own80=()=>!!st80.d?.owner&&st80.uid===user?.uid&&role==="coach";
+const _mc80=meCoach77;meCoach77=function(){stLoad80();const h=_mc80.apply(this,arguments);return own80()?h.replace('<p class="gl">העסק שלי</p>',`<div class="st80-own">${mgrp77("ניהול ProTrack",[mrow77("stat80","נתונים","רק אתה רואה","go","stats80")])}</div><p class="gl">העסק שלי</p>`):h};
+const lab80=(k,f)=>{const[y,m,d]=f.split("-").map(Number);return k==="w"?`${d}/${m}`:k==="m"?`${m}/${String(y).slice(2)}`:String(y)};
+V.stats80=()=>{if(!own80())return V.me();stLoad80();const d=st80.d;
+ if(d.error)return sub77("נתונים",`<div class="card p16 mt16"><p class="s14" style="line-height:1.7">${d.error==="setup"?"עוד לא הוגדר מפתח הקריאה, ולכן אין עדיין מה לספור.":"לא הצלחנו לספור כרגע. אפשר לנסות שוב בעוד דקה."}</p><button class="btn2 mt12" data-act="st80re">ניסיון חוזר</button></div>`);
+ const k=st80k,ser=d.series[k].map(x=>({v:x.v,l:lab80(k,x.from)})),J={w:"השבוע",m:"החודש",y:"השנה"},n=d.joined[k],o=k==="m"?"w":"m",at=new Date(d.at),pc=v=>d.total?v/d.total:0;
+ const when=at.toDateString()===new Date().toDateString()?`עודכן היום ב-${at.toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"})}`:`עודכן ב-${at.toLocaleDateString(LOC,{day:"numeric",month:"numeric"})}`;
+ const row=(c,v,t,s)=>`<div class="st80-r"><i class="${c}"></i><span>${t}<small>${s}</small></span><b>${v}</b></div>`;
+ const ring=(v,c,t)=>`<div><div class="st80-g"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/>${v?`<circle class="${c}" cx="32" cy="32" r="26" stroke-dasharray="${(163.4*pc(v)).toFixed(1)} 163.4" transform="rotate(-90 32 32)"/>`:""}</svg><b>${v}</b></div><span>${t}</span><small>מתוך ${d.total}</small></div>`;
+ return sub77("נתונים",`<p class="s13 m40 mt4">כל ProTrack במבט אחד · ${when}</p>${d.stale?'<p class="s13 red mt4">העדכון של היום לא הצליח. אלה המספרים האחרונים שיש.</p>':""}
+ <div class="card k15 k45 mt16"><div class="k45-h"><span class="s13 m40">נרשמו בסך הכול</span><div class="pt45" role="group" aria-label="תקופה">${["w","m","y"].map(x=>`<button data-act="st80per" data-arg="${x}" aria-pressed="${x===k}">${PN45[x]}</button>`).join("")}</div></div>
+ <div class="k45-v"><b class="k15-v">${d.total}</b><span class="chip15 ${n?"up":""}">${n?`<bdi>+${n}</bdi> <span>${J[k]}</span>`:`אין הצטרפויות ${J[k]}`}</span></div>
+ <span class="s12 m40">הצטרפו ${J[o]}: ${d.joined[o]}</span>${chart45(ser,"st80a")}</div>
+ <div class="card st80-c"><p class="s13 m40">מי נרשם</p>${d.total?`<div class="st80-b" aria-hidden="true">${[["a",d.trainees],["b",d.coaches],["c",d.other]].filter(x=>x[1]).map(([c,v])=>`<i class="${c}" style="flex:${v}"></i>`).join("")}</div>`:""}
+ ${row("a",d.trainees,"מתאמנים","מחוברים למאמן")}${row("b",d.coaches,"מאמנים","חשבון במצב מאמן")}${row("c",d.other,"עוד בלי תפקיד","לא מאמנים ולא מחוברים למאמן")}</div>
+ <div class="card st80-c"><p class="s13 m40">פתחו את האפליקציה (בקירוב)</p><div class="st80-gs">${ring(d.active7,"a","ב-7 ימים")}${ring(d.active30,"b","ב-30 ימים")}</div></div>
+ <p class="s12 m40 st80-n">מוצגים כאן רק מספרים, בלי שמות ובלי פרטים אישיים.${d.excluded?`<br><span>חשבונות בדיקה שלא נספרים: ${d.excluded}</span>`:""}</p>`)};
+Object.assign(A,{st80per(k){st80k=k;render()},st80re(){st80.at=0;stLoad80(true)}});
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */

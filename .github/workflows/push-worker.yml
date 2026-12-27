@@ -24,3 +24,17 @@ jobs:
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "Cloudflare secrets are not set yet, skipping."; exit 0; fi
           npm ci --no-audit --no-fund
           npx wrangler deploy
+      - name: Owner numbers secrets, only if the owner added them (values never printed)
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+          STATS_OWNER_UID: ${{ secrets.STATS_OWNER_UID }}
+          STATS_SERVICE_ACCOUNT: ${{ secrets.STATS_SERVICE_ACCOUNT }}
+          STATS_TEST_UIDS: ${{ secrets.STATS_TEST_UIDS }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then exit 0; fi
+          for n in STATS_OWNER_UID STATS_SERVICE_ACCOUNT STATS_TEST_UIDS; do
+            if [ -n "${!n}" ]; then printf '%s' "${!n}" | npx wrangler secret put "$n"; else echo "$n is not set, skipping."; fi
+          done
