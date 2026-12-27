@@ -4187,7 +4187,7 @@ const mrow77=(i,t,v,act,arg,red)=>`<button class="lr" data-act="${act}"${arg?` d
 const mgrp77=(t,rows)=>{const r=rows.filter(Boolean);return r.length?`<p class="gl">${t}</p><div class="card">${r.join("")}</div>`:""};
 const nfOk77=()=>store.cloud&&nfSupported70();
 const app77=()=>mgrp77("אפליקציה",[nfOk77()?mrow77("bell","התראות",nf70().on?"מופעל":"כבוי","go","meNotif"):"",mrow77("globe","שפה",LANG==="en"?"English":"עברית","lang70"),standalone()?"":mrow77("down77","התקנה בטלפון","","inst77")]);
-const ver77=()=>`<p class="note mt24" style="text-align:center">ProTrack · גרסה ${APP_VERSION}</p>`;
+const ver77=()=>`<p class="note mt24" data-act="ver80" style="text-align:center">ProTrack · גרסה ${APP_VERSION}</p>`;
 function meCoach77(){const nm=user?.displayName||user?.email||"מאמן",n=unreadTotal(),av=!!S.settings.avail?.on,mode=({morning:"כל בוקר",twice:"פעמיים ביום",evening:"רק בערב",manual:"ידני"})[as28().mode]||"";
  const tile=(i,t,to,b)=>`<button class="card" data-act="go" data-arg="${to}">${ic(i)}<span>${t}</span>${b?`<i>${b}</i>`:""}</button>`;
  return`<div class="me77"><div class="me-h">${avatar(nm)}<b>${esc(nm)}</b><small>חשבון מאמן</small></div>
@@ -4348,6 +4348,13 @@ V.stats80=()=>{if(!own80())return V.me();stLoad80();const d=st80.d;
  <div class="card st80-c"><p class="s13 m40">פתחו את האפליקציה (בקירוב)</p><div class="st80-gs">${ring(d.active7,"a","ב-7 ימים")}${ring(d.active30,"b","ב-30 ימים")}</div></div>
  <p class="s12 m40 st80-n">מוצגים כאן רק מספרים, בלי שמות ובלי פרטים אישיים.${d.excluded?`<br><span>חשבונות בדיקה שלא נספרים: ${d.excluded}</span>`:""}</p>`)};
 Object.assign(A,{st80per(k){st80k=k;render()},st80re(){st80.at=0;stLoad80(true)}});
+/* Account check: five quick taps on the version line show the id of the signed-in account and what the numbers service answered it. */
+let vt80=[];
+Object.assign(A,{ver80(){const n=Date.now();vt80=[...vt80.filter(t=>n-t<3000),n];if(vt80.length<5)return;vt80=[];modal={t:"chk80",s:"בודק…"};renderModal();A.chk80()},
+ async chk80(){const m=modal;let s;try{const r=await fetch(ST80,{method:"POST",headers:{Authorization:"Bearer "+await store.idToken()}});const j=r.ok?await r.json():null;s=j?.owner?(j.error?"מזוהה, הספירה נכשלה":"מזוהה"):r.status===404?"לא מזוהה (404)":`שגיאת שרת (${r.status})`;if(j?.owner)st80={at:Date.now(),uid:user?.uid,d:j}}catch(e){s="אין חיבור לשירות"}if(modal===m){m.s=s;renderModal()}},
+ async cp80(){try{await navigator.clipboard.writeText(user?.uid||"");toast("הועתק")}catch(e){toast("לא הצלחנו להעתיק")}}});
+const _rm80=renderModal;renderModal=function(){if(modal?.t!=="chk80")return _rm80();
+ mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="בדיקת חשבון"><h3>בדיקת חשבון</h3><p class="s13 m40 mt12">מזהה החשבון המחובר</p><p class="s14 mt4" dir="ltr" style="text-align:start;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all">${esc(user?.uid||"—")}</p><p class="s13 m40 mt12">תשובת השירות</p><p class="s14 mt4" role="status">${modal.s}</p><button class="btn mt16" data-act="cp80">העתקת המזהה</button><button class="ghost mt8" data-act="close">סגירה</button></div></div>`};
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
