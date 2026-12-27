@@ -3,6 +3,14 @@
 The row "נתונים" on the Me screen stays hidden until the secrets below exist, and then only the owner's account sees it.
 The check is in the worker (`worker/src/stats.js`), not in the app: every other account gets 404.
 
+## The simple way: one paste in Google Cloud Shell
+
+It makes a new read-only key, sends it straight to the worker (`/stats/setup`) and deletes older keys of the same account.
+The key is not shown on the screen. The worker accepts only a key of `protrack-stats`, tries a full count, and then answers `CONNECTED`.
+The command is in `docs/owner-stats-connect.sh`; put the owner's "User UID" in `OWNER`.
+
+## The other way: GitHub secrets
+
 GitHub > Settings > Secrets and variables > Actions > New repository secret:
 
 | Secret | What goes in it |

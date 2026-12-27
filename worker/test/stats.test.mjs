@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, createSign } from "node:crypto";
-import { statsRoute, summarize, period, dayOf, Stats, uidsIn, accountIn } from "../src/stats.js";
+import { statsRoute, statsSetup, summarize, period, dayOf, Stats, uidsIn, accountIn } from "../src/stats.js";
 
 const NOW = Date.parse("2026-12-27T10:00:00Z"), D = 86400_000; // a Sunday
 const OWN = "OwnerOwnerOwnerOwnerOwner123";
@@ -53,7 +53,8 @@ globalThis.fetch = async (url, init = {}) => {
 const makeEnv = (extra = {}) => {
   const m = new Map(), env = { STATS_OWNER_UID: OWN, STATS_SERVICE_ACCOUNT: JSON.stringify({ client_email: "x@y", private_key: privateKey.export({ type: "pkcs8", format: "pem" }) }), ...extra };
   const o = new Stats({ storage: { get: async (k) => m.get(k), put: async (k, v) => m.set(k, v) } }, env);
-  env.STATS = { idFromName: () => 1, get: () => ({ fetch: () => o.fetch() }) }; env.mem = m;
+  env.STATS = { idFromName: () => 1, get: () => ({ fetch: (u, i) => o.fetch(new Request(u, i)) }) }; env.mem = m;
+  env.LIMITER = { idFromName: () => 1, get: () => ({ fetch: async () => new Response("", { status: 200 }) }) };
   return env;
 };
 const ask = (env, t, method = "POST") => statsRoute(new Request("https://w/stats", { method, headers: t ? { Authorization: "Bearer " + t } : {} }), env);
@@ -92,4 +93,22 @@ test("secrets pasted from a phone still work: direction marks, quotes, label, li
   }
   for (const v of ["", "hello", OWN + "4", OWN.slice(1), OWN + "," + OWN.replace("O", "P")]) assert.equal((await ask(makeEnv({ STATS_OWNER_UID: v }), token(OWN))).status, 404);
   assert.deepEqual(accountIn('\u200f{"a":"x\\ny",\n"b":"lo\nng"}\u200f\n'), { a: "x\ny", b: "long" });
+});
+
+test("one-step setup: works only with a real key of the right account, answers one word", async () => {
+  const pem = privateKey.export({ type: "pkcs8", format: "pem" }), good = { type: "service_account", client_email: "protrack-stats@workout-b5dfd.iam.gserviceaccount.com", private_key: pem };
+  const send = (env, body, owner = OWN) => statsSetup(new Request("https://w/stats/setup", { method: "POST", headers: { "X-Owner": owner }, body: typeof body === "string" ? body : JSON.stringify(body) }), env);
+  const bare = () => makeEnv({ STATS_OWNER_UID: "z".repeat(28), STATS_SERVICE_ACCOUNT: "{broken" });
+  const env = bare();
+  assert.equal((await ask(env, token(OWN))).status, 404);
+  for (const [b, o] of [["", OWN], ["{}", OWN], [{ ...good, client_email: "firebase-adminsdk@workout-b5dfd.iam.gserviceaccount.com" }, OWN], [good, "short"], ["x".repeat(9000), OWN]]) assert.equal((await send(env, b, o)).status, 400);
+  broken = true;
+  const no = await send(env, good); assert.equal(no.status, 422); assert.equal(await no.text(), "not ready: token 403\n"); assert.equal(env.mem.size, 0);
+  assert.equal(await (await send(env, { ...good, private_key: "zz" })).text(), "not ready: bad key\n");
+  broken = false;
+  const yes = await send(env, good); assert.equal(await yes.text(), "CONNECTED\n");
+  const j = await (await ask(env, token(OWN))).json(); assert.equal(j.total, 2);
+  assert.equal((await ask(env, token("someone"))).status, 404);
+  assert.equal((await ask(env, token("z".repeat(28)))).status, 404);
+  assert.ok(!JSON.stringify(j).includes("PRIVATE"));
 });

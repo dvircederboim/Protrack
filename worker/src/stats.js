@@ -1,10 +1,10 @@
 // Owner numbers: how many people signed up, how many are coaches and linked trainees, how many were active lately.
 // Only the owner's own account gets an answer. For everybody else (and while it is not set up) the route does not exist: 404.
-// Secrets (docs/owner-stats-setup.md): STATS_OWNER_UID, STATS_SERVICE_ACCOUNT (JSON of a read-only service account),
-// and optionally STATS_TEST_UIDS (accounts to leave out, separated by commas or spaces).
+// Setup (docs/owner-stats-setup.md): one command in Google Cloud Shell sends the owner's uid and the key of a read-only service
+// account, kept in this worker's private storage. The secrets STATS_OWNER_UID and STATS_SERVICE_ACCOUNT work too, and optionally STATS_TEST_UIDS (accounts to leave out, separated by commas or spaces).
 // It asks Google only for account ids and dates and for the ids of coaches and links. No names, emails, weights or photos are
 // requested, and only totals are kept (one Durable Object) or sent to the app.
-import { verifyUser } from "./guard.js";
+import { verifyUser, allow, clientIp } from "./guard.js";
 
 const PROJECT = "workout-b5dfd", TZ = "Asia/Jerusalem", DAY = 86400_000;
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -17,13 +17,27 @@ export function accountIn(v) {
   return JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1));
 }
 
+const SA_EMAIL = `protrack-stats@${PROJECT}.iam.gserviceaccount.com`;
+const box = (env) => env.STATS.get(env.STATS.idFromName("all"));
+const say = (t, s = 200) => new Response(t + "\n", { status: s, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+
 export async function statsRoute(req, env) {
-  const owners = uidsIn(env.STATS_OWNER_UID);
-  if (req.method !== "POST" || owners.length !== 1) return notFound();
+  if (req.method !== "POST") return notFound();
   const uid = await verifyUser(req);
-  if (!uid || uid !== owners[0]) return notFound();
-  if (!env.STATS_SERVICE_ACCOUNT) return json({ owner: true, error: "setup" });
-  return env.STATS.get(env.STATS.idFromName("all")).fetch("https://do/get", { method: "POST" });
+  if (!uid) return notFound();
+  return box(env).fetch("https://do/get", { method: "POST", body: uid });
+}
+// One-step setup from Google Cloud Shell: receives the key and the owner's uid. The key is its own proof: only somebody who
+// manages the Firebase project can make a key for this service account, and it is stored only after Google accepted it and
+// a full count worked. The answer is one word, never a number or a value.
+export async function statsSetup(req, env) {
+  if (req.method !== "POST") return notFound();
+  if (!(await allow(env, "stats-setup:" + clientIp(req), 20, 3600))) return say("too many tries, wait an hour", 429);
+  const owner = uidsIn(req.headers.get("X-Owner")), raw = await req.text();
+  let sa = null;
+  try { sa = raw.length < 8000 ? accountIn(raw) : null; } catch { /* not JSON */ }
+  if (owner.length !== 1 || sa?.type !== "service_account" || sa.client_email !== SA_EMAIL || !sa.private_key) return say("bad request", 400);
+  return box(env).fetch("https://do/setup", { method: "POST", body: JSON.stringify({ owner: owner[0], sa: { client_email: SA_EMAIL, private_key: sa.private_key } }) });
 }
 
 /* ---------- numbers (pure, tested in worker/test) ---------- */
@@ -59,8 +73,8 @@ export function summarize({ users, coaches, linked, test = new Set(), now = Date
 /* ---------- Google ---------- */
 const b64u = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const te = new TextEncoder();
-async function accessToken(raw) {
-  const sa = accountIn(raw), now = Math.floor(Date.now() / 1000);
+async function accessToken(sa) {
+  const now = Math.floor(Date.now() / 1000);
   const der = Uint8Array.from(atob(sa.private_key.replace(/-----[^-]+-----/g, "").replace(/\s/g, "")), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
   const part = (o) => b64u(te.encode(JSON.stringify(o)));
@@ -97,8 +111,8 @@ async function ids(token, collection, where) {
   if (!r.ok) throw new Error(collection + " " + r.status);
   return new Set((await r.json()).filter((x) => x.document).map((x) => x.document.name.split("/").pop()));
 }
-export async function collect(env) {
-  const token = await accessToken(env.STATS_SERVICE_ACCOUNT);
+export async function collect(env, sa) {
+  const token = await accessToken(sa);
   const [users, coaches, linked] = await Promise.all([
     accounts(token),
     ids(token, "users", { fieldFilter: { field: { fieldPath: "role" }, op: "EQUAL", value: { stringValue: "coach" } } }),
@@ -107,20 +121,36 @@ export async function collect(env) {
   return summarize({ users, coaches, linked, test: new Set(uidsIn(env.STATS_TEST_UIDS)) });
 }
 
-// Keeps the last totals. Counted once a day (Israel time), on the owner's first visit; after a failure, at most once a minute.
+// Keeps the setup and the last totals. Counted once a day (Israel time), on the owner's first visit; after a failure, at most once a minute.
 export class Stats {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; this.run = null; this.failed = 0; }
-  async fetch() {
+  async fetch(req) {
+    if (new URL(req.url).pathname === "/setup") return this.setup(await req.json());
+    const cfg = await this.ctx.storage.get("cfg"), env = uidsIn(this.env.STATS_OWNER_UID);
+    const owner = cfg?.owner || (env.length === 1 ? env[0] : "");
+    if (!owner || (await req.text()) !== owner) return notFound();
+    if (!cfg?.sa && !this.env.STATS_SERVICE_ACCOUNT) return json({ owner: true, error: "setup" });
     const last = await this.ctx.storage.get("last");
     if (last && dayOf(last.at) === dayOf(Date.now())) return json({ owner: true, ...last });
     if (!this.run && Date.now() - this.failed > 60_000) {
-      this.run = collect(this.env)
-        .then(async (d) => { const v = { ...d, at: Date.now() }; await this.ctx.storage.put("last", v); return v; })
+      this.run = (async () => this.count(cfg?.sa || accountIn(this.env.STATS_SERVICE_ACCOUNT)))()
         .catch((e) => { this.failed = Date.now(); console.error("stats:", e.message); return null; })
         .finally(() => { this.run = null; });
     }
     const v = this.run ? await this.run : null;
     if (v) return json({ owner: true, ...v });
     return json(last ? { owner: true, ...last, stale: true } : { owner: true, error: "failed" });
+  }
+  async count(sa) {
+    const v = { ...(await collect(this.env, sa)), at: Date.now() };
+    await this.ctx.storage.put("last", v);
+    return v;
+  }
+  async setup({ owner, sa }) {
+    try { await this.count(sa); }
+    catch (e) { console.error("stats setup:", e.message); return say("not ready: " + (/^(token|accounts|users|links) \d{3}$/.test(e.message) ? e.message : "bad key"), 422); }
+    await this.ctx.storage.put("cfg", { owner, sa });
+    this.failed = 0;
+    return say("CONNECTED");
   }
 }
