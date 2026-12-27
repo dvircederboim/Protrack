@@ -4,20 +4,26 @@ const JWKS = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@sys
 const b64uToBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
 const jpart = (s) => JSON.parse(new TextDecoder().decode(b64uToBytes(s)));
 
-let keyCache = { at: 0, tried: 0, keys: new Map() };
+let keyCache = { at: 0, tried: 0, keys: new Map() }, loading = null;
 async function keyFor(kid) {
   const fresh = Date.now() - keyCache.at < 3600_000;
   if (fresh && keyCache.keys.has(kid)) return keyCache.keys.get(kid);
+  // Requests that arrive while the keys are being fetched wait for the same fetch, instead of being refused.
+  if (loading) { await loading.catch(() => {}); return keyCache.keys.get(kid) || null; }
   // A token with an unknown key id must not make the worker fetch Google's keys again and again.
   if (Date.now() - keyCache.tried < 60_000) return keyCache.keys.get(kid) || null;
   keyCache.tried = Date.now();
+  loading = loadKeys();
+  try { await loading; } finally { loading = null; }
+  return keyCache.keys.get(kid) || null;
+}
+async function loadKeys() {
   const r = await fetch(JWKS);
   if (!r.ok) throw new Error("jwks");
   const { keys } = await r.json();
   const m = new Map();
   for (const k of keys) m.set(k.kid, await crypto.subtle.importKey("jwk", k, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]));
   keyCache = { at: Date.now(), tried: keyCache.tried, keys: m };
-  return m.get(kid);
 }
 
 // Returns the Firebase uid of the signed-in user, or null when the token is missing or not valid.

@@ -4326,7 +4326,7 @@ const _rm79=renderModal;renderModal=function(){const w=h=>{mroot.innerHTML=`<div
 const ST80=PUSH9+"/stats";
 IC.stat80='<path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/>';
 let st80={at:0,uid:""},st80k="m";
-async function stLoad80(force){const me=user?.uid;if(!store.cloud||role!=="coach"||!me)return;if(st80.uid!==me)st80={at:0,uid:me};if(st80.busy||(!force&&Date.now()-st80.at<(st80.d?6e5:st80.err?6e4:36e5)))return;st80.busy=true;
+async function stLoad80(force){const me=user?.uid;if(!store.cloud||role!=="coach"||!me)return;if(st80.uid!==me)st80={at:0,uid:me};if(st80.busy||(!force&&Date.now()-st80.at<(st80.d?6e5:6e4)))return;st80.busy=true;
  try{const r=await fetch(ST80,{method:"POST",headers:{Authorization:"Bearer "+await store.idToken()}});if(user?.uid!==me)return;const j=r.ok?await r.json():null;st80={at:Date.now(),uid:me,d:j?.owner?j:null}}
  catch(e){if(st80.uid===me)st80={...st80,at:Date.now(),err:true,busy:false}}
  if(user?.uid===me&&["me","stats80"].includes(view)&&!modal&&(st80.d||view==="stats80"))render()}
