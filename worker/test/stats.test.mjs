@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, createSign } from "node:crypto";
-import { statsRoute, summarize, period, dayOf, Stats } from "../src/stats.js";
+import { statsRoute, summarize, period, dayOf, Stats, uidsIn, accountIn } from "../src/stats.js";
 
 const NOW = Date.parse("2026-12-27T10:00:00Z"), D = 86400_000; // a Sunday
+const OWN = "OwnerOwnerOwnerOwnerOwner123";
 const u = (id, agoCreated, agoSeen) => ({ id, created: NOW - agoCreated * D, seen: NOW - agoSeen * D });
 
 test("periods: week starts on Sunday, months and years roll over", () => {
@@ -45,12 +46,12 @@ globalThis.fetch = async (url, init = {}) => {
   if (url.includes("/jwk/")) return ok({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }] });
   if (broken) return new Response("{}", { status: 403 });
   if (url.includes("oauth2")) return ok({ access_token: "tok" });
-  if (url.includes("accounts:batchGet")) return url.includes("nextPageToken=p2") ? ok({ users: [{ localId: "t1", createdAt: String(Date.now()), lastRefreshAt: new Date().toISOString() }] }) : ok({ nextPageToken: "p2", users: [{ localId: "own", createdAt: "1700000000000", lastLoginAt: "1700000000000" }] });
-  if (url.includes("runQuery")) return ok(String(init.body).includes("links") ? [{ document: { name: "a/links/t1" } }] : [{ document: { name: "a/users/own" } }]);
+  if (url.includes("accounts:batchGet")) return url.includes("nextPageToken=p2") ? ok({ users: [{ localId: "t1", createdAt: String(Date.now()), lastRefreshAt: new Date().toISOString() }] }) : ok({ nextPageToken: "p2", users: [{ localId: OWN, createdAt: "1700000000000", lastLoginAt: "1700000000000" }] });
+  if (url.includes("runQuery")) return ok(String(init.body).includes("links") ? [{ document: { name: "a/links/t1" } }] : [{ document: { name: "a/users/" + OWN } }]);
   throw new Error("unexpected " + url);
 };
 const makeEnv = (extra = {}) => {
-  const m = new Map(), env = { STATS_OWNER_UID: "own", STATS_SERVICE_ACCOUNT: JSON.stringify({ client_email: "x@y", private_key: privateKey.export({ type: "pkcs8", format: "pem" }) }), ...extra };
+  const m = new Map(), env = { STATS_OWNER_UID: OWN, STATS_SERVICE_ACCOUNT: JSON.stringify({ client_email: "x@y", private_key: privateKey.export({ type: "pkcs8", format: "pem" }) }), ...extra };
   const o = new Stats({ storage: { get: async (k) => m.get(k), put: async (k, v) => m.set(k, v) } }, env);
   env.STATS = { idFromName: () => 1, get: () => ({ fetch: () => o.fetch() }) }; env.mem = m;
   return env;
@@ -59,7 +60,7 @@ const ask = (env, t, method = "POST") => statsRoute(new Request("https://w/stats
 
 test("only the owner gets an answer; everybody else gets the same 404", async () => {
   const env = makeEnv();
-  for (const r of [await ask(env), await ask(env, token("someone")), await ask(env, token("own", { key: other.privateKey })), await ask(env, token("own", { exp: -10 })), await ask(env, token("own"), "GET"), await ask(makeEnv({ STATS_OWNER_UID: "" }), token("own")), await ask(makeEnv({ STATS_OWNER_UID: "" }), token(""))]) {
+  for (const r of [await ask(env), await ask(env, token("someone")), await ask(env, token(OWN, { key: other.privateKey })), await ask(env, token(OWN, { exp: -10 })), await ask(env, token(OWN), "GET"), await ask(makeEnv({ STATS_OWNER_UID: "" }), token(OWN)), await ask(makeEnv({ STATS_OWNER_UID: "" }), token(""))]) {
     assert.equal(r.status, 404); assert.deepEqual(await r.json(), { error: "not found" });
   }
   assert.ok(!calls.some((c) => !c.url.includes("/jwk/")), "nothing was read for the others");
@@ -67,18 +68,28 @@ test("only the owner gets an answer; everybody else gets the same 404", async ()
 
 test("owner: pages are followed, counted once a day, no personal fields requested", async () => {
   const env = makeEnv(); calls.length = 0;
-  const [a, b] = await Promise.all([ask(env, token("own")), ask(env, token("own"))]), j = await a.json(); await b.json();
+  const [a, b] = await Promise.all([ask(env, token(OWN)), ask(env, token(OWN))]), j = await a.json(); await b.json();
   assert.deepEqual([j.total, j.coaches, j.trainees, j.other, j.active7], [2, 1, 1, 0, 1]);
-  await ask(env, token("own"));
+  await ask(env, token(OWN));
   assert.equal(calls.filter((c) => c.url.includes("oauth2")).length, 1);
   assert.ok(!calls.some((c) => /email|displayName|weight|photo/i.test(decodeURIComponent(c.url) + (c.url.includes("oauth2") ? "" : c.body))));
 });
 
 test("not set up, and Google refusing", async () => {
-  assert.deepEqual(await (await ask(makeEnv({ STATS_SERVICE_ACCOUNT: "" }), token("own"))).json(), { owner: true, error: "setup" });
+  assert.deepEqual(await (await ask(makeEnv({ STATS_SERVICE_ACCOUNT: "" }), token(OWN))).json(), { owner: true, error: "setup" });
   broken = true;
-  const env = makeEnv(); assert.equal((await (await ask(env, token("own"))).json()).error, "failed");
+  const env = makeEnv(); assert.equal((await (await ask(env, token(OWN))).json()).error, "failed");
   const e2 = makeEnv(); e2.mem.set("last", { total: 7, at: Date.now() - 2 * D });
-  const j = await (await ask(e2, token("own"))).json(); assert.equal(j.stale, true); assert.equal(j.total, 7);
+  const j = await (await ask(e2, token(OWN))).json(); assert.equal(j.stale, true); assert.equal(j.total, 7);
   broken = false;
+});
+
+test("secrets pasted from a phone still work: direction marks, quotes, label, line breaks", async () => {
+  for (const v of ["\u200f" + OWN + "\u200f", "\u2068" + OWN + "\u2069\n", '"' + OWN + '"', "STATS_OWNER_UID: " + OWN]) {
+    assert.deepEqual(uidsIn(v), [OWN]);
+    assert.equal((await ask(makeEnv({ STATS_OWNER_UID: v }), token(OWN))).status, 200);
+    assert.equal((await ask(makeEnv({ STATS_OWNER_UID: v }), token("x"))).status, 404);
+  }
+  for (const v of ["", "hello", OWN + "4", OWN.slice(1), OWN + "," + OWN.replace("O", "P")]) assert.equal((await ask(makeEnv({ STATS_OWNER_UID: v }), token(OWN))).status, 404);
+  assert.deepEqual(accountIn('\u200f{"a":"x\\ny",\n"b":"lo\nng"}\u200f\n'), { a: "x\ny", b: "long" });
 });

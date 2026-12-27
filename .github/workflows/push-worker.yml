@@ -35,6 +35,14 @@ jobs:
           STATS_TEST_UIDS: ${{ secrets.STATS_TEST_UIDS }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then exit 0; fi
+          node -e '
+            const clean = (v) => (v || "").replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\r\n]/g, "");
+            const o = process.env.STATS_OWNER_UID || "", k = clean(process.env.STATS_SERVICE_ACCOUNT);
+            const n = (o.match(/(?<![A-Za-z0-9])[A-Za-z0-9]{28}(?![A-Za-z0-9])/g) || []).length;
+            console.log("Check STATS_OWNER_UID:", !o ? "missing" : n === 1 ? "ok" : "not a user id (" + o.length + " characters, expected 28)", clean(o) !== o.trim() ? "(had invisible marks)" : "");
+            let r = "missing"; if (k) try { const j = JSON.parse(k.slice(k.indexOf("{"), k.lastIndexOf("}") + 1)); r = j.type === "service_account" && j.private_key && j.client_email ? "ok" : "not a service account key"; } catch { r = "not complete JSON"; }
+            console.log("Check STATS_SERVICE_ACCOUNT:", r);
+          '
           for n in STATS_OWNER_UID STATS_SERVICE_ACCOUNT STATS_TEST_UIDS; do
             if [ -n "${!n}" ]; then printf '%s' "${!n}" | npx wrangler secret put "$n"; else echo "$n is not set, skipping."; fi
           done

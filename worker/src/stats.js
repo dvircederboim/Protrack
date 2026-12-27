@@ -10,11 +10,18 @@ const PROJECT = "workout-b5dfd", TZ = "Asia/Jerusalem", DAY = 86400_000;
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const notFound = () => json({ error: "not found" }, 404);
 
+// Values pasted from a phone can carry invisible direction marks, quotes or line breaks. A Firebase uid is 28 letters and digits.
+export const uidsIn = (v) => String(v || "").match(/(?<![A-Za-z0-9])[A-Za-z0-9]{28}(?![A-Za-z0-9])/g) || [];
+export function accountIn(v) {
+  const s = String(v || "").replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\r\n]/g, "");
+  return JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1));
+}
+
 export async function statsRoute(req, env) {
-  const owner = String(env.STATS_OWNER_UID || "").trim();
-  if (req.method !== "POST" || !owner) return notFound();
+  const owners = uidsIn(env.STATS_OWNER_UID);
+  if (req.method !== "POST" || owners.length !== 1) return notFound();
   const uid = await verifyUser(req);
-  if (!uid || uid !== owner) return notFound();
+  if (!uid || uid !== owners[0]) return notFound();
   if (!env.STATS_SERVICE_ACCOUNT) return json({ owner: true, error: "setup" });
   return env.STATS.get(env.STATS.idFromName("all")).fetch("https://do/get", { method: "POST" });
 }
@@ -53,7 +60,7 @@ export function summarize({ users, coaches, linked, test = new Set(), now = Date
 const b64u = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const te = new TextEncoder();
 async function accessToken(raw) {
-  const sa = JSON.parse(raw), now = Math.floor(Date.now() / 1000);
+  const sa = accountIn(raw), now = Math.floor(Date.now() / 1000);
   const der = Uint8Array.from(atob(sa.private_key.replace(/-----[^-]+-----/g, "").replace(/\s/g, "")), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
   const part = (o) => b64u(te.encode(JSON.stringify(o)));
@@ -97,7 +104,7 @@ export async function collect(env) {
     ids(token, "users", { fieldFilter: { field: { fieldPath: "role" }, op: "EQUAL", value: { stringValue: "coach" } } }),
     ids(token, "links"),
   ]);
-  return summarize({ users, coaches, linked, test: new Set(String(env.STATS_TEST_UIDS || "").split(/[\s,]+/).filter(Boolean)) });
+  return summarize({ users, coaches, linked, test: new Set(uidsIn(env.STATS_TEST_UIDS)) });
 }
 
 // Keeps the last totals. Counted once a day (Israel time), on the owner's first visit; after a failure, at most once a minute.
