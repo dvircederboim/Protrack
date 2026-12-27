@@ -1287,7 +1287,7 @@ const _nav3=nav;
 nav=function(){if(role!=="coach")return _nav3();const dk=isDesk();
  const t=dk?[["overview","סקירה","grid"],["trainees","מתאמנים","users"],["plans","תוכניות","dumb"],["menus","תפריטים","food"],["payments","תשלומים","card"],["messages","הודעות","msg"]]
   :[["overview","סקירה","grid"],["trainees","מתאמנים","users"],["plans","תוכניות","dumb"],["menus","תפריטים","food"],["me","אני","user"]];
- const act={ctrainee:"trainees",newtr:"trainees",builder:"trainees",stats80:"me"}[view]||view,unread=unreadTotal(),debt=trainees.filter(x=>payState(x)?.cls==="bad").length;
+ const act={ctrainee:"trainees",newtr:"trainees",builder:"trainees",stats80:"me",names80:"me"}[view]||view,unread=unreadTotal(),debt=trainees.filter(x=>payState(x)?.cls==="bad").length;
  const badge=k=>k==="messages"&&unread?`<span class="badge">${unread}</span>`:k==="trainees"&&!dk&&unread?`<span class="badge">${unread}</span>`:k==="payments"&&debt?`<span class="badge">${debt}</span>`:"";
  return`<nav>${dk?`<div class="dk-brand"><i></i>ProTrack</div>`:""}<div class="g" style="grid-template-columns:repeat(${t.length},1fr)">${t.map(([k,l,i])=>`<button class="${act===k?"on":""}" data-act="go" data-arg="${k}"${act===k?' aria-current="page"':""}>${ic(i)}<span>${l}</span>${badge(k)}</button>`).join("")}</div>${dk?`<button class="dk-me" data-act="go" data-arg="me">${avatar(user?.displayName||"מ","r")}<span><b>${esc(user?.displayName||"מאמן")}</b><small>חשבון מאמן</small></span></button>`:""}</nav>`};
 const WIDE=["trainees","overview","builder","ctrainee","newtr","plans","menus","payments","messages"];
@@ -3897,6 +3897,7 @@ const LEGAL66=[
 "מה נשמר: פרטי החשבון (שם, דוא״ל, ובכניסה עם Google גם תמונת הפרופיל), אימונים, ריצות, משקל, מדידות, ארוחות, תמונות התקדמות, הודעות ומסמכים שחתמתם עליהם.",
 "איפה: ב-Firebase של Google (הזדהות, מסד נתונים ואחסון קבצים). העיבוד עשוי להתבצע גם מחוץ לישראל. הנתונים של כל משתמש מוגנים בכללי גישה, ורק הוא רואה אותם.",
 "מי עוד רואה: מאמן רואה את הנתונים שלכם רק אחרי שאישרתם את ההזמנה שלו. אפשר להתנתק בעצמכם בהגדרות (״אני״), או לבקש מהמאמן להסיר אתכם.",
+"מנהל ProTrack רואה את שמות המשתמשים, אם הם מאמנים או מתאמנים ולאיזה מאמן הם מחוברים, לצורך ניהול השירות. הוא לא רואה במסך הזה אימונים, משקל, תמונות או הודעות.",
 "שירותים נוספים: התראת סיום מנוחה, מאגר המוצרים וקריאת תמונה של טבלת ערכים תזונתיים עוברים דרך שרת ב-Cloudflare. תמונת הטבלה נשלחת לקריאה ואינה נשמרת בשרת. חיפוש מוצרים ופריטי מזון נשלח גם ל-Open Food Facts ול-USDA. חיבור היומן של Google הוא אופציונלי ונשמר במכשיר שלכם.",
 "צילום צלחת (רק אם אישרתם): התמונה והרמז שכתבתם נשלחים ל-OpenAI לזיהוי האוכל, ואם השירות לא זמין ל-Cloudflare. ProTrack לא שומרת את התמונה. ספק הזיהוי עשוי לשמור אותה לזמן מוגבל לפי התנאים שלו.",
 "וואטסאפ (רק אם המאמן חיבר אותו ואתם אישרתם): מספר הטלפון וההודעות עם המאמן עוברים דרך WhatsApp של Meta ונשמרים בשרת של ProTrack ב-Cloudflare, כדי שהמאמן יראה אותם באפליקציה. אפשר להפסיק ב״אני״, וההודעות נמחקות מ-ProTrack.",
@@ -4337,17 +4338,38 @@ V.stats80=()=>{if(!own80())return V.me();stLoad80();const d=st80.d;
  if(d.error)return sub77("נתונים",`<div class="card p16 mt16"><p class="s14" style="line-height:1.7">${d.error==="setup"?"עוד לא הוגדר מפתח הקריאה, ולכן אין עדיין מה לספור.":"לא הצלחנו לספור כרגע. אפשר לנסות שוב בעוד דקה."}</p><button class="btn2 mt12" data-act="st80re">ניסיון חוזר</button></div>`);
  const k=st80k,ser=d.series[k].map(x=>({v:x.v,l:lab80(k,x.from)})),J={w:"השבוע",m:"החודש",y:"השנה"},n=d.joined[k],o=k==="m"?"w":"m",at=new Date(d.at),pc=v=>d.total?v/d.total:0;
  const when=at.toDateString()===new Date().toDateString()?`עודכן היום ב-${at.toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"})}`:`עודכן ב-${at.toLocaleDateString(LOC,{day:"numeric",month:"numeric"})}`;
- const row=(c,v,t,s)=>`<div class="st80-r"><i class="${c}"></i><span>${t}<small>${s}</small></span><b>${v}</b></div>`;
+ const row=(c,v,t,s,to)=>to&&v?`<button class="st80-r" data-act="nm80" data-arg="${to}"><i class="${c}"></i><span>${t}<small>${s}</small></span><b>${v}</b><span class="m30">${ic("left")}</span></button>`:`<div class="st80-r"><i class="${c}"></i><span>${t}<small>${s}</small></span><b>${v}</b></div>`;
  const ring=(v,c,t)=>`<div><div class="st80-g"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/>${v?`<circle class="${c}" cx="32" cy="32" r="26" stroke-dasharray="${(163.4*pc(v)).toFixed(1)} 163.4" transform="rotate(-90 32 32)"/>`:""}</svg><b>${v}</b></div><span>${t}</span><small>מתוך ${d.total}</small></div>`;
  return sub77("נתונים",`<p class="s13 m40 mt4">כל ProTrack במבט אחד · ${when}</p>${d.stale?'<p class="s13 red mt4">העדכון של היום לא הצליח. אלה המספרים האחרונים שיש.</p>':""}
  <div class="card k15 k45 mt16"><div class="k45-h"><span class="s13 m40">נרשמו בסך הכול</span><div class="pt45" role="group" aria-label="תקופה">${["w","m","y"].map(x=>`<button data-act="st80per" data-arg="${x}" aria-pressed="${x===k}">${PN45[x]}</button>`).join("")}</div></div>
  <div class="k45-v"><b class="k15-v">${d.total}</b><span class="chip15 ${n?"up":""}">${n?`<bdi>+${n}</bdi> <span>${J[k]}</span>`:`אין הצטרפויות ${J[k]}`}</span></div>
  <span class="s12 m40">הצטרפו ${J[o]}: ${d.joined[o]}</span>${chart45(ser,"st80a")}</div>
  <div class="card st80-c"><p class="s13 m40">מי נרשם</p>${d.total?`<div class="st80-b" aria-hidden="true">${[["a",d.trainees],["b",d.coaches],["c",d.other]].filter(x=>x[1]).map(([c,v])=>`<i class="${c}" style="flex:${v}"></i>`).join("")}</div>`:""}
- ${row("a",d.trainees,"מתאמנים","מחוברים למאמן")}${row("b",d.coaches,"מאמנים","חשבון במצב מאמן")}${row("c",d.other,"עוד בלי תפקיד","לא מאמנים ולא מחוברים למאמן")}</div>
+ ${row("a",d.trainees,"מתאמנים","מחוברים למאמן","t")}${row("b",d.coaches,"מאמנים","חשבון במצב מאמן","c")}${row("c",d.other,"עוד בלי תפקיד","לא מאמנים ולא מחוברים למאמן")}</div>
  <div class="card st80-c"><p class="s13 m40">פתחו את האפליקציה (בקירוב)</p><div class="st80-gs">${ring(d.active7,"a","ב-7 ימים")}${ring(d.active30,"b","ב-30 ימים")}</div></div>
- <p class="s12 m40 st80-n">מוצגים כאן רק מספרים, בלי שמות ובלי פרטים אישיים.${d.excluded?`<br><span>חשבונות בדיקה שלא נספרים: ${d.excluded}</span>`:""}</p>`)};
+ <p class="s12 m40 st80-n">מוצגים מספרים ושמות בלבד, בלי פרטים אישיים אחרים.${d.excluded?`<br><span>חשבונות בדיקה שלא נספרים: ${d.excluded}</span>`:""}</p>`)};
 Object.assign(A,{st80per(k){st80k=k;render()},st80re(){st80.at=0;stLoad80(true)}});
+/* Names of coaches and trainees, for the owner only. Kept in memory for this visit, never saved on the device. */
+let nm80={at:0,uid:""},nv80={k:"c",i:null};
+async function nmLoad80(force){const me=user?.uid;if(!own80())return;if(nm80.uid!==me)nm80={at:0,uid:me};if(nm80.busy||(!force&&Date.now()-nm80.at<3e5))return;const m=nm80;m.busy=true;m.err=false;
+ try{const r=await fetch(ST80+"/names",{method:"POST",headers:{Authorization:"Bearer "+await store.idToken()}});const j=r.ok?await r.json():null;if(j?.groups)m.g=j.groups;else m.err=true}catch(e){m.err=true}
+ m.busy=false;m.at=Date.now();if(nm80===m&&view==="names80"&&!modal)render()}
+const nT80=n=>n===1?"מתאמן אחד":n?`${n} מתאמנים`:"בלי מתאמנים",nN80=n=>n||"ללא שם";
+V.names80=()=>{if(!own80())return V.me();nmLoad80();const{k,i}=nv80,g=nm80.uid===user?.uid?nm80.g:null,one=k==="c"&&i!=null&&g?.[i];
+ const page=(t,h)=>`<div class="me77 s77">${one?`<button class="back" data-act="nm80" data-arg="c">${ic("right")} חזור</button>`:back("stats80")}<h1>${t}</h1>${h}</div>`,T=k==="c"?"מאמנים":"מתאמנים";
+ if(!g)return page(T,nm80.err?`<div class="card p16 mt16"><p class="s14" style="line-height:1.7">לא הצלחנו לטעון את השמות. אפשר לנסות שוב.</p><button class="btn2 mt12" data-act="nm80re">ניסיון חוזר</button></div>`:'<p class="s13 m40 mt16">טוען…</p>');
+ const li=(n,v,to)=>{const h=`${avatar(nN80(n))}<span class="nm80-n">${esc(nN80(n))}</span>${v?`<span class="lr-v">${v}${to!=null?`<span class="m30">${ic("left")}</span>`:""}</span>`:""}`;return to!=null?`<button class="lr" data-nm80="${esc(nN80(n))}" data-act="nm80" data-arg="c:${to}">${h}</button>`:`<div class="lr" data-nm80="${esc(nN80(n))}">${h}</div>`};
+ const srch=`<label class="srch63 nm80-s">${ic("search")}<input id="nm80q" type="search" enterkeyhint="search" autocomplete="off" placeholder="חיפוש לפי שם" aria-label="חיפוש לפי שם"></label><p id="nm80e" class="s13 m40 mt16" role="status" hidden>לא נמצא שם כזה.</p>`;
+ const foot='<p class="s12 m40 st80-n">בלי אימייל, טלפון, משקל, אימונים או תמונות.</p>';
+ if(one)return page(esc(nN80(one.n)),`<p class="s13 m40 mt4">${nT80(one.t.length)}</p>${one.t.length?`${srch}<div class="card">${one.t.map(n=>li(n)).join("")}</div>`:""}${foot}`);
+ if(k==="c"){const L=g.map((x,ix)=>[x,ix]).filter(([x])=>x.c);return page(T,`<p class="s13 m40 mt4">${L.length===1?"מאמן אחד":`${L.length} מאמנים`} · רק שמות</p>${srch}<div class="card">${L.map(([x,ix])=>li(x.n,nT80(x.t.length),ix)).join("")}</div>${foot}`)}
+ const L=g.filter(x=>x.t.length),n=L.reduce((a,x)=>a+x.t.length,0);
+ return page(T,`<p class="s13 m40 mt4">${nT80(n)} · רק שמות</p>${srch}${L.map(x=>`<section data-ng80><p class="gl"><span>המאמן:</span> <span>${esc(nN80(x.n))}</span>${x.c?"":" <span>(כבר לא במצב מאמן)</span>"}</p><div class="card">${x.t.map(y=>li(y)).join("")}</div></section>`).join("")}${foot}`)};
+Object.assign(A,{nm80(a){const[k,i]=a.split(":");nv80={k,i:i==null?null:+i};go("names80")},nm80re(){nmLoad80(true);render()}});
+document.addEventListener("input",e=>{if(e.target?.id!=="nm80q")return;const q=e.target.value.trim().toLowerCase();let any=false;
+ document.querySelectorAll("[data-nm80]").forEach(x=>{const on=!q||x.dataset.nm80.toLowerCase().includes(q);x.hidden=!on;any=any||on});
+ document.querySelectorAll("[data-ng80]").forEach(x=>{x.hidden=!x.querySelector("[data-nm80]:not([hidden])")});
+ document.querySelectorAll(".me77 .card").forEach(x=>{x.hidden=!x.querySelector("[data-nm80]:not([hidden])")});document.getElementById("nm80e").hidden=any});
 /* Account check: five quick taps on the version line show the id of the signed-in account and what the numbers service answered it. */
 let vt80=[];
 Object.assign(A,{ver80(){const n=Date.now();vt80=[...vt80.filter(t=>n-t<3000),n];if(vt80.length<5)return;vt80=[];modal={t:"chk80",s:"בודק…"};renderModal();A.chk80()},

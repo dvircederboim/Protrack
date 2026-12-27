@@ -31,7 +31,7 @@ export default {
     try {
       if (url.pathname.startsWith("/n/") && req.method === "POST") {
         res = await notifRoute(req, env, url);
-      } else if (url.pathname === "/stats") {
+      } else if (url.pathname === "/stats" || url.pathname === "/stats/names") {
         res = await statsRoute(req, env);
       } else if (url.pathname === "/stats/setup") {
         return await statsSetup(req, env);

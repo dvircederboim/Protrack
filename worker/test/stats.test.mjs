@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, createSign } from "node:crypto";
-import { statsRoute, statsSetup, summarize, period, dayOf, Stats, uidsIn, accountIn } from "../src/stats.js";
+import { statsRoute, statsSetup, summarize, period, dayOf, Stats, uidsIn, accountIn, people } from "../src/stats.js";
 
 const NOW = Date.parse("2026-12-27T10:00:00Z"), D = 86400_000; // a Sunday
 const OWN = "OwnerOwnerOwnerOwnerOwner123";
@@ -46,8 +46,8 @@ globalThis.fetch = async (url, init = {}) => {
   if (url.includes("/jwk/")) return ok({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }] });
   if (broken) return new Response("{}", { status: 403 });
   if (url.includes("oauth2")) return ok({ access_token: "tok" });
-  if (url.includes("accounts:batchGet")) return url.includes("nextPageToken=p2") ? ok({ users: [{ localId: "t1", createdAt: String(Date.now()), lastRefreshAt: new Date().toISOString() }] }) : ok({ nextPageToken: "p2", users: [{ localId: OWN, createdAt: "1700000000000", lastLoginAt: "1700000000000" }] });
-  if (url.includes("runQuery")) return ok(String(init.body).includes("links") ? [{ document: { name: "a/links/t1" } }] : [{ document: { name: "a/users/" + OWN } }]);
+  if (url.includes("accounts:batchGet")) return url.includes("nextPageToken=p2") ? ok({ users: [{ localId: "t1", displayName: "Tal", email: "secret@x.y", createdAt: String(Date.now()), lastRefreshAt: new Date().toISOString() }] }) : ok({ nextPageToken: "p2", users: [{ localId: OWN, displayName: "Oren", email: "secret@x.y", createdAt: "1700000000000", lastLoginAt: "1700000000000" }] });
+  if (url.includes("runQuery")) return ok(String(init.body).includes("links") ? [{ document: { name: "a/links/t1", fields: { coachUid: { stringValue: OWN } } } }] : [{ document: { name: "a/users/" + OWN } }]);
   throw new Error("unexpected " + url);
 };
 const makeEnv = (extra = {}) => {
@@ -57,7 +57,7 @@ const makeEnv = (extra = {}) => {
   env.LIMITER = { idFromName: () => 1, get: () => ({ fetch: async () => new Response("", { status: 200 }) }) };
   return env;
 };
-const ask = (env, t, method = "POST") => statsRoute(new Request("https://w/stats", { method, headers: t ? { Authorization: "Bearer " + t } : {} }), env);
+const ask = (env, t, method = "POST", path = "/stats") => statsRoute(new Request("https://w" + path, { method, headers: t ? { Authorization: "Bearer " + t } : {} }), env);
 
 test("only the owner gets an answer; everybody else gets the same 404", async () => {
   const env = makeEnv();
@@ -113,4 +113,23 @@ test("one-step setup: works only with a real key of the right account, answers o
   assert.equal((await ask(env, token("someone"))).status, 404);
   assert.equal((await ask(env, token("z".repeat(28)))).status, 404);
   assert.ok(!JSON.stringify(j).includes("PRIVATE"));
+});
+
+test("names: grouped by coach, counted like the totals, nothing but names", () => {
+  const users = [["c1", "Dana"], ["c2", ""], ["old", "Avi"], ["t1", "Noa"], ["t2", "Gil"], ["t3", ""], ["t4", "Lior"], ["qa", "QA"]].map(([id, name]) => ({ id, name, created: 0, seen: 0 }));
+  const coaches = new Set(["c1", "c2", "qa"]), links = new Map([["t1", "c1"], ["t2", "c1"], ["t3", "c1"], ["t4", "old"], ["c2", "c1"], ["gone", "c1"], ["qa", "c1"]]), test = new Set(["qa"]);
+  const g = people({ users, coaches, links, test });
+  assert.deepEqual(g, [{ n: "Dana", c: true, t: ["Gil", "Noa", ""] }, { n: "", c: true, t: [] }, { n: "Avi", c: false, t: ["Lior"] }]);
+  const s = summarize({ users, coaches, linked: new Set(links.keys()), test, now: NOW });
+  assert.equal(g.filter((x) => x.c).length, s.coaches); assert.equal(g.reduce((a, x) => a + x.t.length, 0), s.trainees);
+});
+test("names route: owner only, no ids or emails, not stored, one download", async () => {
+  const env = makeEnv(); calls.length = 0;
+  for (const t of [undefined, token("someone")]) assert.equal((await ask(env, t, "POST", "/stats/names")).status, 404);
+  assert.ok(!calls.some((c) => c.url.includes("accounts")));
+  const [a] = await Promise.all([ask(env, token(OWN), "POST", "/stats/names"), ask(env, token(OWN), "POST", "/stats/names")]), text = await a.text();
+  assert.deepEqual(JSON.parse(text), { owner: true, groups: [{ n: "Oren", c: true, t: ["Tal"] }] });
+  assert.equal(calls.filter((c) => c.url.includes("oauth2")).length, 1); assert.equal(env.mem.size, 0);
+  assert.ok(!calls.some((c) => /email|photo|weight/i.test(decodeURIComponent(c.url) + (c.url.includes("oauth2") ? "" : c.body))));
+  broken = true; assert.equal((await (await ask(makeEnv(), token(OWN), "POST", "/stats/names")).json()).error, "failed"); broken = false;
 });

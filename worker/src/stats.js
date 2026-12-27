@@ -2,8 +2,9 @@
 // Only the owner's own account gets an answer. For everybody else (and while it is not set up) the route does not exist: 404.
 // Setup (docs/owner-stats-setup.md): one command in Google Cloud Shell sends the owner's uid and the key of a read-only service
 // account, kept in this worker's private storage. The secrets STATS_OWNER_UID and STATS_SERVICE_ACCOUNT work too, and optionally STATS_TEST_UIDS (accounts to leave out, separated by commas or spaces).
-// It asks Google only for account ids and dates and for the ids of coaches and links. No names, emails, weights or photos are
-// requested, and only totals are kept (one Durable Object) or sent to the app.
+// Totals: it asks Google only for account ids and dates and for the ids of coaches and links; only totals are kept.
+// Names (/stats/names): when the owner opens the lists it also asks for display names. They are sent to the owner's app without
+// ids or emails and are never stored, only held in memory for a few minutes. Emails, weights, workouts and photos are never requested.
 import { verifyUser, allow, clientIp } from "./guard.js";
 
 const PROJECT = "workout-b5dfd", TZ = "Asia/Jerusalem", DAY = 86400_000;
@@ -25,7 +26,7 @@ export async function statsRoute(req, env) {
   if (req.method !== "POST") return notFound();
   const uid = await verifyUser(req);
   if (!uid) return notFound();
-  return box(env).fetch("https://do/get", { method: "POST", body: uid });
+  return box(env).fetch(new URL(req.url).pathname === "/stats/names" ? "https://do/names" : "https://do/get", { method: "POST", body: uid });
 }
 // One-step setup from Google Cloud Shell: receives the key and the owner's uid. The key is its own proof: only somebody who
 // manages the Firebase project can make a key for this service account, and it is stored only after Google accepted it and
@@ -72,6 +73,17 @@ export function summarize({ users, coaches, linked, test = new Set(), now = Date
   return out;
 }
 
+// Who coaches whom, by name only. Trainees are counted exactly as in summarize(): linked accounts that are not coaches.
+export function people({ users, coaches, links, test = new Set() }) {
+  const ok = new Map(users.filter((u) => !test.has(u.id)).map((u) => [u.id, String(u.name || "").trim().slice(0, 80)])), groups = new Map();
+  const group = (id) => groups.get(id) || groups.set(id, { n: ok.get(id) || "", c: ok.has(id) && coaches.has(id), t: [] }).get(id);
+  for (const id of ok.keys()) if (coaches.has(id)) group(id);
+  for (const [t, c] of links) if (ok.has(t) && !coaches.has(t)) group(c).t.push(ok.get(t));
+  const by = (a, b) => (!a - !b) || a.localeCompare(b, "he"), out = [...groups.values()];
+  for (const g of out) g.t.sort(by);
+  return out.sort((a, b) => b.c - a.c || b.t.length - a.t.length || by(a.n, b.n));
+}
+
 /* ---------- Google ---------- */
 const b64u = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const te = new TextEncoder();
@@ -90,48 +102,54 @@ async function accessToken(sa) {
   if (!r.ok || !j.access_token) throw new Error("token " + r.status);
   return j.access_token;
 }
-async function accounts(token) {
+async function accounts(token, names) {
   const out = [];
   for (let page = "", i = 0; i < 100; i++) {
-    const q = new URLSearchParams({ maxResults: "1000", fields: "nextPageToken,users(localId,createdAt,lastLoginAt,lastRefreshAt)" });
+    const q = new URLSearchParams({ maxResults: "1000", fields: names ? "nextPageToken,users(localId,displayName)" : "nextPageToken,users(localId,createdAt,lastLoginAt,lastRefreshAt)" });
     if (page) q.set("nextPageToken", page);
     const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:batchGet?${q}`, { headers: { Authorization: "Bearer " + token } });
     if (!r.ok) throw new Error("accounts " + r.status);
     const j = await r.json();
-    for (const u of j.users || []) out.push({ id: u.localId, created: Number(u.createdAt) || 0, seen: Math.max(Number(u.lastLoginAt) || 0, Date.parse(u.lastRefreshAt || "") || 0) });
+    for (const u of j.users || []) out.push(names ? { id: u.localId, name: u.displayName } : { id: u.localId, created: Number(u.createdAt) || 0, seen: Math.max(Number(u.lastLoginAt) || 0, Date.parse(u.lastRefreshAt || "") || 0) });
     if (!j.nextPageToken || !j.users?.length) return out;
     page = j.nextPageToken;
   }
   throw new Error("accounts: too many pages");
 }
 // Ids only ("select __name__"), so no document content leaves Firestore.
-async function ids(token, collection, where) {
+async function ids(token, collection, where) { return new Set((await query(token, collection, where)).keys()); }
+// id -> value of one text field (or "" when no field is asked for)
+async function query(token, collection, where, field) {
   const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents:runQuery`, {
     method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-    body: JSON.stringify({ structuredQuery: { select: { fields: [{ fieldPath: "__name__" }] }, from: [{ collectionId: collection }], ...(where ? { where } : {}) } }),
+    body: JSON.stringify({ structuredQuery: { select: { fields: [{ fieldPath: field || "__name__" }] }, from: [{ collectionId: collection }], ...(where ? { where } : {}) } }),
   });
   if (!r.ok) throw new Error(collection + " " + r.status);
-  return new Set((await r.json()).filter((x) => x.document).map((x) => x.document.name.split("/").pop()));
+  return new Map((await r.json()).filter((x) => x.document).map((x) => [x.document.name.split("/").pop(), x.document.fields?.[field]?.stringValue || ""]));
 }
+const COACH = { fieldFilter: { field: { fieldPath: "role" }, op: "EQUAL", value: { stringValue: "coach" } } };
+const testIds = (env) => new Set(uidsIn(env.STATS_TEST_UIDS));
 export async function collect(env, sa) {
   const token = await accessToken(sa);
-  const [users, coaches, linked] = await Promise.all([
-    accounts(token),
-    ids(token, "users", { fieldFilter: { field: { fieldPath: "role" }, op: "EQUAL", value: { stringValue: "coach" } } }),
-    ids(token, "links"),
-  ]);
-  return summarize({ users, coaches, linked, test: new Set(uidsIn(env.STATS_TEST_UIDS)) });
+  const [users, coaches, linked] = await Promise.all([accounts(token), ids(token, "users", COACH), ids(token, "links")]);
+  return summarize({ users, coaches, linked, test: testIds(env) });
+}
+async function collectNames(env, sa) {
+  const token = await accessToken(sa);
+  const [users, coaches, links] = await Promise.all([accounts(token, true), ids(token, "users", COACH), query(token, "links", null, "coachUid")]);
+  return people({ users, coaches, links, test: testIds(env) });
 }
 
 // Keeps the setup and the last totals. Counted once a day (Israel time), on the owner's first visit; after a failure, at most once a minute.
 export class Stats {
-  constructor(ctx, env) { this.ctx = ctx; this.env = env; this.run = null; this.failed = 0; }
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; this.run = null; this.failed = 0; this.names = null; }
   async fetch(req) {
     if (new URL(req.url).pathname === "/setup") return this.setup(await req.json());
     const cfg = await this.ctx.storage.get("cfg"), env = uidsIn(this.env.STATS_OWNER_UID);
     const owner = cfg?.owner || (env.length === 1 ? env[0] : "");
     if (!owner || (await req.text()) !== owner) return notFound();
     if (!cfg?.sa && !this.env.STATS_SERVICE_ACCOUNT) return json({ owner: true, error: "setup" });
+    if (new URL(req.url).pathname === "/names") return this.people(cfg?.sa);
     const last = await this.ctx.storage.get("last");
     if (last && dayOf(last.at) === dayOf(Date.now())) return json({ owner: true, ...last });
     if (!this.run && Date.now() - this.failed > 60_000) {
@@ -143,6 +161,15 @@ export class Stats {
     if (v) return json({ owner: true, ...v });
     return json(last ? { owner: true, ...last, stale: true } : { owner: true, error: "failed" });
   }
+  // In memory only; one download at a time, reused for five minutes.
+  async people(sa) {
+    if (!this.names || Date.now() - this.names.at > 300_000) {
+      const p = (async () => collectNames(this.env, sa || accountIn(this.env.STATS_SERVICE_ACCOUNT)))();
+      const mine = this.names = { at: Date.now(), p };
+      p.catch((e) => { console.error("stats names:", e.message); if (this.names === mine) this.names = null; });
+    }
+    try { return json({ owner: true, groups: await this.names.p }); } catch { return json({ owner: true, error: "failed" }); }
+  }
   async count(sa) {
     const v = { ...(await collect(this.env, sa)), at: Date.now() };
     await this.ctx.storage.put("last", v);
@@ -152,7 +179,7 @@ export class Stats {
     try { await this.count(sa); }
     catch (e) { console.error("stats setup:", e.message); return say("not ready: " + (/^(token|accounts|users|links) \d{3}$/.test(e.message) ? e.message : "bad key"), 422); }
     await this.ctx.storage.put("cfg", { owner, sa });
-    this.failed = 0;
+    this.failed = 0; this.names = null;
     return say("CONNECTED");
   }
 }

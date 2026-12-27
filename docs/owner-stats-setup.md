@@ -14,7 +14,7 @@ Test accounts: to leave accounts out, add a secret `STATS_TEST_UIDS` ("User UID"
 Never put the key in the code, in a pull request or in a chat.
 
 Notes
-- The key can only read. By role it could read every document, so keep it secret; the worker asks only for ids and dates.
+- The key can only read. By role it could read every document, so keep it secret; the worker asks only for ids, dates and, when the owner opens the lists, display names (sent without ids or emails, never stored).
 - Cost: one read per coach and per linked trainee, once a day. No Blaze plan needed.
 - "Opened the app" uses the account's last sign-in or token refresh, so it is approximate.
 - To turn it off: delete the keys of `protrack-stats` in Google Cloud.

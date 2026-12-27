@@ -2022,3 +2022,6 @@ html[dir="ltr"] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial
 .st80-g{position:relative;width:104px;height:104px;margin:auto}.st80-g svg{width:100%;height:100%;transform:scaleX(-1)}.st80-g circle{fill:none;stroke:var(--line);stroke-width:6}.st80-g .a,.st80-g .b{stroke-linecap:round}.st80-g circle.a{stroke:var(--red)}.st80-g circle.b{stroke:var(--ink)}
 .st80-g b{position:absolute;inset:0;display:grid;place-items:center;font-size:28px;font-weight:500;font-variant-numeric:tabular-nums}
 .st80-n{text-align:center;margin-top:16px;line-height:1.6}
+button.st80-r{width:100%;text-align:start;color:inherit;font:inherit}.st80-r>span.m30{flex:none}.st80-r .m30 svg{width:15px;height:15px;display:block}
+.nm80-s{margin:16px 0 0}.nm80-s+p+.card{margin-top:16px}.nm80-n{min-width:0;overflow-wrap:anywhere}.me77 .lr .lr-v{flex:none}
+[data-nm80][hidden],[data-ng80][hidden],.me77 .card[hidden]{display:none}
