@@ -1,3 +1,5 @@
+# The live worker (protrack-push.dvirphoto3.workers.dev, the one the app calls) is built by Cloudflare from THIS file.
+# worker/wrangler.toml deploys a second copy from GitHub Actions. Keep both the same (worker/test/config.test.mjs checks).
 name = "protrack-push"
 main = "worker/src/index.js"
 compatibility_date = "2025-06-01"
@@ -42,6 +44,14 @@ class_name = "Wa"
 [[migrations]]
 tag = "v5"
 new_sqlite_classes = ["Wa"]
+
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Stats"
+
+[[migrations]]
+tag = "v6"
+new_sqlite_classes = ["Stats"]
 
 [triggers]
 crons = ["*/5 * * * *"]
