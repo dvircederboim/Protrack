@@ -106,6 +106,8 @@ test("one-step setup: works only with a real key of the right account, answers o
   const no = await send(env, good); assert.equal(no.status, 422); assert.equal(await no.text(), "not ready: token 403\n"); assert.equal(env.mem.size, 0);
   assert.equal(await (await send(env, { ...good, private_key: "zz" })).text(), "not ready: bad key\n");
   broken = false;
+  const down = bare(); down.STATS.get = () => ({ fetch: async () => { throw new Error("limit reached"); } });
+  const st = await send(down, good); assert.equal(st.status, 500); assert.equal(await st.text(), "storage error: limit reached\n");
   const yes = await send(env, good); assert.equal(await yes.text(), "CONNECTED\n");
   const j = await (await ask(env, token(OWN))).json(); assert.equal(j.total, 2);
   assert.equal((await ask(env, token("someone"))).status, 404);

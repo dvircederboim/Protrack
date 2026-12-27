@@ -37,7 +37,9 @@ export async function statsSetup(req, env) {
   let sa = null;
   try { sa = raw.length < 8000 ? accountIn(raw) : null; } catch { /* not JSON */ }
   if (owner.length !== 1 || sa?.type !== "service_account" || sa.client_email !== SA_EMAIL || !sa.private_key) return say("bad request", 400);
-  return box(env).fetch("https://do/setup", { method: "POST", body: JSON.stringify({ owner: owner[0], sa: { client_email: SA_EMAIL, private_key: sa.private_key } }) });
+  // The platform's own error text (never the request) is returned, so a failed setup can be understood without the server's logs.
+  try { return await box(env).fetch("https://do/setup", { method: "POST", body: JSON.stringify({ owner: owner[0], sa: { client_email: SA_EMAIL, private_key: sa.private_key } }) }); }
+  catch (e) { console.error("stats storage:", e.message); return say("storage error: " + String(e.message).slice(0, 200), 500); }
 }
 
 /* ---------- numbers (pure, tested in worker/test) ---------- */
