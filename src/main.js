@@ -4187,7 +4187,7 @@ Object.assign(IC,{brush77:'<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200
 const mrow77=(i,t,v,act,arg,red)=>`<button class="lr" data-act="${act}"${arg?` data-arg="${arg}"`:""}${red?' style="color:var(--red2)"':""}><span class="lr-i"${red?' style="color:var(--red2)"':""}>${ic(i)}</span><span>${t}</span><span class="lr-v">${v||""}${red?"":`<span class="m30">${ic("left")}</span>`}</span></button>`;
 const mgrp77=(t,rows)=>{const r=rows.filter(Boolean);return r.length?`<p class="gl">${t}</p><div class="card">${r.join("")}</div>`:""};
 const nfOk77=()=>store.cloud&&nfSupported70();
-const app77=()=>mgrp77("אפליקציה",[nfOk77()?mrow77("bell","התראות",nf70().on?"מופעל":"כבוי","go","meNotif"):"",mrow77("globe","שפה",LANG==="en"?"English":"עברית","lang70"),standalone()?"":mrow77("down77","התקנה בטלפון","","inst77")]);
+const app77=()=>mgrp77("אפליקציה",[nfOk77()?mrow77("bell","התראות",nf70().on?"מופעל":"כבוי","go","meNotif"):"",mrow77("globe","שפה",LANG==="en"?"English":"עברית","lang70"),standalone()||(!deferredInstall&&seen81()==="done")?"":mrow77("down77","התקנת האפליקציה","","inst77")]);
 const ver77=()=>`<p class="note mt24" data-act="ver80" style="text-align:center">ProTrack · גרסה ${APP_VERSION}</p>`;
 function meCoach77(){const nm=user?.displayName||user?.email||"מאמן",n=unreadTotal(),av=!!S.settings.avail?.on,mode=({morning:"כל בוקר",twice:"פעמיים ביום",evening:"רק בערב",manual:"ידני"})[as28().mode]||"";
  const tile=(i,t,to,b)=>`<button class="card" data-act="go" data-arg="${to}">${ic(i)}<span>${t}</span>${b?`<i>${b}</i>`:""}</button>`;
@@ -4210,7 +4210,7 @@ V.meNotif=()=>sub77("התראות",nfOk77()?nfCard70().replace('<p class="gl">ה
 V.meDocs=()=>sub77("מסמכים לחתימה",docLib===null?(loadDocLib(),'<p class="s13 m40 mt16">טוען…</p>'):libCard());
 V.meHours=()=>sub77("שעות זמינות",availCard());
 V.meBrand=()=>{const h=settings29();return sub77("המיתוג שלי",`<div class="mt16">${h.slice(h.lastIndexOf('<div class="card c4-p s29">'))}</div>`)};
-A.inst77=async()=>{if(deferredInstall){A.install();return}modal={t:"inst77"};renderModal()};
+A.inst77=()=>{if(deferredInstall){modal=null;renderModal();return A.install()}modal={t:"inst77"};renderModal()};
 /* trainee card beside the chat (coach) */
 const TD77={};
 function first77(t){if(!t?.traineeUid||TD77[t.email])return TD77[t.email]||null;TD77[t.email]={};store.loadResult(t.traineeUid).then(r=>{TD77[t.email]=r||{};if(view==="messages"||modal?.t==="tc77")view==="messages"&&!modal?render():renderModal()}).catch(()=>{});return null}
@@ -4225,7 +4225,7 @@ A.full77=em=>{modal=null;renderModal();go("tr:"+em)};
 A.tc77=em=>{modal={t:"tc77",em};renderModal()};
 const _rm77=renderModal;renderModal=function(){
  if(modal?.t==="tc77"){const t=trainees.find(x=>x.email===modal.em);mroot.innerHTML=t?`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="פרטי המתאמן"><div class="tc77">${card77(t)}</div><button class="ghost mt8" data-act="close">סגירה</button></div></div>`:"";return}
- if(modal?.t==="inst77"){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="התקנה בטלפון"><h3>התקנה בטלפון</h3><p class="s14 mt12" style="line-height:1.7">${ios?"ב-Safari: לוחצים על כפתור השיתוף ובוחרים \"הוסף למסך הבית\".":"ב-Chrome: לוחצים על ⋮ ובוחרים \"התקן אפליקציה\" או \"הוסף למסך הבית\"."}</p><button class="btn mt16" data-act="close">הבנתי</button></div></div>`;return}
+ if(modal?.t==="inst77")return inst81();
  return _rm77()};
 const _cb77=chatBox;chatBox=function(o={}){const h=_cb77.apply(this,arguments);if(role!=="coach")return h;const t=trainees.find(x=>x.email===(view==="messages"?msg21:arg));if(!t)return h;const i=info77(t);
  return h.replace('<div class="c6-th"',`<button class="st77" data-act="tc77" data-arg="${esc(t.email)}" aria-label="פרטי ${esc(t.name)}"><span>משקל<b>${i.kg??"—"}</b></span><span>אימונים<b><bdi dir="ltr">${i.wk===null?"—":i.wk+(i.of?"/"+i.of:"")}</bdi></b></span><span>חלבון היום<b>${i.prot}</b></span>${ic("left")}</button><div class="c6-th"`)};
@@ -4409,6 +4409,37 @@ loadExt();
  view=role==="coach"?"overview":(pendDocs().length?"sign":"home");if(role!=="coach")chatStart(null);render();resumeCheck9();nfBoot70();
  if(inv66){modal={t:"inv66",inv:inv66};renderModal()}
 }).catch(e=>{console.error(e);app.innerHTML=`<div class="wrap"><p class="s14">לא הצלחנו להתחבר ל-Firebase. בדוק את ההגדרות ב-firebase-config.js.</p></div>`});
+
+/* v81: install message. Opens by itself once, on the first entry ever on this device; later it is under "אני" > "אפליקציה". */
+const IK81="pt_inst81",UA81=navigator.userAgent;
+function seen81(){try{return localStorage.getItem(IK81)||""}catch(e){return"1"}}
+const mark81=v=>{try{localStorage.setItem(IK81,v)}catch(e){}};
+const IOS81=/iphone|ipad|ipod/i.test(UA81)||(/macintosh/i.test(UA81)&&navigator.maxTouchPoints>1),AND81=/android/i.test(UA81),INAPP81=/instagram|fban|fbav|fb_iab|tiktok|musical_ly/i.test(UA81),MACSAF81=!IOS81&&/macintosh/i.test(UA81)&&/safari/i.test(UA81)&&!/chrome|chromium|edg|firefox|opr/i.test(UA81);
+Object.assign(IC,{share81:'<path d="M12 15V3.5M8.2 7 12 3.2 15.8 7M7.5 10.5H6A1.5 1.5 0 0 0 4.5 12v7A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5"/>',add81:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',menu81:'<path d="M12 5.5v.01M12 12v.01M12 18.500v.01" stroke-width="3"/>',web81:'<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>'});
+function steps81(){const add=["add81","בוחרים \"הוסף למסך הבית\""];
+ if(IOS81)return[...(INAPP81?[["web81","פותחים את הקישור ב-Safari"]]:[]),["share81","לוחצים על שיתוף","לא רואים אותו? לוחצים קודם על ⋯"],add];
+ if(AND81)return[...(INAPP81?[["web81","פותחים את הקישור ב-Chrome"]]:[]),["menu81","לוחצים על ⋮ בדפדפן"],add];
+ if(MACSAF81)return[["menu81","פותחים את תפריט \"קובץ\" למעלה"],["add81","בוחרים הוספה ל-Dock"]];
+ return[["web81","פותחים את האתר ב-Chrome או ב-Edge"],["down77","לוחצים על סמל ההתקנה בשורת הכתובת"]]}
+function inst81(){const go=!!deferredInstall,k=go?"go":"steps";if(mroot.querySelector(`[data-i81="${k}"]`))return;const t=IOS81||AND81?"ProTrack במסך הבית":"ProTrack במחשב";
+ mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="התקנת האפליקציה" tabindex="-1" class="i81" data-i81="${k}"><img src="icons/icon-192.png" alt="" width="92" height="92"><h3>${t}</h3>${go?`<button class="btn" data-act="inst77">התקנה</button>`:`<div class="card">${steps81().map(([i,x,n])=>`<div class="i81-s"><span>${ic(i)}</span><p>${x}${n?`<small>${n}</small>`:""}</p></div>`).join("")}</div><button class="btn" data-act="close">הבנתי</button>`}</div></div>`;
+ mroot.querySelector(".i81").focus({preventScroll:true})}
+const close81=()=>{modal=null;renderModal()};
+mroot.addEventListener("click",e=>{if(modal?.t==="inst77"&&e.target.classList.contains("sheet"))close81()});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&modal?.t==="inst77")close81()});
+{let y0=null,d=0;const box=()=>modal?.t==="inst77"?mroot.querySelector(".i81"):null;
+ mroot.addEventListener("touchstart",e=>{const b=box();y0=b&&b.scrollTop<1&&e.target.closest(".i81")?e.touches[0].clientY:null;d=0},{passive:true});
+ mroot.addEventListener("touchmove",e=>{const b=box();if(y0===null||!b)return;d=Math.max(0,e.touches[0].clientY-y0);b.style.transform=d?`translateY(${d}px)`:""},{passive:true});
+ const end=()=>{const b=box();if(y0===null||!b)return;y0=null;if(d>70)close81();else b.style.transform=""};mroot.addEventListener("touchend",end);mroot.addEventListener("touchcancel",end)}
+addEventListener("appinstalled",()=>{deferredInstall=null;mark81("done");if(modal?.t==="inst77")close81();if(view==="me")render()});
+addEventListener("beforeinstallprompt",()=>{if(seen81()==="done")mark81("1")});
+/* Chrome sends its install event late (sometimes after half a minute); on Android without it, the steps are shown instead */
+if(!store.DEMO&&!standalone()&&!seen81()){let at=0;const iv=setInterval(()=>{
+ if(seen81()){clearInterval(iv);return}
+ if(!user||modal||sess||document.hidden||!["home","overview"].includes(view)||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||""))return;
+ at=at||Date.now();const w=Date.now()-at;if(w<1200)return;
+ if(!(deferredInstall||(!INAPP81&&(IOS81||MACSAF81||(AND81&&w>4e4)))))return;
+ clearInterval(iv);mark81("1");modal={t:"inst77"};renderModal()},600)}
 
 document.addEventListener("pt-logout",()=>store.logout());
 if("serviceWorker" in navigator&&import.meta.env.PROD)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
