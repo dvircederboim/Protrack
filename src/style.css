@@ -2026,6 +2026,6 @@ button.st80-r{width:100%;text-align:start;color:inherit;font:inherit}.st80-r>spa
 .nm80-s{margin:16px 0 0}.nm80-s+p+.card{margin-top:16px}.nm80-n{min-width:0;overflow-wrap:anywhere}.me77 .lr .lr-v{flex:none}
 [data-nm80][hidden],[data-ng80][hidden],.me77 .card[hidden]{display:none}
 /* v81 install message */
-.i81{text-align:center;touch-action:none;outline:0}.i81 img{display:block;width:92px;height:92px;border-radius:22px;margin:12px auto 18px;box-shadow:0 14px 34px var(--redline)}.i81 h3{font-size:24px;margin:0 0 20px}
+.i81{text-align:center;touch-action:none}.i81:focus,.i81:focus-visible{outline:0!important}.i81 img{display:block;width:92px;height:92px;border-radius:22px;margin:12px auto 18px;box-shadow:0 14px 34px var(--redline)}.i81 h3{font-size:24px;margin:0 0 20px}
 .i81 .card{text-align:start;margin:0 0 16px;padding:0 16px}.i81-s{display:flex;align-items:center;gap:14px;padding:13px 0}.i81-s+.i81-s{border-top:1px solid var(--line)}
 .i81-s>span{width:44px;height:44px;border-radius:13px;background:var(--field);display:grid;place-items:center;flex:none}.i81-s svg{width:24px;height:24px}.i81-s p{font-size:16px;font-weight:600;line-height:1.35}.i81-s small{display:block;font-size:13px;font-weight:400;color:var(--t2);margin-top:3px}
