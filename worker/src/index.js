@@ -6,6 +6,7 @@ import { food, Foods } from "./food.js";
 import { verifyUser, allow, pushEndpointOk, Limiter } from "./guard.js";
 import { notifRoute, Notif } from "./notif.js";
 import { waRoute, waTick, Wa } from "./wa.js";
+import { aiRoute } from "./ai.js";
 import { statsRoute, statsSetup, Stats } from "./stats.js";
 export { Foods, Limiter, Notif, Wa, Stats };
 
@@ -35,6 +36,8 @@ export default {
         res = await statsRoute(req, env);
       } else if (url.pathname === "/stats/setup") {
         return await statsSetup(req, env);
+      } else if (url.pathname === "/ai/watch" && req.method === "POST") {
+        res = await aiRoute(req, env);
       } else if (url.pathname.startsWith("/food/")) {
         res = await food(req, env, ctx, url);
       } else if (url.pathname.startsWith("/wa/")) {

@@ -737,7 +737,7 @@ const firstName=()=>((user?.displayName||"").trim().split(/\s+/)[0])||store.user
 const greet=()=>{const h=new Date().getHours();return h<5?"לילה טוב":h<12?"בוקר טוב":h<17?"צהריים טובים":h<21?"ערב טוב":"לילה טוב"};
 const todayStr=()=>new Date().toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long"});
 /* a photo when there is one, else the first letter. n: a name, a trainee, or {self:1,name} for the signed-in trainee */
-const FACES={};let myFace=null;const okFace=x=>typeof x==="string"&&x.length<150000&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(x)?x:"",faceOf=t=>okFace(t?.self?myFace?.src:FACES[t?.traineeUid]?.src);
+const AI87={},FACES={};let myFace=null;const okFace=x=>typeof x==="string"&&x.length<150000&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(x)?x:"",faceOf=t=>okFace(t?.self?myFace?.src:FACES[t?.traineeUid]?.src);
 const avatar=(n,c="")=>{const o=n&&typeof n==="object"?n:null,f=o?faceOf(o):"";return`<span class="av ${c}">${f?`<img src="${f}" alt="">`:esc(((String(o?o.name||"":n||"")||"?").trim()[0])||"?")}</span>`};
 const crmav=(t,c="")=>avatar(t,c).replace('class="av ','class="crm-av ');
 const hdr=(title,sub,right="",left="")=>`<header class="hd">${left}<div class="hd-t"><p class="hd-s">${sub}</p><h1>${title}</h1></div>${right}</header>`;
@@ -3910,9 +3910,10 @@ const LEGAL66=[
 "שירותים נוספים: התראת סיום מנוחה, מאגר המוצרים וקריאת תמונה של טבלת ערכים תזונתיים עוברים דרך שרת ב-Cloudflare. תמונת הטבלה נשלחת לקריאה ואינה נשמרת בשרת. חיפוש מוצרים ופריטי מזון נשלח גם ל-Open Food Facts ול-USDA. חיבור היומן של Google הוא אופציונלי ונשמר במכשיר שלכם.",
 "צילום צלחת (רק אם אישרתם): התמונה והרמז שכתבתם נשלחים ל-OpenAI לזיהוי האוכל, ואם השירות לא זמין ל-Cloudflare. ProTrack לא שומרת את התמונה. ספק הזיהוי עשוי לשמור אותה לזמן מוגבל לפי התנאים שלו.",
 "וואטסאפ (רק אם המאמן חיבר אותו ואתם אישרתם): מספר הטלפון וההודעות עם המאמן עוברים דרך WhatsApp של Meta ונשמרים בשרת של ProTrack ב-Cloudflare, כדי שהמאמן יראה אותם באפליקציה. אפשר להפסיק ב״אני״, וההודעות נמחקות מ-ProTrack.",
+"עוזר ה-AI של המאמן: כדי לזהות מתאמן שצריך תשומת לב, נתוני אימון, משקל, קלוריות וחלבון והודעות אחרונות מהצ׳אט נשלחים לעיבוד ב-AI של Cloudflare. שם, דוא״ל וטלפון לא מצורפים, ושם פרטי שמופיע בהודעה מוחלף. השרת של ProTrack לא שומר את הנתונים האלה. ה-AI רק מציע למאמן, ולא שולח לכם הודעות בעצמו.",
 "אין פרסום, אין כלי מעקב שיווקיים ואין מכירת מידע.",
 "מחיקה: בהגדרות יש מחיקה של כל נתוני האימון. למחיקת החשבון עצמו או לעיון במידע, כתבו אלינו."]],
-["יצירת קשר",["protrackil1@gmail.com. אל תשלחו סיסמאות או מידע רפואי בהודעה.","עדכון אחרון: 22 בדצמבר 2026."]]];
+["יצירת קשר",["protrackil1@gmail.com. אל תשלחו סיסמאות או מידע רפואי בהודעה.","עדכון אחרון: 31 בדצמבר 2026."]]];
 function legalHtml66(){return LEGAL66.map(([h,ps])=>`<h4 class="mt16">${esc(h)}</h4>`+ps.map(p=>`<p class="s13 m55 mt8" style="line-height:1.7">${esc(p)}</p>`).join("")).join("")}
 Object.assign(A,{
  legal66(){modal={t:"legal66"};renderModal()},
@@ -4463,7 +4464,7 @@ const X83={LANG,LOC,MEAS,GOALS,TY:TY19,foods:FOODS,
  trainees:()=>trainees,data:t=>trData(t)||null,ready:()=>traineesLoaded&&(trainees.length>0||X83.loaded),loaded:false,payState,goalLbl,face:t=>faceOf(t),weekCount,plannedDays:p=>p?.cycle?new Set(p.cycle.flatMap(k=>p.workouts[k]?.days||[])).size||p.cycle.length:0,dayISO,daysBetween,dayKey,weekStart,
  /* the lists load a light version; a trainee's page needs the rest: measures, photos, all weigh-ins */
  full:t=>{const d=trData(t);if(!d||full83.has(d)||!t.traineeUid)return;full83.add(d);store.loadTraineeData(t.traineeUid).then(x=>{for(const k of["workouts","weights","meals","runs","measures","photos"])if(x[k])d[k]=x[k];render()}).catch(e=>{console.error(e)})},
- tasks:()=>aitems28(),nextCheck:()=>nextCheck28(),mark:mark28,unmark:k=>{if(S.settings.attnDone)delete S.settings.attnDone[k];const L=log28();L.items=L.items.filter(x=>x.key!==k);store.meta()},think:()=>loadSummaries(),
+ tasks:()=>aitems28(),nextCheck:()=>nextCheck28(),mark:mark28,unmark:k=>{if(S.settings.attnDone)delete S.settings.attnDone[k];const L=log28();L.items=L.items.filter(x=>x.key!==k);store.meta()},think:()=>{force87=true;return loadSummaries()},
  evOn:evOn19,gOn:()=>!!gTok19,google:()=>S.settings.gcal19?.clientId?A.cal19Conn():toast("החיבור ל-Google עוד לא הוגדר"),
  docs:t=>{if(!tdocs[t.email]){tdocs[t.email]={list:[],signs:[],wait:1};store.docsOfTrainee(t.traineeUid).then(r=>{tdocs[t.email]=r;render()}).catch(e=>{console.error(e);tdocs[t.email]={list:[],signs:[],err:1};render()})}return tdocs[t.email]},
  greet:()=>{const h=new Date().getHours(),n=firstName();return`${h<5?"לילה טוב":h<12?"בוקר טוב":h<17?"צהריים טובים":h<21?"ערב טוב":"לילה טוב"}${n?`, ${esc(n)}`:""}`},todayStr,best:best32,prs:prs18,
@@ -4539,10 +4540,10 @@ const _ls86=loadSummaries;loadSummaries=async function(){const r=await _ls86.app
 async function save86(who,src){const t=who==="me"?null:trainees.find(x=>x.email===who),old=t?FACES[t.traineeUid]:myFace,put=v=>{if(t){FACES[t.traineeUid]=v;keep86()}else myFace=v;render()};
  put({src,at:Date.now()});try{await store.saveFace(t?t.traineeUid:null,src);toast(src?"התמונה נשמרה":"התמונה הוסרה")}catch(e){console.error(e);put(old);toast("לא הצלחנו לשמור את התמונה. נסו שוב")}}
 {let box=null,who="",back=null;
- const shut=()=>{box?.remove();box=null;back?.focus?.({preventScroll:true});back=null},pick=l=>`<label class="btn2">${l}<input type="file" accept="image/*" hidden></label>`;
- function open(w,b){shut();who=w;back=b;const has=faceOf(w==="me"?{self:1}:trainees.find(x=>x.email===w));box=document.createElement("div");box.className="f86";box.innerHTML=`<div class="f86-s" tabindex="-1" role="dialog" aria-modal="true" aria-label="תמונת פרופיל">${pick(has?"החלפת התמונה":"בחירת תמונה")}${has?'<button class="btn2" data-f="rm">הסרת התמונה</button>':""}<button class="ghost" data-f="x">ביטול</button></div>`;document.body.append(box);
+ const shut=()=>{box?.remove();box=null;back?.focus?.({preventScroll:true});back=null},pick=(l,cam)=>`<label class="btn2">${l}<input type="file" accept="image/*"${cam?` capture="${cam}"`:""} hidden></label>`;
+ function open(w,b){shut();who=w;back=b;const has=faceOf(w==="me"?{self:1}:trainees.find(x=>x.email===w));box=document.createElement("div");box.className="f86";box.innerHTML=`<div class="f86-s" tabindex="-1" role="dialog" aria-modal="true" aria-label="תמונת פרופיל">${matchMedia("(pointer:coarse)").matches?pick("צילום",w==="me"?"user":"environment")+pick("בחירה מהגלריה"):pick(has?"החלפת התמונה":"בחירת תמונה")}${has?'<button class="btn2" data-f="rm">הסרת התמונה</button>':""}<button class="ghost" data-f="x">ביטול</button></div>`;document.body.append(box);
   box.onclick=e=>{const f=e.target.dataset.f;if(e.target===box||f==="x")shut();else if(f==="rm"){save86(who,"");shut()}};
-  box.querySelector("input").onchange=e=>{const f=e.target.files[0];if(f)crop(f)};box.firstChild.focus({preventScroll:true})}
+  box.querySelectorAll("input").forEach(i=>i.onchange=()=>{const f=i.files[0];if(f)crop(f)});box.firstChild.focus({preventScroll:true})}
  function crop(file){const url=URL.createObjectURL(file),im=new Image();im.draggable=false;im.onerror=()=>{URL.revokeObjectURL(url);shut();toast("אי אפשר לפתוח את הקובץ הזה")};
   im.onload=()=>{if(!box)return;box.classList.add("cr");box.innerHTML='<div class="f86-t"></div><div class="f86-z"><input type="range" min="1" max="4" step="0.01" value="1" aria-label="הגדלה"></div><div class="f86-b"><button class="btn2" data-f="x">ביטול</button><button class="btn" data-f="ok">שמירה</button></div>';
    const st=box.querySelector(".f86-t"),z=box.querySelector("input"),W=im.naturalWidth,H=im.naturalHeight,R=Math.min(innerWidth*.76,310),base=R/Math.min(W,H);let x=0,y=0,k=1,pd=0;const P=new Map;st.append(im);
@@ -4553,6 +4554,42 @@ async function save86(who,src){const t=who==="me"?null:trainees.find(x=>x.email=
   im.src=url}
  document.addEventListener("click",e=>{const b=e.composedPath().find(x=>x.dataset?.face);if(b){e.preventDefault();open(b.dataset.face,b)}});
  document.addEventListener("keydown",e=>{if(box&&e.key==="Escape"){e.stopPropagation();shut()}},true)}
+
+/* ===== v87: the assistant is connected to AI. The rules keep finding the facts; the AI reads them together with the chat and says who is slipping, why, and what to write ===== */
+/* per trainee, on the coach's device: what the AI said, and the facts it was said about, so the same facts are never sent twice */
+let force87=false,busy87=null,last87=0;
+const act87=d=>[(d.workouts||[])[0]?.date,(d.weights||[])[0]?.date,...(d.meals||[]).map(m=>m.id),...(d.messages||[]).map(m=>m.date),...(d.chat?.msgs||[]).map(m=>m.date)].filter(Boolean).sort().pop()||"";
+function facts87(t,d){const a=as28().scan,ago=x=>Math.max(0,daysBetween(dayISO(new Date(x)),dayISO())),per=(ds,n)=>{const w=Array(n).fill(0);ds.forEach(x=>{const i=Math.floor(ago(x)/7);if(i<n)w[i]++});return w},o={goal:goalLbl(t.goalKey)||t.goal||""};
+ const names=[t.name,user?.displayName].flatMap(n=>(n||"").split(/\s+/)).filter(n=>n.length>1),hide=x=>names.reduce((s,n)=>s.split(n).join("***"),String(x)).replace(/\S+@\S+|https?:\S+|\+?\d[\d\s-]{7,}\d/g,"***");
+ if(a.idle.on){const w=d.workouts||[];if(w.length){o.idle=ago(w[0].date);o.weeks=per(w.map(x=>x.date),4)}if(d.plan)o.planned=X83.plannedDays(d.plan)}
+ if(a.nut.on||a.prot.on){const L=(d.meals||[]).filter(m=>(m.log||[]).length).sort((x,y)=>x.id<y.id?1:-1),av=k=>{const v=L.filter(m=>ago(m.id)<7&&ago(m.id)>0).map(m=>m.log.flatMap(l=>l.items||[]).reduce((s,i)=>s+(+i[k]||0),0)).filter(Boolean);return v.length?Math.round(v.reduce((x,y)=>x+y,0)/v.length):undefined};
+  if(L.length){o.foodIdle=ago(L[0].id);o.foodWeeks=per(L.map(m=>m.id),4);o.prot=av("p");o.kcal=av("kcal")}if(d.menu){o.protGoal=+d.menu.protein||undefined;o.kcalGoal=+d.menu.kcal||undefined}}
+ if(a.plat.on){const w=(d.weights||[]).slice(0,6);if(w.length){o.kg=w.map(x=>+x.kg);o.kgDays=w.map(x=>ago(x.date))}}
+ if(a.msg.on||a.req.on){const c=[...(d.messages||[]).map(m=>({...m,by:"t"})),...(d.chat?.msgs||[]).map(m=>({...m,by:"c"}))].filter(m=>typeof m.text==="string"&&m.text.trim()&&ago(m.date)<=30).sort((x,y)=>x.date<y.date?-1:1).slice(-6);if(c.length)o.chat=c.map(m=>({by:m.by,d:ago(m.date),text:hide(m.text).slice(0,240)}))}
+ return o}
+const keep87=()=>{try{localStorage.setItem("pt_ai",JSON.stringify({u:user?.uid,d:AI87}))}catch(e){}};
+/* 1: checked, 0: nothing new to check, -1: the AI did not answer */
+async function ai87(force){const me=user?.uid;if(role!=="coach"||!me||!store.cloud)return 0;if(busy87)return busy87;
+ if(!ai87.read){ai87.read=1;try{const j=JSON.parse(localStorage.getItem("pt_ai")||"null");if(j?.u===me)Object.assign(AI87,j.d)}catch(e){}}
+ const Q=trainees.filter(t=>t.traineeUid&&trData(t)).map(t=>{const d=trData(t),f=facts87(t,d);return{t,f,a:act87(d),h:LANG+JSON.stringify(f)}}).filter(x=>{const o=AI87[x.t.traineeUid];return Object.keys(x.f).length>1&&(!o||o.h!==x.h&&(force||o.a!==x.a&&Date.now()-o.at>36e5||Date.now()-o.at>144e5))});
+ if(!Q.length)return 0;
+ return busy87=(async()=>{let ok=0,bad=0;const G=[];for(let i=0;i<Q.length;i+=5)G.push(Q.slice(i,i+5));
+  const one=async g=>{try{const r=await fetch(PUSH9+"/ai/watch",{method:"POST",signal:AbortSignal.timeout(4e4),headers:{"Content-Type":"application/json",Authorization:"Bearer "+await store.idToken()},body:JSON.stringify({lang:LANG,trainees:g.map(x=>x.f)})});if(!r.ok)throw new Error("ai "+r.status);const j=await r.json();if(user?.uid!==me)return;
+    g.forEach((x,i)=>{const v=j.items?.[i];if(!v)return;ok++;AI87[x.t.traineeUid]={h:x.h,a:x.a,at:Date.now(),slip:v.slip===true,why:String(v.why||"").slice(0,140),msg:String(v.msg||"").slice(0,320)}})}catch(e){bad++;console.warn(e.message)}};
+  for(let i=0;i<G.length&&!bad;i+=3)await Promise.all(G.slice(i,i+3).map(one));
+  if(user?.uid!==me)return 0;for(const k in AI87)if(!trainees.some(t=>t.traineeUid===k))delete AI87[k];keep87();return ok?1:-1})().finally(()=>{busy87=null})}
+const _ls87=loadSummaries;loadSummaries=async function(){const f=force87;force87=false;last87=Date.now();const r=await _ls87.apply(this,arguments);
+ if(f){if(await ai87(true)<0)setTimeout(()=>toast("ה-AI לא זמין כרגע. מוצגת הבדיקה הרגילה."),900)}
+ else if(role==="coach"&&as28().mode!=="manual")ai87().then(n=>{if(n>0&&!modal)render()});return r};
+const _chk87=A.a28Check;A.a28Check=function(){force87=true;return _chk87.apply(this,arguments)};
+/* what the AI said joins the task that is already there, or becomes a task of its own. It is dropped as soon as the trainee does something new */
+const _ait87=aitems28;aitems28=function(){const L=_ait87(),dn=S.settings.attnDone||{},wk=Math.floor(Date.now()/6048e5);
+ trainees.forEach(t=>{const o=AI87[t.traineeUid],d=o?.slip&&trData(t);if(!d||Date.now()-o.at>1296e5||act87(d)!==o.a)return;const tpl=(LANG==="en"?"Hi ":"היי ")+fname(t.name)+", "+o.msg,it=L.find(x=>x.t.email===t.email&&["idle","nut"].includes(x.cat)&&x.tpl);
+  if(it){it.why=[o.why,...it.why];it.tpl=tpl;it.ai=o.why;return}
+  const key=`${t.email}|ai|${wk}`;if(!dn[key]){const i=L.findIndex(x=>x.lvl==="g"),n={key,cat:"idle",t,lvl:"y",txt:o.why,age:"",why:[],tpl,ai:o.why,qa:{l:"שליחת הודעה",i:"send"}};L.splice(i<0?L.length:i,0,n)}});return L};
+/* the chosen check hours, while the app is open */
+setInterval(()=>{if(role!=="coach"||!last87||document.hidden||modal||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||""))return;const a=as28(),n=new Date();if(a.mode==="manual"||!a.days.includes(n.getDay()))return;
+ if((a.mode==="morning"?[a.am]:a.mode==="evening"?[a.pm]:[a.am,a.pm]).some(x=>{const[h,m]=x.split(":").map(Number),z=new Date(n);z.setHours(h,m,0,0);return z<=n&&z>last87}))loadSummaries()},3e5);
 
 /* ===== v84: the phone's new-trainee page is the same form as on the desktop ===== */
 let F84=null,bad84=false;const get84=()=>get84.p||(get84.p=import("./desk/phone.js").then(m=>{F84=m.phoneForm({app,X:X83,ic,esc,toast,go:v=>go(v),render:()=>render(),here:()=>view==="newtr"&&!isDesk()&&!bad84,index:em=>trainees.findIndex(t=>t.email===em),open:i=>go("tr:"+trainees[i].email)});loadDict("desk").catch(()=>{});render()}).catch(e=>{console.error(e);bad84=true;render()}));
@@ -4602,7 +4639,7 @@ V.tlink=function(){const me=user?.displayName||user?.email||"";return`<div class
 Object.assign(A,{tlinkOut(){store.logout()},tlinkStay(){clearTLink();view=role==="coach"?"overview":(pendDocs().length?"sign":"home");render()}});
 const SPLASH=document.querySelector(".spl")?.outerHTML||"";const T0=Date.now();if(SPLASH)app.innerHTML=SPLASH;
 store.init(async u=>{await I18N_READY;
- if(!u){myFace=null;for(const k in FACES)delete FACES[k];try{localStorage.removeItem("pt_faces")}catch(e){}user=null;S=empty();sess=null;modal=null;if(TLINK)authWho="trainee";view="login";render();setTimeout(()=>{if(TLINK)document.getElementById("lPw")?.focus()},50);return}
+ if(!u){myFace=null;for(const k in FACES)delete FACES[k];for(const k in AI87)delete AI87[k];try{localStorage.removeItem("pt_faces");localStorage.removeItem("pt_ai")}catch(e){}user=null;S=empty();sess=null;modal=null;if(TLINK)authWho="trainee";view="login";render();setTimeout(()=>{if(TLINK)document.getElementById("lPw")?.focus()},50);return}
  user=u;if(SPLASH&&!app.querySelector(".spl"))app.innerHTML=SPLASH;
  const within=(pr,ms)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(Object.assign(new Error("timeout"),{code:"timeout"})),ms))]);
  try{S=await within(store.load(),15000)}catch(e){console.error(e);
