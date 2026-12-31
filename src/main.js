@@ -5,6 +5,7 @@ import { buildPlan, splitLabel, scheme } from "./plan.js";
 import { Muscles } from "./muscles.js";
 import { musclesOf } from "./muscle-exercises.js";
 import { live } from "./live.js";
+import{encName,decName,inviteText}from"./invite.js";
 import { LANG, LOC, tr, setLang, loadDict, watchRoot, ready as I18N_READY } from "./i18n.js";
 
 const APP_VERSION = "1.0.0";
@@ -4558,6 +4559,35 @@ let F84=null,bad84=false;const get84=()=>get84.p||(get84.p=import("./desk/phone.
 const _nt84=V.newtr;V.newtr=function(){if(isDesk()||bad84)return _nt84();if(!F84){get84();return`<div class="nt84"></div>`}return`<div class="nt84">${F84.newtr()}</div>`};
 const _go84=go;go=function(to){if(to==="newtr")F84?.fresh();return _go84.apply(this,arguments)};
 
+/* ===== v85: a new coach gets a personal link. It opens the install page (h/), and the app then starts on opening an account ===== */
+let H85=null,hi85=false;
+{let h=null,seen="";try{h=localStorage.getItem("pt_h");seen=localStorage.getItem("pt_in85")||""}catch(e){}
+ const q=new URLSearchParams(location.search),url=q.has("h")&&(!seen||!IOS85())?(q.get("h")||"-"):null;
+ if(!q.get("t")&&(url||h))H85={code:url||h,name:decName(url||h)};if(H85){authMode="up";authWho="coach"}}
+function IOS85(){return /iphone|ipad|ipod|macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1}
+/* signed in: the invite did its work, and from now on this device opens on the usual login */
+function used85(){try{localStorage.removeItem("pt_h");localStorage.setItem("pt_in85","1")}catch(e){}if(new URLSearchParams(location.search).has("h"))clearTLink();H85=null;authMode="in"}
+/* an account that already exists keeps its role: with Google, only the very first sign-in opens a coach account */
+function newCoach85(u){const n=newCoach;newCoach=false;return n==="g"?!!u.metadata&&u.metadata.creationTime===u.metadata.lastSignInTime:n}
+const LG85='<svg class="lg85" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="lg85" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#fff"/><stop offset=".55" style="stop-color:color-mix(in oklab,var(--red) 58%,#fff)"/><stop offset="1" style="stop-color:var(--red)"/></linearGradient></defs><path d="M40 94V30H62A21 21 0 1 1 57.63 71.54" pathLength="100" stroke="url(#lg85)"/></svg>';
+const _login85=V.login;V.login=function(){if(!H85||authMode!=="up")return _login85();
+ return`<div class="h85"><form class="auth-form" data-form="emailUp" novalidate><div class="h85-l"><img src="icons/icon-192.png" alt="">ProTrack</div><h1>פותחים חשבון</h1><p>החודש הראשון חינם</p>
+ <label>שם מלא<input id="lName" autocomplete="name" placeholder="השם שלך" value="${esc(H85.name)}"></label>
+ <label>אימייל<input id="lEmail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="name@example.com"></label>
+ <label>סיסמה<input id="lPw" type="password" autocomplete="new-password" dir="ltr" placeholder="לפחות 6 תווים"></label>
+ <p id="lErr" class="h85-e" aria-live="polite"></p><button class="btn" type="submit">כניסה למערכת</button><button class="h85-g" type="button" data-act="google85">המשך עם Google</button><button class="h85-k" type="button" data-act="authMode" data-arg="in">כבר יש לי חשבון</button></form></div>`};
+NONAV.add("hi85");
+V.hi85=function(){const n=(user?.displayName||"").trim().split(/\s+/)[0];
+ return`<div class="h85 dn">${LG85}<h1>${n?esc(n)+", ":""}הכול מוכן</h1><p>מוסיפים מתאמן ראשון, ורואים איך המערכת עובדת.</p><button class="btn" data-act="go" data-arg="newtr">הוספת המתאמן הראשון</button><button class="h85-k" data-act="go" data-arg="overview">קודם לראות את המערכת</button></div>`};
+A.google85=()=>{newCoach="g";store.signInGoogle().catch(e=>{newCoach=false;authErr(e)})};
+/* the owner's side: a first name, and the message goes out on WhatsApp. The link moves to the app's own address by itself once that address answers */
+let n85="",base85=new URL("./",location.href).href.replace(/[?#].*/,"");const OWN85="https://app.protrackil.co.il/";
+const url85=()=>base85+"h/"+(encName(n85)?"?"+encName(n85):""),wa85=()=>"https://wa.me/?text="+encodeURIComponent(inviteText(n85.trim())+"\n"+url85());
+function probe85(){if(probe85.on||base85===OWN85||store.DEMO)return;probe85.on=1;const i=new Image();i.onload=()=>{base85=OWN85;IN.inv85(n85)};i.src=OWN85+"icons/icon-192.png?"+dayISO()}
+V.invite85=()=>{if(!own80())return V.me();probe85();return sub77("הזמנת מאמן",`<div class="inv85"><label>שם פרטי<input data-in="inv85" maxlength="20" autocomplete="off" value="${esc(n85)}"></label><p class="inv85-t"><span id="tx85">${esc(inviteText(n85.trim()))}</span>\n<bdi id="ur85" dir="ltr">${esc(url85())}</bdi></p><a class="btn" id="wa85" href="${esc(wa85())}" target="_blank" rel="noopener">שליחה בוואטסאפ</a></div>`)};
+IN.inv85=v=>{n85=v;const $=i=>document.getElementById(i);if(!$("tx85"))return;$("tx85").textContent=inviteText(n85.trim());$("ur85").textContent=url85();$("wa85").href=wa85()};
+const _mc85=meCoach77;meCoach77=function(){const h=_mc85.apply(this,arguments),i=h.indexOf('data-arg="stats80"');if(i<0)return h;const j=h.lastIndexOf("<button",i);return h.slice(0,j)+mrow77("send","הזמנת מאמן","","go","invite85")+h.slice(j)};
+
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
@@ -4579,7 +4609,7 @@ store.init(async u=>{await I18N_READY;
   const why=e?.code==="timeout"?"החיבור למסד הנתונים לא הגיב.":e?.code==="permission-denied"?"אין הרשאה לקרוא את הנתונים.":"טעינת הנתונים נכשלה"+(e?.code?" ("+e.code+")":"")+".";
   app.innerHTML=`<div class="wrap"><h1>לא הצלחנו לטעון את הנתונים</h1><p class="s14 m55 mt12" style="line-height:1.7">${why} בדרך כלל זה אומר שב-Firebase עוד לא נוצר Firestore Database, או שהחוקים שלו לא פורסמו.</p><button class="btn mt24" data-act="reloadApp">נסה שוב</button><button class="ghost mt8" data-act="logoutApp">התנתקות</button></div>`;
   return}
- if(newCoach){newCoach=false;await within(store.setRole("coach"),8000).catch(()=>{});S.settings.onboarded=true}
+ if(newCoach85(u)){hi85=!!H85;await within(store.setRole("coach"),8000).catch(()=>{});S.settings.onboarded=true}
  role=await within(store.roleOf(),8000).catch(()=>"athlete");
  const cs67=role==="coach"?null:await within(store.coachState(),8000).catch(()=>null);const inv66=cs67?.pending||null;coachLink67=cs67?.linked||null;
 loadExt();
@@ -4587,7 +4617,7 @@ loadExt();
  const fresh=!S.settings.onboarded&&!S.plan&&!S.profile&&!S.coachPlan&&!S.workouts.length&&!S.runs.length&&!store.usernameOf(user?.email);
  await new Promise(r=>setTimeout(r,Math.max(0,1300-(Date.now()-T0))));
  if(TLINK&&store.usernameOf(user?.email)!==TLINK){view="tlink";render();return}if(TLINK)clearTLink();
- view=role==="coach"?"overview":(pendDocs().length?"sign":"home");if(role!=="coach")chatStart(null);render();resumeCheck9();nfBoot70();
+ used85();view=role==="coach"?(hi85?"hi85":"overview"):(pendDocs().length?"sign":"home");hi85=false;if(role!=="coach")chatStart(null);render();resumeCheck9();nfBoot70();
  if(inv66){modal={t:"inv66",inv:inv66};renderModal()}
 }).catch(e=>{console.error(e);app.innerHTML=`<div class="wrap"><p class="s14">לא הצלחנו להתחבר ל-Firebase. בדוק את ההגדרות ב-firebase-config.js.</p></div>`});
 
