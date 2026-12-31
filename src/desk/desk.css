@@ -402,3 +402,4 @@ a.btn{text-decoration:none;color:inherit}a.btn.p{color:var(--on)}
 .srch:focus-within,.cmp:focus-within,.ta:focus{border-color:var(--ln2)}.af:focus-within,.ml1 .ad .af:focus-within{border-color:#ffffff1f;background:#ffffff12}
 :is(button,a,[role=button]):focus-visible{box-shadow:inset 0 0 0 99px #ffffff1c}
 .r.pk.on,.r.pk:focus{border-color:transparent}
+.fcb{position:relative;flex:none;border-radius:50%;padding:0}.fcb>svg{position:absolute;bottom:0;inset-inline-end:0;width:26px;height:26px;padding:6px;border-radius:50%;background:#2c292e;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.fcb .av i{display:none}

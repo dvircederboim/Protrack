@@ -8,7 +8,7 @@
 @font-face{font-family:Heebo;font-weight:700;font-display:swap;src:url(/fonts/heebo-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2013-2014,U+00D7,U+20AA}
 
 :root{color-scheme:dark;--bg:#0b0204;--card:rgba(255,255,255,.045);--ink:#F7F2F3;--t2:#B9A7AA;--t3:#8C7D80;--line:rgba(255,255,255,.09);--field:rgba(255,255,255,.06);--fill:#fff;--onfill:#16050a;--solid:#1a080c;
- --red:#E11D2E;--red2:#D0182A;--redsoft:color-mix(in oklab,var(--red) 16.0%,transparent);--redline:rgba(255,120,135,.35);--blue:#fff;--sh:none}
+ --red:#E11D2E;--red2:#D0182A;--redsoft:color-mix(in oklab,var(--red) 16.0%,transparent);--redline:color-mix(in oklab,var(--red) 45%,transparent);--blue:#fff;--sh:none}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;overscroll-behavior-y:none}
 body{font-family:Heebo,system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -430,8 +430,8 @@ nav .badge{position:absolute;margin:-2px 0 0 26px;min-width:16px;height:16px;pad
 .wkr-d{width:40px;text-align:center;flex:none}.wkr-d small{display:block;font-size:11px;color:var(--t2);font-weight:700}.wkr-d b{display:block;font-size:18px;font-weight:500}
 .wkr-b{flex:1;min-width:0}.wkr-b b{display:block;font-size:14.5px}.wkr-b small{display:block;font-size:12px;color:var(--t2)}
 .wkr.rest .wkr-b b{color:var(--t3);font-weight:500}.wkr.done .wkr-b b{color:var(--t2)}.wkr.miss .wkr-b small{color:var(--red2)}
-.wkr.today{background:var(--fill);color:var(--onfill);border-radius:16px;margin:6px;width:calc(100% - 12px)}
-.wkr.today small{color:rgba(255,255,255,.6)}.wkr.today+.wkr,.wkr+.wkr.today{border-top:0}
+.wkr.today{background:color-mix(in oklab,var(--red) 20%,transparent);color:var(--ink);border-radius:16px;margin:6px;width:calc(100% - 12px)}
+.wkr.today small{color:var(--t2)}.wkr.today+.wkr,.wkr+.wkr.today{border-top:0}
 .okc{width:28px;height:28px;border-radius:50%;background:var(--fill);display:grid;place-items:center;flex:none}.okc svg{width:14px;height:14px;stroke:#fff;stroke-width:3}
 /* nutrition */
 .ds{display:flex;justify-content:space-between;gap:4px;margin-top:14px}
@@ -977,11 +977,11 @@ img{color-scheme:light}
 /* v22: nav, chat, toggles in the dark theme */
 nav{background:rgba(20,5,9,.82);border-top:1px solid var(--line)}
 nav button{color:#9E8B8F;font-size:11px}
-nav button.on svg.i{background:color-mix(in oklab,var(--red) 25.0%,transparent);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,120,135,.35)}
+nav button.on svg.i{background:color-mix(in oklab,var(--red) 25.0%,transparent);color:#fff;}
 body.desk nav{background:rgba(18,3,7,.55);border-top:0;border-inline-start:1px solid var(--line)}
  body.desk nav button{color:#CDBBBE}
  body.desk nav button:hover{background:rgba(255,255,255,.05)}
- body.desk nav button.on{background:color-mix(in oklab,var(--red) 22.0%,transparent);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,120,135,.35)}
+ body.desk nav button.on{background:color-mix(in oklab,var(--red) 22.0%,transparent);color:#fff;}
 .c8 .c6-th{background-color:#14060a;background-image:radial-gradient(rgba(255,255,255,.035) 1.2px,transparent 1.3px),radial-gradient(rgba(255,255,255,.025) 1px,transparent 1.1px)}
 .c8 .c6-qr,.c8 #c6pre,.c8-in{background:#14060a}
 .tg20{background:rgba(255,255,255,.14)}.tg20 i{background:#fff}.tg20.on{background:var(--red)}
@@ -1045,7 +1045,7 @@ html{background:#0b0204}
 .chip{height:36px;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.1);color:#E9DCDE}
 .chip.on{background:#fff;border-color:#fff;color:#16050a}
 .pill24{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 13px;border-radius:99px;font-size:12.5px;font-weight:700;white-space:nowrap;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12)}
-.pill24.r{background:color-mix(in oklab,var(--red) 18.0%,transparent);border-color:rgba(255,120,135,.35);color:#FFB3BC}
+.pill24.r{background:color-mix(in oklab,var(--red) 18.0%,transparent);border-color:var(--redline);color:#FFB3BC}
 /* phone headers: title in the middle, round buttons on the sides */
 body:not(.desk) .hd{text-align:center}
 body:not(.desk) .hd .hd-t{text-align:center}
@@ -1055,7 +1055,7 @@ body:not(.desk) .hd .hd-s{font-size:12px}
 body:not(.desk) nav{left:12px;right:12px;transform:none;width:auto;max-width:436px;margin:0 auto;bottom:calc(10px + env(safe-area-inset-bottom));padding:5px;border-radius:32px;border:1.5px solid rgba(255,255,255,.1);background:rgba(22,5,9,.82);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 body:not(.desk) nav button{padding:6px 0 7px;border-radius:24px;font-size:10.5px}
 body:not(.desk) nav button svg.i{width:auto;height:24px;padding:0;background:none!important;box-shadow:none!important}
-body:not(.desk) nav button.on{background:color-mix(in oklab,var(--red) 24.0%,transparent);box-shadow:inset 0 0 0 1px rgba(255,120,135,.3);color:#fff}
+body:not(.desk) nav button.on{background:color-mix(in oklab,var(--red) 24.0%,transparent);box-shadow:none;color:#fff}
 /* Today */
 .h24-top{display:flex;align-items:center;gap:12px;min-height:52px}
 .h24-top .hd-t{flex:1;min-width:0}.h24-top h1{font-size:21px;font-weight:700;margin:0}
@@ -2055,6 +2055,14 @@ muscle-map{display:block;width:100%}.mm-w{max-width:236px;margin:14px auto 0}.mm
 .chat83 .c8 .c6-sep{background:none;box-shadow:none;color:var(--t3);font-weight:400}
 .chat83 .c8-in{padding:8px 0 0;align-items:center}
 .chat83 .c8-pill{background:#ffffff10;box-shadow:none;min-height:56px;border-radius:99px;padding:0 8px}
+/* v86: the search takes the whole row, with the camera and the barcode inside it until something is typed */
+.fs22-s .fs22-b{min-width:44px;width:44px;height:44px;padding:0;background:none!important;border:0;color:var(--ink)!important;display:grid;place-items:center;flex:none}.fs22-s .fs22-b svg{width:23px;height:23px}.fs22-s:has(input:not(:placeholder-shown)) .fs22-b{display:none}.fs22-s{padding-inline-end:6px}
+.av img,.crm-av img,.h24-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.av:has(>img),.crm-av:has(>img){overflow:visible;padding:0}
+.fc86{position:relative;flex:none;border-radius:50%;display:block}.fc86-c{position:absolute;bottom:-2px;inset-inline-end:-4px;width:26px;height:26px;border-radius:50%;background:#2c292e;color:#fff;display:grid;place-items:center}.fc86-c svg{width:14px;height:14px}.fc86:not(.me-h *) .av{width:48px;height:48px;font-size:18px}.fc86:not(.me-h *) .fc86-c{width:20px;height:20px}.fc86:not(.me-h *) .fc86-c svg{width:11px;height:11px}.f86-s:focus{outline:0!important}.fc86:focus-visible{outline:2px solid #ffffff80!important;outline-offset:3px}.me-h .fc86 .av{width:96px;height:96px;font-size:34px}.me-h .fc86-c{width:34px;height:34px;bottom:0;inset-inline-end:0}.me-h .fc86-c svg{width:18px;height:18px}
+.f86{position:fixed;inset:0;z-index:80;background:#000000b8;display:flex;flex-direction:column;justify-content:flex-end;color:#f6f2f3;animation:f86 .2s}@keyframes f86{from{opacity:0}}.f86-s{width:100%;max-width:460px;margin:0 auto;padding:26px 24px calc(20px + env(safe-area-inset-bottom));background:#171519;border-radius:30px 30px 0 0;display:grid;gap:10px}.f86 label.btn2{display:flex;align-items:center;justify-content:center;cursor:pointer}
+.f86.cr{background:#0b0a0c}.f86-t{position:relative;flex:1;overflow:hidden;touch-action:none;cursor:grab}.f86-t img{position:absolute;top:50%;left:50%;max-width:none;user-select:none;-webkit-user-drag:none}.f86-t::after{content:"";position:absolute;left:50%;top:50%;width:min(76vw,310px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 2000px #0b0a0ccf;outline:2px solid #ffffffb0;pointer-events:none}.f86-z{direction:ltr;width:min(76vw,310px);margin:0 auto;padding:20px 0 6px}.f86-z input{width:100%;height:32px;accent-color:var(--red)}.f86-b{display:flex;gap:12px;width:100%;max-width:460px;margin:0 auto;padding:12px 24px calc(26px + env(safe-area-inset-bottom))}.f86-b>*{flex:1;margin:0}
+@media(min-width:700px){.f86{justify-content:center}.f86-s{border-radius:28px;max-width:380px;padding:24px}.f86.cr{padding:6vh 0}}
+
 /* v84: no frame around a field while it is being filled */
 body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea):is(:focus,:focus-visible){outline:0!important;box-shadow:none!important;border-color:var(--line)!important}body :is(.field,select):focus{background-color:color-mix(in srgb,currentColor 9%,transparent)}
 /* v84: a choice is marked by its fill, never by a frame */

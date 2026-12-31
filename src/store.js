@@ -220,6 +220,7 @@ export async function wipe() {
       await b.commit();
     }
   }
+  await f.deleteDoc(f.doc(db, "users", uid, "coach", "face")).catch(() => {});
   meta();
 }
 
@@ -375,8 +376,21 @@ export async function loadFromCoach() {
   if (!cloud) return { plan: null, menu: null, chat: null };
   const { f, db } = F;
   const doc = async (name) => { const d = await f.getDoc(f.doc(db, "users", uid, "coach", name)).catch(() => null); return d?.exists() ? d.data() : null; };
-  const [plan, menu, chat, checkin, recipes, brand, account] = await Promise.all([doc("plan"), doc("menu"), doc("chat"), doc("checkin"), doc("recipes"), doc("brand"), doc("account")]);
-  return { plan, menu, chat, checkin, recipes, brand, account };
+  const [plan, menu, chat, checkin, recipes, brand, account, face] = await Promise.all([doc("plan"), doc("menu"), doc("chat"), doc("checkin"), doc("recipes"), doc("brand"), doc("account"), doc("face")]);
+  return { plan, menu, chat, checkin, recipes, brand, account, face };
+}
+
+// The trainee's profile photo: users/{trainee}/coach/face. Both the trainee and the linked coach may write it; the last one wins.
+export async function loadFace(traineeUid) {
+  if (!cloud || isDemoUid(traineeUid)) return null;
+  const { f, db } = F;
+  const d = await f.getDoc(f.doc(db, "users", traineeUid, "coach", "face"));
+  return d.exists() ? d.data() : null;
+}
+export async function saveFace(traineeUid, src) {
+  if (!cloud || isDemoUid(traineeUid)) return;
+  const { f, db } = F;
+  await f.setDoc(f.doc(db, "users", traineeUid || uid, "coach", "face"), { src, updated: new Date().toISOString() });
 }
 
 // Trainee side: the state of the link to a coach. `pending` is an invite for this email that the trainee has not
