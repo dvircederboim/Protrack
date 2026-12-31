@@ -9,7 +9,7 @@ import { waRoute, waTick, Wa } from "./wa.js";
 import { statsRoute, statsSetup, Stats } from "./stats.js";
 export { Foods, Limiter, Notif, Wa, Stats };
 
-const ORIGINS = ["https://dvircederboim.github.io", "http://localhost:5173", "http://localhost:4173"];
+const ORIGINS = ["https://dvircederboim.github.io", "https://app.protrackil.co.il", "http://localhost:5173", "http://localhost:4173"];
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const fromB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 

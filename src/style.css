@@ -2091,3 +2091,18 @@ body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,t
 .nt84 button:focus-visible{outline:0!important;background-color:color-mix(in srgb,currentColor 18%,transparent)}.nt84 :is(.p,.on):focus-visible{background-color:color-mix(in oklab,var(--b) 84%,#fff)}
 .nt84 .rdo .x{place-items:normal;border-radius:0;color:inherit;font-size:inherit}.nt84 .tgl{margin:0}
 .nt84 :is(input,textarea):focus{background-color:color-mix(in srgb,currentColor 12%,transparent)}
+
+/* v85: opening a coach account from an invite, the first entry, and the owner's invite page */
+.h85{position:fixed;inset:0;z-index:40;overflow-y:auto;display:flex;flex-direction:column;color:#f6f2f3;background:radial-gradient(110% 34% at 50% 0,color-mix(in oklab,var(--red) 24%,#0b090b),transparent),#0b090b}
+.h85 form{width:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;gap:0;padding:calc(18px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
+.h85-l{display:flex;align-items:center;justify-content:center;gap:9px;font-size:19px;font-weight:600;direction:ltr}.h85-l img{width:26px;height:26px;border-radius:7px}
+.h85 h1{font-size:29px;font-weight:500;text-align:center;margin:28px 0 0;line-height:1.15}.h85 form>p{text-align:center;color:#c6c0c4;font-size:16px;margin:6px 0 22px}
+.h85 label,.inv85 label{display:block;font-size:14px;color:#c6c0c4;margin-bottom:14px}
+.h85 input,.inv85 input{display:block;width:100%;height:52px;border-radius:16px;background:#ffffff0f;border:1px solid #ffffff1c;padding:0 16px;margin-top:6px;font-size:16px;color:#fff;outline:0}.h85 input:focus,.inv85 input:focus{background:#ffffff1f;outline:0;box-shadow:none;border-color:#ffffff1c}
+.h85 input::placeholder{color:#8f888e}.h85 #lPw::placeholder{direction:rtl;text-align:right}
+.h85 form>.h85-e{color:color-mix(in oklab,var(--red) 45%,#fff);font-size:14px;margin:0 0 8px;min-height:21px}
+.h85 .btn{height:58px;min-height:58px;border-radius:29px;font-size:18px;font-weight:600;flex:none}
+.h85-g,.h85-k{display:flex;align-items:center;justify-content:center;text-align:center}.h85-g{height:52px;flex:none;border-radius:26px;border:1px solid #ffffff1c;font-weight:500;font-size:16px;margin-top:10px}.h85-k{height:46px;flex:none;color:#a29ba0;font-size:15px;margin-top:4px}
+.h85.dn .h85-k{width:100%}.h85.dn{justify-content:flex-end;padding:40px max(26px,50vw - 204px) calc(34px + env(safe-area-inset-bottom))}.h85.dn h1{font-size:36px;font-weight:300;text-align:start;line-height:1.12;margin:0}.h85.dn p{color:#c6c0c4;font-size:17px;line-height:1.5;margin:12px 0 28px}
+.lg85{width:120px;height:120px;margin:auto;flex:none;fill:none;stroke-width:14;stroke-linecap:round;stroke-linejoin:round}
+.inv85{max-width:460px;margin-top:22px}.inv85-t{white-space:pre-line;font-size:16px;line-height:1.55;margin:22px 0 28px;overflow-wrap:anywhere}.inv85-t bdi{color:var(--t2)}.inv85 .btn{display:flex;align-items:center;justify-content:center}
