@@ -39,8 +39,14 @@ const WALK = async (screens, SKIP) => {
   const press = async (e) => { try { e.click(); } catch (x) { out.push("error " + x.message); } await wait(); };
   let anim = [];
   document.addEventListener("animationstart", (e) => { if (e.target.matches?.(".sheet,.sheet>div,#app>.wrap")) anim.push(e.target.className || "sheet"); }, true);
+  // the sheet's own opening animation has to be over first, however slow the machine is
+  const frame = () => new Promise((r) => requestAnimationFrame(() => r())), settled = async () => {
+    await wait(40); await frame(); await frame();
+    await Promise.race([Promise.allSettled([root.querySelector(".sheet"), root.querySelector(".sheet>div")].flatMap((e) => e?.getAnimations() || []).map((a) => a.finished)), wait(3000)]);
+    await frame();
+  };
   const inSheet = async (from) => {
-    const kind = t.kind(); sheets.add(kind); await wait(60);
+    const kind = t.kind(); sheets.add(kind); await settled();
     const keys = [...root.querySelectorAll("button[data-act],input[type=checkbox]")].filter(shown).map((e) => [e.dataset.act || "", e.dataset.arg || "", e.id]).filter((k) => !skip.test(k[0])).slice(0, 14);
     for (const [a, g, id] of keys) {
       const e = [...root.querySelectorAll("button[data-act],input[type=checkbox]")].find((x) => (x.dataset.act || "") === a && (x.dataset.arg || "") === g && x.id === id);
@@ -49,7 +55,7 @@ const WALK = async (screens, SKIP) => {
       box.scrollTop = 20; const top = box.scrollTop, high = box.scrollHeight; anim = [];
       await press(e);
       if (t.kind() !== kind) { if (t.kind() === null) return; continue; }
-      choices++; await wait(20);
+      choices++; await frame(); await frame();
       const why = !sh.isConnected ? "rebuilt" : !box.isConnected ? "panel rebuilt" : anim.length ? "animated again" : box.scrollHeight >= high && box.scrollTop < top ? "jumped to the top" : "";
       if (why) out.push(`${from} > sheet ${kind}: ${a || id}:${g} ${why}`);
     }
@@ -105,7 +111,7 @@ async function run(role, width) {
       else if (m.method === "Fetch.requestPaused") { const local = /^(http:\/\/127\.0\.0\.1|data:|blob:)/.test(m.params.request.url); send(local ? "Fetch.continueRequest" : "Fetch.failRequest", { requestId: m.params.requestId, ...(local ? {} : { errorReason: "BlockedByClient" }) }); } };
     const send = (method, params = {}) => new Promise((r) => { pend[++id] = r; ws.send(JSON.stringify({ id, method, params })); });
     const ev = async (expression) => { const r = (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result; if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
-    await send("Runtime.enable"); await send("Page.enable"); await send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+    await send("Runtime.enable"); if (process.env.SLOW) await send("Emulation.setCPUThrottlingRate", { rate: +process.env.SLOW }); await send("Page.enable"); await send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
     await send("Emulation.setDeviceMetricsOverride", { width, height: 860, deviceScaleFactor: 1, mobile: width < 700 });
     await send("Page.navigate", { url: base });
     for (let i = 0; i < 150 && !(await ev("!!window.__t").catch(() => false)); i++) await sleep(200);
