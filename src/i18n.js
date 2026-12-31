@@ -11,10 +11,11 @@ const exact = new Map();
 let pats = [];
 const loaded = new Set();
 
-function addDict(d) {
+function addDict(d, first) {
   // the main dictionary was loaded first; later ones (recipes, exercises) only add what it does not already say
   for (const [k, v] of Object.entries(d.x || {})) if (!exact.has(k)) exact.set(k, v);
-  for (const [re, en, k] of d.p || []) pats.push([new RegExp("^" + re + "$"), en, k || 0]);
+  const p = (d.p || []).map(([re, en, k]) => [new RegExp("^" + re + "$"), en, k || 0]);
+  pats = first ? [...p, ...pats] : [...pats, ...p];
 }
 const norm = (s) => s.replace(/\s+/g, " ").trim();
 
@@ -100,10 +101,20 @@ function start() {
         else if (r.type === "attributes") attrs(r.target);
       }
     } finally {
-      obs.observe(document.body, OPTS);
+      seeAll();
     }
   });
-  obs.observe(document.body, OPTS);
+  seeAll();
+}
+// Shadow roots (the coach's desktop) are invisible to an observer on the body, so each one is added by hand.
+const ROOTS = [];
+const seeAll = () => { obs.observe(document.body, OPTS); for (const r of ROOTS) obs.observe(r, OPTS); };
+export async function watchRoot(r) {
+  if (LANG !== "en") return;
+  ROOTS.push(r);
+  r.childNodes.forEach(doNode);
+  if (obs) obs.observe(r, OPTS);
+  await loadDict("desk");
 }
 const OPTS = { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS };
 
@@ -112,13 +123,14 @@ const DICTS = {
   main: () => import("./i18n-en.js"),
   recipes: () => import("./i18n-recipes-en.js"),
   exercises: () => import("./i18n-exercises-en.js"),
+  desk: () => import("./i18n-desk-en.js"),
 };
 export async function loadDict(name) {
   if (LANG !== "en" || loaded.has(name)) return;
   loaded.add(name);
   const mod = await DICTS[name]();
-  addDict(mod.default);
-  if (obs) doNode(document.body);
+  addDict(mod.default, name === "desk");
+  if (obs) { doNode(document.body); for (const r of ROOTS) r.childNodes.forEach(doNode); }
 }
 export const ready = (async () => {
   if (LANG !== "en") return;

@@ -2,7 +2,9 @@ import "./style.css";
 import * as store from "./store.js";
 import { empty } from "./store.js";
 import { buildPlan, splitLabel, scheme } from "./plan.js";
-import { LANG, LOC, tr, setLang, loadDict, ready as I18N_READY } from "./i18n.js";
+import { Muscles } from "./muscles.js";
+import { musclesOf } from "./muscle-exercises.js";
+import { LANG, LOC, tr, setLang, loadDict, watchRoot, ready as I18N_READY } from "./i18n.js";
 
 const APP_VERSION = "1.0.0";
 let user = null;
@@ -2701,7 +2703,7 @@ function pal20Render(){const L=pal20Items();pal20.i=Math.min(pal20.i,Math.max(0,
  inp.onkeydown=e=>{if(e.isComposing)return;const n=pal20Items().length;if(e.key==="ArrowDown"){e.preventDefault();pal20.i=(pal20.i+1)%Math.max(1,n);pal20Render()}else if(e.key==="ArrowUp"){e.preventDefault();pal20.i=(pal20.i-1+n)%Math.max(1,n);pal20Render()}else if(e.key==="Enter"){e.preventDefault();if(n)A.pal20Go(pal20.i)}else if(e.key==="Escape"){e.preventDefault();modal=null;renderModal();document.querySelector(".pal20-b")?.focus()}}}
 A.pal20Open=()=>{if(role!=="coach")return;pal20={q:"",i:0};modal={t:"pal20"};renderModal()};
 A.pal20Go=i=>{const x=pal20Items()[+i];modal=null;renderModal();if(x)x.go()};
-document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&(e.key==="k"||e.key==="K"||e.key==="ל")&&role==="coach"){e.preventDefault();modal?.t==="pal20"?(modal=null,renderModal()):A.pal20Open()}});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&(e.key==="k"||e.key==="K"||e.key==="ל")&&role==="coach"&&!D83?.live){e.preventDefault();modal?.t==="pal20"?(modal=null,renderModal()):A.pal20Open()}});
 const _nav20=nav;nav=function(){let h=_nav20();if(role==="coach"&&isDesk()){h=h.replace(/(<div class="dk-brand"><i><\/i>ProTrack<\/div>)/,`$1<button class="pal20-b" data-act="pal20Open" aria-label="חיפוש מהיר">${ic("search")}<span>חיפוש</span><kbd>Ctrl K</kbd></button>`);
  h=h.replace(/(<button class="[^"]*" data-act="go" data-arg="messages"[^]*?<\/button>)/,`$1<button class="${view==="auto"?"on":""}" data-act="go" data-arg="auto"${view==="auto"?' aria-current="page"':""}>${ic("zap")}<span>אוטומציות</span></button>`)}return h};
 const _me20=V.me;V.me=function(){const h=_me20();if(role!=="coach"||isDesk())return h;return h.replace('<div class="c19-ml">',`<div class="c19-ml"><button class="card c19-mlb" data-act="go" data-arg="auto">${ic("zap")}<b>אוטומציות</b><span class="m40">${ic("left")}</span></button>`)};
@@ -4065,7 +4067,7 @@ function nm74(t){const n=(t.name||"").trim();if(ce74.nm==="none"||!n)return"";if
 function card74(){const t=trainees.find(x=>x.email===ce74.em);if(!t)return"";const r=RS74[ce74.em]||{},s=st74(t)||{},ph=ce74.ph||{},B=cardC74(),e=ce74;
  const wk=s.wk||"",d=s.d!=null?s.d:null,res=d!=null?`<bdi dir="ltr">${d>0?"+":"−"}${Math.abs(d).toFixed(1)}</bdi> ק״ג`:"",name=nm74(t),a=r.w1?.kg??"",b=r.w0?.kg??"";
  const P=(img,lab,kg)=>`<div class="ph c74-ph">${img?`<img alt="" src="${esc(img)}">`:`<span class="c74-np">אין תמונה</span>`}<em>${lab}</em><span class="kg">${kg!==""?`${kg}`:""}</span></div>`;
- const L=B.logo?`<img class="lg" alt="" src="${esc(B.logo)}">`:`<span class="lgph">${esc(e.biz||"הלוגו שלך")}</span>`;
+ const L=B.logo?`<img class="lg" alt="" src="${esc(B.logo)}">`:`<span class="lgph">${esc(e.biz||S.settings.cardBrand?.biz||"הלוגו שלך")}</span>`;
  const TT=e.title?`<div class="ttl">${esc(e.title)}</div>`:"";
  const who=name?`התהליך של ${esc(name)} · `:"",wks=wk?`${wk} שבועות`:"";
  const T={
@@ -4377,6 +4379,146 @@ Object.assign(A,{ver80(){const n=Date.now();vt80=[...vt80.filter(t=>n-t<3000),n]
  async cp80(){try{await navigator.clipboard.writeText(user?.uid||"");toast("הועתק")}catch(e){toast("לא הצלחנו להעתיק")}}});
 const _rm80=renderModal;renderModal=function(){if(modal?.t!=="chk80")return _rm80();
  mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="בדיקת חשבון"><h3>בדיקת חשבון</h3><p class="s13 m40 mt12">מזהה החשבון המחובר</p><p class="s14 mt4" dir="ltr" style="text-align:start;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all">${esc(user?.uid||"—")}</p><p class="s13 m40 mt12">תשובת השירות</p><p class="s14 mt4" role="status">${modal.s}</p><button class="btn mt16" data-act="cp80">העתקת המזהה</button><button class="ghost mt8" data-act="close">סגירה</button></div></div>`};
+/* ================= v82: muscle map. The coach sees and corrects the muscles of every exercise; the trainee sees them before and during the workout =================
+   What the coach changed is kept in S.settings.mus82 = {exercise name: [region ids]}, never inside the exercise. A sent plan carries mus = the same kind of list
+   for its own exercises, so the trainee's phone does not need the big library. The mapping is illustrative (exercise name + library category), not a medical one. */
+const musRow82=n=>XL76.rows?.find(r=>r[0]===n),musAuto82=(n,cat)=>{const r=musRow82(n),x=extInfo(n);return musclesOf(n,r?.[2]||x?.muscles||cat||(S.custom||[]).find(e=>e.name===n)?.muscles||"",r?.[1]||x?.en||(S.custom||[]).find(e=>e.name===n)?.en||"")};
+const musOf82=(n,cat)=>(role==="coach"?S.settings.mus82?.[n]:S.coachPlan?.mus?.[n])||musAuto82(n,cat);
+const musMap82=(l,c="",pick)=>`<muscle-map class="${c}" lang="${LANG}"${pick?" pick":""} selected-ids="${l.join()}"></muscle-map>`,musNames82=l=>Muscles.names(l,LANG).join(", ");
+const _send82=sendPlanTo;sendPlanTo=function(t,plan,tplId){const mus={};Object.values(plan?.workouts||{}).forEach(w=>(w.exercises||[]).forEach(e=>{if(e.name)mus[e.name]=musOf82(e.name,e.muscles)}));return _send82(t,{...plan,mus},tplId)};
+/* coach: the figure beside the plan. It follows the row being edited, without drawing the page again */
+let musSel82=null;
+const musEx82=()=>{const l=ped?.plan?curEx()?.exercises||[]:[];return l.includes(musSel82)?musSel82:null};
+function musBox82(){const l=curEx().exercises,e=musEx82(),ids=e?musOf82(e.name,e.muscles):[...new Set(l.flatMap(x=>musOf82(x.name,x.muscles)))];
+ return`<b class="s14">${e?esc(e.name):"השרירים באימון"}</b>${musMap82(ids)}${e?`<p class="s13 m55 mm-n">${ids.length?musNames82(ids):"אין לתרגיל הזה שרירים במאגר"}</p><button class="btn2" data-act="mus82">${ids.length?"שינוי השרירים":"בחירת שרירים"}</button>`:l.length?"":`<p class="s13 m40">השרירים יסומנו כאן אחרי שמוסיפים תרגיל.</p>`}`}
+function musDraw82(){const b=document.getElementById("mus82");if(!b||!ped?.plan)return;const e=musEx82(),l=curEx().exercises,m=b.querySelector("muscle-map"),ids=e?musOf82(e.name,e.muscles):[...new Set(l.flatMap(x=>musOf82(x.name,x.muscles)))];
+ m?.setAttribute("selected-ids",ids.join());const t=document.createElement("div");t.innerHTML=musBox82();const nm=t.querySelector("muscle-map");if(m&&nm)nm.replaceWith(m);b.replaceChildren(...t.childNodes);
+ document.querySelectorAll(".c4-exl>.c4-ex").forEach((r,i)=>r.classList.toggle("mm-on",!!e&&l[i]===e))}
+const _wBody82=wBody;wBody=function(full){const h=_wBody82(full);if(!XL76.rows&&!XL76.loading&&!XL76.err&&curEx().exercises.some(e=>!extInfo(e.name)&&!S.settings.mus82?.[e.name]))xload76();
+ return full?h:h.replace('<div class="c4-exl','<div id="mus82" class="mm-b">'+musBox82()+'</div><div class="c4-exl')};
+const _tPlan82=tPlan;tPlan=function(t){return _tPlan82(t).replace('<aside class="c4-lib">',()=>'<aside class="c4-lib"><div id="mus82" class="mm-b">'+musBox82()+"</div>")};
+const _plans82=V.plans;V.plans=function(){const h=_plans82.apply(this,arguments);return!ped?.plan||h.includes('id="mus82"')?h:h.replace('<aside class="c4-lib">',()=>'<aside class="c4-lib"><div id="mus82" class="mm-b">'+musBox82()+"</div>")};
+const musPick82=e=>{if(musSel82===e)return;musSel82=e;musDraw82()};
+const musAt82=el=>{const r=el.closest?.(".c4-exl>.c4-ex");return r&&ped?.plan?curEx()?.exercises[[...r.parentElement.children].indexOf(r)]:null};
+document.addEventListener("focusin",e=>{const x=musAt82(e.target);if(x)musPick82(x)});
+document.addEventListener("click",e=>{if(!document.getElementById("mus82")||modal)return;const x=musAt82(e.target);if(x)musPick82(x);else if(musSel82&&e.target.isConnected&&!e.target.closest("#mus82,.sheet"))musPick82(null)});
+/* coach: choosing the muscles of one exercise, on the figure or by name */
+const MG82=[["חזה","chest serratus"],["כתפיים","front-delt side-delt rear-delt"],["ידיים","biceps triceps forearms"],["בטן","abs obliques"],["גב","traps upper-back lats lower-back"],["ארבע ראשי","rectus-femoris outer-quad inner-quad"],["ירך","hamstrings adductors"],["ישבן","glutes glute-med"],["שוקיים","calves soleus shins"]].map(([n,r])=>[n,r.split(" ")]);
+function musSet82(l){const{name,cat}=modal,o={...(S.settings.mus82||{})},a=musAuto82(name,cat);
+ if(l&&(l.length!==a.length||l.some(i=>!a.includes(i))))o[name]=l;else delete o[name];S.settings.mus82=o;store.meta();musSheet82();musDraw82()}
+function musSheet82(){const r=mroot.querySelector(".mm-d");if(!r)return;const l=musOf82(modal.name,modal.cat);r.querySelector("muscle-map").setAttribute("selected-ids",l.join());
+ r.querySelectorAll('[data-act="musT82"]').forEach(b=>{const on=b.dataset.arg?l.includes(b.dataset.arg):false;b.classList.toggle("on",on);if(b.dataset.arg)b.setAttribute("aria-pressed",on);else b.disabled=!l.length});
+ r.querySelectorAll('[data-act="musG82"]').forEach(b=>b.setAttribute("aria-pressed",MG82[b.dataset.arg][1].every(i=>l.includes(i))));
+ r.querySelector('[data-act="musA82"]').hidden=!S.settings.mus82?.[modal.name]}
+const _rm82=renderModal;renderModal=function(){if(modal?.t!=="mus82")return _rm82();const nm=modal.name,l=musOf82(nm,modal.cat);
+ mroot.innerHTML=`<div class="sheet mm-sh"><div role="dialog" aria-modal="true" aria-label="השרירים בתרגיל"><h3>${esc(nm)}</h3><div class="mm-d"><div class="mm-f">${musMap82(l,"",1)}</div><div class="mm-g">${MG82.map(([n,r],i)=>`<div class="mm-l"><button data-act="musG82" data-arg="${i}" aria-pressed="false">${n}</button><div class="chips">${r.map(id=>`<button class="chip sm" data-act="musT82" data-arg="${id}" aria-pressed="false">${esc(Muscles.by[id][LANG])}</button>`).join("")}</div></div>`).join("")}</div>
+ <div class="mm-e"><button class="btn2" data-act="musT82" data-arg="">ניקוי</button><button class="btn2" data-act="musA82">חזרה לברירת המחדל</button><button class="btn2" data-act="musP82">שמירת תמונה</button><button class="btn" data-act="close">סיום</button></div></div></div></div>`;musSheet82()};
+Object.assign(A,{mus82(){const e=musEx82();if(!e)return;pedSync();modal={t:"mus82",name:e.name,cat:e.muscles||""};renderModal()},
+ musT82(i){const l=musOf82(modal.name,modal.cat);musSet82(!i?[]:l.includes(i)?l.filter(x=>x!==i):[...l,i])},
+ musG82(g){const r=MG82[g][1],l=musOf82(modal.name,modal.cat);musSet82(r.every(i=>l.includes(i))?l.filter(i=>!r.includes(i)):[...new Set([...l,...r])])},
+ musA82(){musSet82(null)},
+ async musP82(){const n=modal.name;try{const u=URL.createObjectURL(await Muscles.png(musOf82(n,modal.cat))),a=document.createElement("a");a.href=u;a.download=n.replace(/[\\/:*?"<>|]/g," ")+".png";a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(e){toast("התמונה לא נשמרה. אפשר לנסות שוב.")}}});
+document.addEventListener("muscle-toggle",e=>{if(modal?.t==="mus82")A.musT82(e.detail.id)});
+/* trainee: the whole workout before it starts, a small figure beside the exercise during it, a large one with the names in the exercise sheet */
+const _detail82=V.detail;V.detail=function(){const h=_detail82.apply(this,arguments),l=[...new Set((prog(arg)?.exercises||[]).flatMap(e=>musOf82(e.name,e.muscles)))];return l.length?h.replace('<div class="stack mt16">',()=>musMap82(l,"mm-w")+'<div class="stack mt16">'):h};
+const _sess82=V.session;V.session=function(){const h=_sess82.apply(this,arguments),c=sess?.sets.find(s=>!s.done);if(!c)return h;const l=musOf82(c.exerciseName,c.muscles);if(!l.length)return h;
+ return h.replace(/<div class="card ws-card">(<h2>[\s\S]*?<\/h2>)(<div class="ws-tags">[\s\S]*?<\/div>)/,(_,a,b)=>`<div class="card ws-card"><div class="mm-h"><div>${a}${b}</div><button class="mm-s" data-act="info" data-arg="${esc(c.exerciseName)}" aria-label="השרירים בתרגיל: ${esc(musNames82(l))}">${musMap82(l)}</button></div>`)};
+const _info82=infoHtml;infoHtml=function(n){const h=_info82(n),l=musOf82(n,byName(n)?.muscles);if(!l.length)return h;const m=`<div class="mm-i">${musMap82(l)}<p>${esc(musNames82(l))}</p></div>`,k=h.indexOf('<div class="grid2');return k<0?h+m:h.slice(0,k)+m+h.slice(k)};
+
+/* ================= v83: the coach's desktop. The screens live in src/desk (a shadow root: their styles and the phone's never touch); this block is the only bridge.
+   Views the new desktop doesn't draw itself (exercise library, WhatsApp, notifications, result card...) are the app's own pages, shown in the same frame through a slot. ================= */
+/* opening hours: a range list per day. "08:00-20:00" strings, because Firestore has no lists inside lists. days/from/to stay filled for older phones */
+const hr83=a=>a?.hr?.length===7?a.hr.map(d=>({on:!!d.on,r:(d.r||[]).map(x=>x.split("-"))})):[...Array(7)].map((_,i)=>({on:(a?.days||[0,1,2,3,4]).includes(i),r:[[a?.from||"08:00",a?.to||"20:00"]]}));
+const _av83=availNow;availNow=function(a){if(!a?.on||!a.hr)return _av83(a);const H=hr83(a).map(d=>d.on?d.r.filter(r=>r[0]<r[1]).sort((x,y)=>x[0]<y[0]?-1:1):[]),n=new Date(),t=n.toTimeString().slice(0,5);if(H[n.getDay()].some(r=>t>=r[0]&&t<r[1]))return null;
+ for(let i=0;i<8;i++){const d=(n.getDay()+i)%7,r=H[d].find(r=>i||r[0]>t);if(r)return i===0?`היום ב-${r[0]}`:i===1?`מחר ב-${r[0]}`:`ביום ${DOW[d]}׳ ב-${r[0]}`}return"בקרוב"};
+/* weekly check-in: the coach's own questions, beside the six ready ones. q (the ready ones that are on) stays for older phones */
+const CKT83={mood:"scale",sleep:"num",hunger:"pick",kg:"num",energy:"scale",note:"text"},HU83={low:"נמוך",mid:"בינוני",high:"גבוה"};
+const ckq83=()=>{const c=ckCfg21();return{day:c.day,qs:(c.qs||CKQ21.map(([k,l])=>({id:k,q:l,t:CKT83[k],on:c.q.includes(k),o:k==="hunger"?"נמוך, בינוני, גבוה":""}))).map(q=>({...q}))}};
+const _ckQs83=ckQs21;ckQs21=function(){const c=S.coachCheckin;return c?.qs?c.qs.filter(q=>q.on&&q.q).map(q=>{const b=CKQ21.find(x=>x[0]===q.id);return b&&b[1]===q.q&&CKT83[q.id]===q.t?b:[q.id,q.q,"c83",1,q]}):_ckQs83()};
+const _ckH83=ck20Html;ck20Html=function(){const m=modal,qs=ckQs21(),st=m.step||0,x=qs[st];if(x?.[2]!=="c83"){const h=_ckH83();return st<qs.length-1?h.replace('data-act="ck20Save">',`data-act="ck83N" data-arg="note">`):h}
+ const[k,q,,,o]=x,b=(v,l)=>`<button class="${m.a[k]==v?"on":""}" data-act="ck83A" data-arg="${esc(k+":"+v)}"><b>${esc(l)}</b></button>`,last=st===qs.length-1;
+ return`<p class="s12 m40">צ׳ק־אין שבועי · שאלה ${st+1} מתוך ${qs.length}</p><span class="bar mt8" style="display:block"><i style="width:${(st+1)/qs.length*100}%"></i></span><h3 class="ck20-q">${esc(q)}</h3>${o.t==="scale"?`<div class="ck20-o">${[1,2,3,4,5].map(v=>b(v,v)).join("")}</div>`:o.t==="yes"?`<div class="ck20-o">${b("כן","כן")}${b("לא","לא")}</div>`:o.t==="pick"?`<div class="ck20-o">${String(o.o||"").split(",").map(s=>s.trim()).filter(Boolean).map(s=>b(s,s)).join("")}</div>`:o.t==="num"?`<input id="ck83i" class="field mt16" type="number" inputmode="decimal" dir="ltr" value="${esc(m.a[k]??"")}" aria-label="${esc(q)}">`:`<textarea id="ck83i" class="field mt12" rows="3" placeholder="לא חובה" aria-label="${esc(q)}">${esc(m.a[k]||"")}</textarea>`}${["num","text"].includes(o.t)||o.t==="pick"&&!String(o.o||"").trim()?`<button class="btn mt12" data-act="ck83N" data-arg="${esc(k)}">${last?"שליחה":"הבא"}</button>`:""}<button class="ghost" data-act="close">אחר כך</button>`};
+const ckNx83=()=>{modal.step++;modal.step>=ckQs21().length?A.ck20Save():renderModal()};
+Object.assign(A,{ck83A(v){const i=v.indexOf(":"),x=v.slice(i+1);modal.a[v.slice(0,i)]=x!==""&&!isNaN(+x)?+x:x;ckNx83()},ck83N(k){const e=document.getElementById(k==="note"&&document.getElementById("ck20t")?"ck20t":"ck83i"),v=(e?.value||"").trim();if(v)modal.a[k]=e.type==="number"?+v:v;ckNx83()}});
+const ckRow83=(c,a)=>c.filter(q=>a[q.id]!=null&&a[q.id]!=="").map(q=>[q.q,(q.id==="hunger"&&HU83[a.hunger])||(q.t==="scale"?`${a[q.id]} מתוך 5`:a[q.id])]);
+const _ckS83=A.ck20Save;A.ck20Save=function(){const a={...modal.a},c=S.coachCheckin?.qs,n0=S.messages?.length||0;if(!c)return _ckS83.apply(this,arguments);const keep=a.note;const r=_ckS83.apply(this,arguments),m=S.messages?.[0];if(m?.kind==="checkin"&&S.messages.length>n0){if(keep&&!m.ck.note)m.ck.note=keep;m.text="צ׳ק־אין שבועי · "+ckRow83(c,m.ck).map(x=>x.join(" ")).join(" · ");store.put("messages",m)}return r};
+/* an automation aimed at a goal follows the goal chosen in the trainee's card */
+const _aud83=aud20;aud20=function(r){const f=_aud83(r),x=AU20().rules[r.id]?.aud;return x?.m==="goal"?t=>t.goalKey===x.g||f(t):f};
+/* a menu changed for one person says so */
+const _mo83=menuOut;menuOut=function(m,id){return{..._mo83(m,id),...(m.custom!=null?{custom:!!m.custom}:{})}};
+const full83=new WeakSet;let D83=null,H83=null,C83=null,last83="";const once83={};
+const later83=(k,f,ms=700)=>{clearTimeout(once83[k]?.t);once83[k]={f,t:setTimeout(()=>{delete once83[k];f()},ms)}};
+addEventListener("pagehide",()=>Object.keys(once83).forEach(k=>{const o=once83[k];clearTimeout(o.t);delete once83[k];o.f()}));
+const meta83=()=>later83("meta",()=>store.meta());
+const VW83={overview:"overview",trainees:"trainees",ctrainee:"trainee",plans:"plans",menus:"menus",calendar:"calendar",wins:"wins",payments:"payments",messages:"messages",newtr:"newtr",me:"prefs",auto:"prefs",meBrand:"prefs",meDocs:"prefs",meHours:"prefs"},ST83={auto:"אוטומציות",meBrand:"מיתוג",meDocs:"מסמכים לחתימה",meHours:"שעות זמינות"},TB83={plan:"תוכנית",menu:"תזונה",nut:"תזונה",pay:"תשלום",info:"פרטים",details:"פרטים"};
+const exMemo={k:"",l:[]},own83=()=>S.settings.cardBrand||(S.settings.cardBrand={});
+const X83={LANG,LOC,MEAS,GOALS,TY:TY19,foods:FOODS,
+ trainees:()=>trainees,data:t=>trData(t)||null,ready:()=>traineesLoaded&&(trainees.length>0||X83.loaded),loaded:false,payState,goalLbl,weekCount,plannedDays:p=>p?.cycle?new Set(p.cycle.flatMap(k=>p.workouts[k]?.days||[])).size||p.cycle.length:0,dayISO,daysBetween,dayKey,weekStart,
+ /* the lists load a light version; a trainee's page needs the rest: measures, photos, all weigh-ins */
+ full:t=>{const d=trData(t);if(!d||full83.has(d)||!t.traineeUid)return;full83.add(d);store.loadTraineeData(t.traineeUid).then(x=>{for(const k of["workouts","weights","meals","runs","measures","photos"])if(x[k])d[k]=x[k];render()}).catch(e=>{console.error(e)})},
+ tasks:()=>aitems28(),nextCheck:()=>nextCheck28(),mark:mark28,unmark:k=>{if(S.settings.attnDone)delete S.settings.attnDone[k];const L=log28();L.items=L.items.filter(x=>x.key!==k);store.meta()},think:()=>loadSummaries(),
+ evOn:evOn19,gOn:()=>!!gTok19,google:()=>S.settings.gcal19?.clientId?A.cal19Conn():toast("החיבור ל-Google עוד לא הוגדר"),
+ docs:t=>{if(!tdocs[t.email]){tdocs[t.email]={list:[],signs:[],wait:1};store.docsOfTrainee(t.traineeUid).then(r=>{tdocs[t.email]=r;render()}).catch(e=>{console.error(e);tdocs[t.email]={list:[],signs:[],err:1};render()})}return tdocs[t.email]},
+ greet:()=>{const h=new Date().getHours(),n=firstName();return`${h<5?"לילה טוב":h<12?"בוקר טוב":h<17?"צהריים טובים":h<21?"ערב טוב":"לילה טוב"}${n?`, ${esc(n)}`:""}`},todayStr,best:best32,prs:prs18,
+ checkin:t=>{const m=(trData(t)?.messages||[]).filter(m=>m.kind==="checkin"&&m.ck).sort((a,b)=>a.date<b.date?1:-1)[0];if(!m)return null;const a=ckRow83(ckq83().qs,m.ck);return a.length?{date:m.date,a}:null},
+ volume:ws=>ws.reduce((s,w)=>s+(w.exercises||[]).reduce((a,e)=>a+(e.sets||[]).reduce((b,x)=>b+(x.bodyweight?0:(+x.weight||0)*(+x.reps||0)),0),0),0),mealName:k=>MEAL_T[k]||"ארוחה",waNum:waNum23,uname:t=>t.username||store.usernameOf(t.email)||"",
+ unread:unreadTotal,me:()=>user?.displayName||store.usernameOf(user?.email)||"מאמן",uid:()=>user?.uid||"",modal:()=>!!modal||!!mroot.firstChild,err:errTxt,meta:()=>store.meta(),newId:uid,convos,preview:lastPreview,when:convoTime,
+ read:t=>{const ms=(trData(t)?.messages||[]).slice().sort((a,b)=>a.date<b.date?1:-1);if(!ms[0]||unreadOf(t)>4||t.msgRead&&ms[0].date<=t.msgRead)return;t.msgRead=ms[0].date;store.updateTrainee(t.email,{msgRead:t.msgRead}).catch(()=>{})},
+ send:(t,text)=>X83.push(t,{text}),ask:(t,p)=>X83.push(t,{kind:"pay",...p}),
+ push:async(t,o)=>{const m={id:uid(),date:new Date().toISOString(),...o};try{await chatSend(t,m)}catch(e){const c=trData(t)?.chat;if(c?.msgs)c.msgs=c.msgs.filter(x=>x.id!==m.id);throw e}if(chat.who===t.email&&chat.st&&!(chat.st.cm||[]).some(x=>x.id===m.id)){chat.st.cm=[...(chat.st.cm||[]),m];paint()}return m},
+ unsend:async(t,m)=>{const d=trData(t),msgs=(d?.chat?.msgs||[]).filter(x=>x.id!==m.id);await store.sendToTrainee(t.traineeUid,"chat",{msgs});if(d)d.chat={msgs,updated:new Date().toISOString()};if(chat.who===t.email&&chat.st){chat.st.cm=(chat.st.cm||[]).filter(x=>x.id!==m.id);paint()}},
+ paid:async t=>{const old={payment:t.payment,payments:t.payments||[]},base=t.payment?.paidUntil>dayISO()?new Date(t.payment.paidUntil):new Date();base.setMonth(base.getMonth()+1);const patch={payment:{...t.payment,paidUntil:dayISO(base)},payments:[...old.payments,{date:new Date().toISOString(),amount:+t.payment.amount}]};Object.assign(t,patch);
+  try{await store.updateTrainee(t.email,patch)}catch(e){Object.assign(t,old);throw e}pushAcct70(t);return async()=>{Object.assign(t,old);await store.updateTrainee(t.email,old);pushAcct70(t)}},
+ update:async(em,p,acct)=>{await store.updateTrainee(em,p);const t=trainees.find(x=>x.email===em);if(t&&(acct||"payShow"in p))pushAcct70(t)},
+ remove:async t=>{await store.removeTrainee(t.email);trainees=trainees.filter(x=>x.email!==t.email);delete tsum[t.email];if(tv.email===t.email)tv={email:null,status:null}},
+ meetAdd:(r,t)=>{const rec={id:uid(),where:"",...r};S.settings.meet19=[...M19(),rec].filter(x=>new Date(x.start)>Date.now()-60*864e5).sort((a,b)=>a.start<b.start?-1:1);store.meta();gInsert19(rec,t);return rec.id},
+ meetDel:id=>{const m=M19().find(x=>x.id===id);if(!m)return null;S.settings.meet19=M19().filter(x=>x.id!==id);store.meta();if(gTok19&&m.gid)g83(m.gid,"DELETE");return()=>{const r={...m};delete r.gid;S.settings.meet19=[...M19(),r].sort((a,b)=>a.start<b.start?-1:1);store.meta();gInsert19(r,trainees.find(x=>x.email===r.email))}},
+ meetMove:(id,start)=>{const m=M19().find(x=>x.id===id);if(!m)return;m.start=start;M19().sort((a,b)=>a.start<b.start?-1:1);store.meta();if(gTok19&&m.gid)g83(m.gid,"PATCH",{start:{dateTime:start},end:{dateTime:new Date(+new Date(start)+(m.dur||45)*6e4).toISOString()}})},
+ docAdd:t=>{arg=t.email;A.docAdd()},docView:(t,id)=>{arg=t.email;A.docView(id)},docSigned:(t,id)=>{arg=t.email;A.docSigned(id)},csv:()=>A.ex21Open(),legacy:v=>go(v),
+ at:(v,em)=>{view=Object.keys(VW83).find(k=>VW83[k]===v)||"overview";arg=em||null;if(v==="messages"){if(em)msg21=em}else if(chat.who&&chat.who!=="me")chatStop();app.innerHTML=""},
+ /* plans and menus */
+ cat:e=>catOf(e),mus:musOf82,musAuto:musAuto82,musIs:n=>!!S.settings.mus82?.[n],musSet:(n,l)=>{const o={...(S.settings.mus82||{})};if(l)o[n]=l;else delete o[n];S.settings.mus82=o;store.meta()},
+ exs:()=>{const k=[EXT.length,S.custom?.length||0].join();if(exMemo.k!==k){exMemo.k=k;exMemo.l=allEx()}return exMemo.l},exFind:(q,keep,max)=>{xload76();return xlSearch76(q,keep,max)},
+ exRec:e=>({name:e.name,muscles:e.muscles||catOf(e),sets:e.sets||3,reps:e.reps||10,repsLabel:e.repsLabel||"8-12",rest:e.rest??90,restLabel:e.restLabel||"",weight:e.weight==="bw"||(e.home&&!e.weight)?"bw":(typeof e.weight==="number"?e.weight:0),guide:safeUrl(e.guide||e.video||"")||"",note:""}),
+ exUse:e=>{if(!e.ext)return;const{ext,k,...rec}=e;S.custom=S.custom||[];if(!S.custom.some(x=>x.name===rec.name)){S.custom.push(rec);store.meta()}},
+ exNew:(name,muscles)=>{const e={name,muscles,home:false,sets:3,reps:10,repsLabel:"8-12",weight:0,rest:90,restLabel:"90 שנ׳",guide:"",custom:true};S.custom=[...(S.custom||[]),e];store.meta();return e},
+ prot:protein28,normMenu,tplPlans:()=>S.tplPlans||(S.tplPlans=[]),tplMenus:()=>S.tplMenus||(S.tplMenus=[]),setTpl:(P,l)=>{S[P?"tplPlans":"tplMenus"]=l;meta83()},genPlan,sendWork:(t,P,d,id)=>P?sendPlanTo(t,d,id):sendMenuTo(t,d,id),
+ recs:all=>{const h=hid63();return[...own63().map(r=>({i:r.id,n:r.name||"",k:+r.kcal||0,p:+r.p||0})),...(rlGet63()||[]).map(r=>({i:r.i,n:r.n,k:r.k,p:r.p,off:[...r.cat].every(c=>h.includes(c))})).filter(r=>all||!r.off)]},recsReady:()=>!!rlGet63(),
+ recImg:i=>{const o=own63().find(r=>r.id===i);if(o)return o.img||"";const r=(RL63||[]).find(r=>String(r.i)===String(i));return r&&!r.ni?rlImg63(r):""},recCats:()=>[...CATO63].map(c=>[c,CATN63[c],!hid63().includes(c)]),recCat:c=>A.rcHide63(c),recNew:()=>A.rc22New(),recOpen:i=>own63().some(r=>r.id===i)?A.rc22Open(i):A.rl63Open(i),
+ /* settings */
+ rules:()=>rules21().map(r=>{const u=AU20().rules[r.id]||{},a=u.aud||{};return{id:r.id,t:r.trig,n:+r.n||0,x:r.txt??(r.def?r.def.txt({name:"{שם}"},"{פרט}"):""),on:!!u.on,m:a.m||"all",g:a.g||"loss",e:a.e||[],own:r.custom?1:0}}),
+ ruleSave:r=>{const a=AU20();a.rules[r.id]={...(a.rules[r.id]||{}),on:!!r.on,aud:{m:r.m,g:r.g,e:r.e}};const v={trig:r.t,n:r.n,txt:r.x};if(r.own){a.custom=a.custom||[];const c=a.custom.find(x=>x.id===r.id);c?Object.assign(c,v,{h:null}):a.custom.push({id:r.id,h:null,...v})}else{const o=X83.rules().find(x=>x.id===r.id);if(o.x!==r.x||o.n!==r.n)a.edit={...(a.edit||{}),[r.id]:{...v,h:null}}}meta83()},
+ ruleDel:r=>{const a=AU20(),c=a.custom,u=a.rules[r.id];a.custom=(c||[]).filter(x=>x.id!==r.id);delete a.rules[r.id];meta83();return()=>{a.custom=c;a.rules[r.id]=u;meta83()}},
+ drafts:()=>drafts20().map(d=>({key:d.key,t:d.t,h:d.r.h,txt:d.txt})),draftDone:(k,o)=>{const d=AU20().done;if(o)d[k]=dayISO();else delete d[k];meta83()},
+ ckGet:ckq83,ckSet:c=>{S.settings.ck21={...ckCfg21(),day:c.day,qs:c.qs.map(q=>({id:q.id,q:q.q,t:q.t,on:!!q.on,o:q.o||""})),q:c.qs.filter(q=>q.on&&CKT83[q.id]).map(q=>q.id)};meta83()},ckSend:async()=>{const c={...ckCfg21(),qs:ckq83().qs};let n=0;for(const t of trainees.filter(t=>t.traineeUid))try{await store.sendToTrainee(t.traineeUid,"checkin",c);n++}catch(e){console.error(e)}return n},
+ hours:()=>{const a=S.settings.avail||{};return{on:!!a.on,msg:a.msg||"",hr:hr83(a)}},hoursSet:h=>{const d=h.hr.map((x,i)=>x.on?i:-1).filter(i=>i>=0),r=h.hr.filter(x=>x.on).flatMap(x=>x.r);S.settings.avail={on:h.on,msg:h.msg.trim(),hr:h.hr.map(x=>({on:!!x.on,r:x.r.map(y=>y.join("-"))})),days:d,from:r.map(x=>x[0]).sort()[0]||"08:00",to:r.map(x=>x[1]).sort().pop()||"20:00"};meta83();later83("avail",pushAvail,1200)},
+ brandSet:c=>{if(!okHex29(c))return;S.settings.brand=c;applyBrand29();meta83();later83("brand",()=>pushBrand29(c),900)},biz:()=>own83().biz||"",bizSet:v=>{own83().biz=v;meta83()},logo:()=>own83().logo||"",logoDel:()=>{const b=own83(),l=b.logo;b.logo=null;store.meta();return()=>{b.logo=l;store.meta()}},
+ logoPick:async()=>{const f=await pickFile2("image/png,image/jpeg");if(!f)return;const im=new Image(),u=URL.createObjectURL(f);try{im.src=u;await im.decode();const s=Math.min(1,320/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);own83().logo=c.toDataURL("image/png");store.meta()}finally{URL.revokeObjectURL(u)}},
+ install:()=>A.inst77(),legal:()=>A.legal66(),logout:()=>A.logout(),setLang:l=>A.setLang70(l),waOn:()=>{waLoad79();return!!wa79.ready},waTxt:()=>wa79.connected?"מחובר":"לא מחובר",nfOn:()=>!!nfOk77(),nfTxt:()=>nf70().on?"מופעל":"כבוי",own:()=>{stLoad80();return own80()},
+ lib:()=>{if(docLib===null&&!once83.lib){once83.lib={t:0,f(){}};loadDocLib().finally(()=>delete once83.lib)}return docLib},libView:i=>A.libView(i),libDel:i=>A.libDel(i),libUp:()=>uploadDoc(),
+ userTaken:u=>trainees.some(t=>(t.username||store.usernameOf(t.email))===u),wzMsg:d=>{const w0=wz;wz={d:{...d,msg:""}};try{return wzMsg()}finally{wz=w0}},
+ wzCreate:async(d,send)=>{const e=document.createElement("p");e.id="wzErr";e.hidden=true;document.body.append(e);wz=wzNew();Object.assign(wz.d,d);wz.step=4;const me=wz;try{await A.wzCreate(send?"send":"none");return me.done||{err:e.textContent}}finally{e.remove();wz=null}},
+ /* the thread of the open conversation is the app's live chat, in a slot. it is rebuilt only when the conversation changes or its own parts do; what is being typed stays */
+ after:s=>{if(s.v!=="messages"){if(last83){last83="";C83.innerHTML=""}return}const t=s.chat!=null&&D83?.cur();if(!t){C83.innerHTML="";last83="";return}msg21=arg=t.email;if(chat.who!==t.email){chat.painted=false;chatStart(t)}
+  const h=chatBox({search:false});if(h===last83&&C83.firstChild)return;const i=document.getElementById("c6txt"),same=C83.dataset.e===t.email,v=same?i?.value:"",f=same&&document.activeElement===i,p=i?.selectionStart;last83=h;C83.dataset.e=t.email;C83.innerHTML=h;const n=document.getElementById("c6txt");if(n&&v){n.value=v;upd8()}if(n&&f){n.focus({preventScroll:true});try{n.setSelectionRange(p,p)}catch(e){}}chat.painted=false;paint()}};
+const _pt83=paint;paint=function(){const r=_pt83.apply(this,arguments);if(D83?.live&&D83.S.v==="messages")later83("list",()=>D83.live&&D83.draw(),80);return r};
+const g83=(id,method,body)=>fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(id)}`,{method,headers:{Authorization:"Bearer "+gTok19,"Content-Type":"application/json"},body:body&&JSON.stringify(body)}).catch(()=>{});
+const _ls83=loadSummaries;loadSummaries=async function(){X83.loaded=true;return _ls83.apply(this,arguments)};
+/* choosing on the desktop never redraws the page: while it is shown, every render() of the app only updates it in place */
+/* the desktop's code is a file of its own, so phones never download it. if it can't be fetched, the previous desktop screens stay */
+let mk83=null,bad83=false;const get83=()=>get83.p||(get83.p=import("./desk/desk.js").then(m=>{mk83=m.createDesk;render()}).catch(e=>{console.error(e);bad83=true;render()}));if(isDesk())get83();
+const _r83=render;render=function(){const on=role==="coach"&&isDesk()&&!bad83&&!NONAV.has(view)&&view!=="tlink";
+ if(on&&!mk83){get83();return}
+ if(!on){if(H83&&app.parentNode===H83){H83.before(app);app.removeAttribute("slot");C83.innerHTML="";last83="";D83.live=false;H83.style.display="none"}return _r83.apply(this,arguments)}
+ _dk=true;document.body.classList.add("desk","c4");if(!traineesLoaded)loadTrainees();
+ if(!D83){H83=document.createElement("div");H83.id="desk83";C83=document.createElement("div");C83.slot="chat";C83.className="chat83";app.before(H83);H83.append(C83);D83=mk83(H83,X83);watchRoot(D83.root)}
+ if(app.parentNode!==H83){app.innerHTML="";app.slot="app";H83.append(app);H83.style.display=""}
+ const first=!D83.live;D83.live=true;applyBrand29();if(D83.S.b!==brand29())D83.brand(brand29());let v=VW83[view],a=arg;
+ if(!v){_r83.apply(this,arguments);D83.open(first||D83.S.v!=="legacy");return}app.innerHTML="";
+ if(view==="ctrainee"&&ttab==="chat"){ttab="ov";v="messages";msg21=a}if(v==="messages")a=msg21;
+ if(ST83[view]){D83.S.set=ST83[view];view="me"}const i=a?D83.index(a):null,s=D83.S;
+ if(s.v!==v||v==="trainee"&&s.tr!==i||v==="messages"&&i!=null&&s.chat!==i){D83.go(v+(i!=null&&["trainee","messages"].includes(v)?"-"+i:""),v!=="newtr");if(v==="trainee"&&TB83[ttab]){s.tt=TB83[ttab];ttab="ov";D83.draw()}else if(v==="trainee"&&i==null)D83.go("trainees")}else D83.draw();renderModal()};
+
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */

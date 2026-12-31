@@ -2029,3 +2029,29 @@ button.st80-r{width:100%;text-align:start;color:inherit;font:inherit}.st80-r>spa
 .i81{text-align:center;touch-action:none}.i81:focus,.i81:focus-visible{outline:0!important}.i81 img{display:block;width:92px;height:92px;border-radius:22px;margin:12px auto 18px;box-shadow:0 14px 34px var(--redline)}.i81 h3{font-size:24px;margin:0 0 20px}
 .i81 .card{text-align:start;margin:0 0 16px;padding:0 16px}.i81-s{display:flex;align-items:center;gap:14px;padding:13px 0}.i81-s+.i81-s{border-top:1px solid var(--line)}
 .i81-s>span{width:44px;height:44px;border-radius:13px;background:var(--field);display:grid;place-items:center;flex:none}.i81-s svg{width:24px;height:24px}.i81-s p{font-size:16px;font-weight:600;line-height:1.35}.i81-s small{display:block;font-size:13px;font-weight:400;color:var(--t2);margin-top:3px}
+/* v82 muscle map */
+muscle-map{display:block;width:100%}.mm-w{max-width:236px;margin:14px auto 0}.mm-h{display:flex;align-items:flex-start;gap:12px}.mm-h>div{flex:1;min-width:0}
+.mm-s{width:112px;height:112px;flex:none;padding:0;border:0;background:none;margin:-4px 0 4px -6px;border-radius:18px}.mm-s:focus-visible{outline:2px solid currentColor}
+.mm-i{margin:6px 0 16px}.mm-i muscle-map{max-width:240px;margin:0 auto}.mm-i p{text-align:center;font-size:14px;line-height:1.5;margin:10px 0 0;color:var(--t2)}
+.mm-b{margin-bottom:16px}.mm-b>b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:6px}.mm-b muscle-map{max-width:260px;margin:0 auto}.mm-n{margin:8px 0;line-height:1.5}.c4-ex.mm-on{background:var(--field)}
+.mm-d{display:grid;gap:16px;margin-top:12px}.mm-f muscle-map{max-width:320px;margin:0 auto}.mm-g{display:grid;gap:4px;align-content:start}.mm-l{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:center}
+.mm-l>button{min-height:44px;text-align:start;background:none;border:0;color:var(--t2);font-size:14px;padding:0}.mm-l>button[aria-pressed=true]{color:inherit;font-weight:600}.mm-l .chips{flex-wrap:wrap;gap:6px}.mm-l .chip{min-height:44px}
+.mm-e{display:flex;flex-wrap:wrap;gap:8px}.mm-e .btn2,.mm-e .btn{flex:1 1 auto;width:auto;margin:0}.mm-e [hidden]{display:none}
+@media(min-width:900px){.mm-sh>div{max-width:880px!important;width:880px}.mm-d{grid-template-columns:380px minmax(0,1fr);gap:16px 28px}.mm-f muscle-map{max-width:380px}.mm-e{grid-column:1/-1;justify-content:flex-end}.mm-e .btn2,.mm-e .btn{flex:0 0 auto;min-width:120px}}
+
+/* v83: the coach's desktop (src/desk) shows the app's own pages and the live chat through slots; only these two need help from here */
+#desk83 #app>:not(.wrap){display:none}
+#desk83 #app{padding:0;margin:0;min-height:0}
+#desk83 #app>.wrap{margin:0;max-width:1180px;padding:0}
+.chat83{flex:1;min-height:0;display:flex;flex-direction:column}
+.chat83 .c6{flex:1;min-height:0;height:auto;max-height:none;display:flex;flex-direction:column;background:none;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+.chat83 :is(.c6-top,.st77){display:none}
+.chat83 .c8 :is(.c6-th,.c6-qr,#c6pre),.chat83 .c8-in{background:none}
+.chat83 .c8 .c6-th{gap:8px;padding:12px 0;min-height:0}
+.chat83 .c8 .c6-b,.chat83 .c8 .c6-b.me{max-width:66%;padding:11px 16px;border:0;box-shadow:none;background:#ffffff12;color:var(--ink);border-radius:20px 6px 20px 20px;margin-top:0}
+.chat83 .c8 .c6-b.me{background:color-mix(in oklab,var(--red) 34%,#121113);border-radius:6px 20px 20px 20px}
+.chat83 .c8 .c6-b p{font-size:15px}
+.chat83 .c8 .c6-b>small{color:var(--t2);font-size:12px}
+.chat83 .c8 .c6-sep{background:none;box-shadow:none;color:var(--t3);font-weight:400}
+.chat83 .c8-in{padding:8px 0 0;align-items:center}
+.chat83 .c8-pill{background:#ffffff10;box-shadow:none;min-height:56px;border-radius:99px;padding:0 8px}
