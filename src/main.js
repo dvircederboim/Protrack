@@ -2,6 +2,8 @@ import "./style.css";
 import * as store from "./store.js";
 import { empty } from "./store.js";
 import { buildPlan, splitLabel, scheme } from "./plan.js";
+import { Muscles } from "./muscles.js";
+import { musclesOf } from "./muscle-exercises.js";
 import { LANG, LOC, tr, setLang, loadDict, ready as I18N_READY } from "./i18n.js";
 
 const APP_VERSION = "1.0.0";
@@ -4377,6 +4379,52 @@ Object.assign(A,{ver80(){const n=Date.now();vt80=[...vt80.filter(t=>n-t<3000),n]
  async cp80(){try{await navigator.clipboard.writeText(user?.uid||"");toast("הועתק")}catch(e){toast("לא הצלחנו להעתיק")}}});
 const _rm80=renderModal;renderModal=function(){if(modal?.t!=="chk80")return _rm80();
  mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="בדיקת חשבון"><h3>בדיקת חשבון</h3><p class="s13 m40 mt12">מזהה החשבון המחובר</p><p class="s14 mt4" dir="ltr" style="text-align:start;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all">${esc(user?.uid||"—")}</p><p class="s13 m40 mt12">תשובת השירות</p><p class="s14 mt4" role="status">${modal.s}</p><button class="btn mt16" data-act="cp80">העתקת המזהה</button><button class="ghost mt8" data-act="close">סגירה</button></div></div>`};
+/* ================= v82: muscle map. The coach sees and corrects the muscles of every exercise; the trainee sees them before and during the workout =================
+   What the coach changed is kept in S.settings.mus82 = {exercise name: [region ids]}, never inside the exercise. A sent plan carries mus = the same kind of list
+   for its own exercises, so the trainee's phone does not need the big library. The mapping is illustrative (exercise name + library category), not a medical one. */
+const musRow82=n=>XL76.rows?.find(r=>r[0]===n),musAuto82=(n,cat)=>{const r=musRow82(n),x=extInfo(n);return musclesOf(n,r?.[2]||x?.muscles||cat||(S.custom||[]).find(e=>e.name===n)?.muscles||"",r?.[1]||x?.en||(S.custom||[]).find(e=>e.name===n)?.en||"")};
+const musOf82=(n,cat)=>(role==="coach"?S.settings.mus82?.[n]:S.coachPlan?.mus?.[n])||musAuto82(n,cat);
+const musMap82=(l,c="",pick)=>`<muscle-map class="${c}" lang="${LANG}"${pick?" pick":""} selected-ids="${l.join()}"></muscle-map>`,musNames82=l=>Muscles.names(l,LANG).join(", ");
+const _send82=sendPlanTo;sendPlanTo=function(t,plan,tplId){const mus={};Object.values(plan?.workouts||{}).forEach(w=>(w.exercises||[]).forEach(e=>{if(e.name)mus[e.name]=musOf82(e.name,e.muscles)}));return _send82(t,{...plan,mus},tplId)};
+/* coach: the figure beside the plan. It follows the row being edited, without drawing the page again */
+let musSel82=null;
+const musEx82=()=>{const l=ped?.plan?curEx()?.exercises||[]:[];return l.includes(musSel82)?musSel82:null};
+function musBox82(){const l=curEx().exercises,e=musEx82(),ids=e?musOf82(e.name,e.muscles):[...new Set(l.flatMap(x=>musOf82(x.name,x.muscles)))];
+ return`<b class="s14">${e?esc(e.name):"השרירים באימון"}</b>${musMap82(ids)}${e?`<p class="s13 m55 mm-n">${ids.length?musNames82(ids):"אין לתרגיל הזה שרירים במאגר"}</p><button class="btn2" data-act="mus82">${ids.length?"שינוי השרירים":"בחירת שרירים"}</button>`:l.length?"":`<p class="s13 m40">השרירים יסומנו כאן אחרי שמוסיפים תרגיל.</p>`}`}
+function musDraw82(){const b=document.getElementById("mus82");if(!b||!ped?.plan)return;const e=musEx82(),l=curEx().exercises,m=b.querySelector("muscle-map"),ids=e?musOf82(e.name,e.muscles):[...new Set(l.flatMap(x=>musOf82(x.name,x.muscles)))];
+ m?.setAttribute("selected-ids",ids.join());const t=document.createElement("div");t.innerHTML=musBox82();const nm=t.querySelector("muscle-map");if(m&&nm)nm.replaceWith(m);b.replaceChildren(...t.childNodes);
+ document.querySelectorAll(".c4-exl>.c4-ex").forEach((r,i)=>r.classList.toggle("mm-on",!!e&&l[i]===e))}
+const _wBody82=wBody;wBody=function(full){const h=_wBody82(full);if(!XL76.rows&&!XL76.loading&&!XL76.err&&curEx().exercises.some(e=>!extInfo(e.name)&&!S.settings.mus82?.[e.name]))xload76();
+ return full?h:h.replace('<div class="c4-exl','<div id="mus82" class="mm-b">'+musBox82()+'</div><div class="c4-exl')};
+const _tPlan82=tPlan;tPlan=function(t){return _tPlan82(t).replace('<aside class="c4-lib">',()=>'<aside class="c4-lib"><div id="mus82" class="mm-b">'+musBox82()+"</div>")};
+const _plans82=V.plans;V.plans=function(){const h=_plans82.apply(this,arguments);return!ped?.plan||h.includes('id="mus82"')?h:h.replace('<aside class="c4-lib">',()=>'<aside class="c4-lib"><div id="mus82" class="mm-b">'+musBox82()+"</div>")};
+const musPick82=e=>{if(musSel82===e)return;musSel82=e;musDraw82()};
+const musAt82=el=>{const r=el.closest?.(".c4-exl>.c4-ex");return r&&ped?.plan?curEx()?.exercises[[...r.parentElement.children].indexOf(r)]:null};
+document.addEventListener("focusin",e=>{const x=musAt82(e.target);if(x)musPick82(x)});
+document.addEventListener("click",e=>{if(!document.getElementById("mus82")||modal)return;const x=musAt82(e.target);if(x)musPick82(x);else if(musSel82&&e.target.isConnected&&!e.target.closest("#mus82,.sheet"))musPick82(null)});
+/* coach: choosing the muscles of one exercise, on the figure or by name */
+const MG82=[["חזה","chest serratus"],["כתפיים","front-delt side-delt rear-delt"],["ידיים","biceps triceps forearms"],["בטן","abs obliques"],["גב","traps upper-back lats lower-back"],["ארבע ראשי","rectus-femoris outer-quad inner-quad"],["ירך","hamstrings adductors"],["ישבן","glutes glute-med"],["שוקיים","calves soleus shins"]].map(([n,r])=>[n,r.split(" ")]);
+function musSet82(l){const{name,cat}=modal,o={...(S.settings.mus82||{})},a=musAuto82(name,cat);
+ if(l&&(l.length!==a.length||l.some(i=>!a.includes(i))))o[name]=l;else delete o[name];S.settings.mus82=o;store.meta();musSheet82();musDraw82()}
+function musSheet82(){const r=mroot.querySelector(".mm-d");if(!r)return;const l=musOf82(modal.name,modal.cat);r.querySelector("muscle-map").setAttribute("selected-ids",l.join());
+ r.querySelectorAll('[data-act="musT82"]').forEach(b=>{const on=b.dataset.arg?l.includes(b.dataset.arg):false;b.classList.toggle("on",on);if(b.dataset.arg)b.setAttribute("aria-pressed",on);else b.disabled=!l.length});
+ r.querySelectorAll('[data-act="musG82"]').forEach(b=>b.setAttribute("aria-pressed",MG82[b.dataset.arg][1].every(i=>l.includes(i))));
+ r.querySelector('[data-act="musA82"]').hidden=!S.settings.mus82?.[modal.name]}
+const _rm82=renderModal;renderModal=function(){if(modal?.t!=="mus82")return _rm82();const nm=modal.name,l=musOf82(nm,modal.cat);
+ mroot.innerHTML=`<div class="sheet mm-sh"><div role="dialog" aria-modal="true" aria-label="השרירים בתרגיל"><h3>${esc(nm)}</h3><div class="mm-d"><div class="mm-f">${musMap82(l,"",1)}</div><div class="mm-g">${MG82.map(([n,r],i)=>`<div class="mm-l"><button data-act="musG82" data-arg="${i}" aria-pressed="false">${n}</button><div class="chips">${r.map(id=>`<button class="chip sm" data-act="musT82" data-arg="${id}" aria-pressed="false">${esc(Muscles.by[id][LANG])}</button>`).join("")}</div></div>`).join("")}</div>
+ <div class="mm-e"><button class="btn2" data-act="musT82" data-arg="">ניקוי</button><button class="btn2" data-act="musA82">חזרה לברירת המחדל</button><button class="btn2" data-act="musP82">שמירת תמונה</button><button class="btn" data-act="close">סיום</button></div></div></div></div>`;musSheet82()};
+Object.assign(A,{mus82(){const e=musEx82();if(!e)return;pedSync();modal={t:"mus82",name:e.name,cat:e.muscles||""};renderModal()},
+ musT82(i){const l=musOf82(modal.name,modal.cat);musSet82(!i?[]:l.includes(i)?l.filter(x=>x!==i):[...l,i])},
+ musG82(g){const r=MG82[g][1],l=musOf82(modal.name,modal.cat);musSet82(r.every(i=>l.includes(i))?l.filter(i=>!r.includes(i)):[...new Set([...l,...r])])},
+ musA82(){musSet82(null)},
+ async musP82(){const n=modal.name;try{const u=URL.createObjectURL(await Muscles.png(musOf82(n,modal.cat))),a=document.createElement("a");a.href=u;a.download=n.replace(/[\\/:*?"<>|]/g," ")+".png";a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(e){toast("התמונה לא נשמרה. אפשר לנסות שוב.")}}});
+document.addEventListener("muscle-toggle",e=>{if(modal?.t==="mus82")A.musT82(e.detail.id)});
+/* trainee: the whole workout before it starts, a small figure beside the exercise during it, a large one with the names in the exercise sheet */
+const _detail82=V.detail;V.detail=function(){const h=_detail82.apply(this,arguments),l=[...new Set((prog(arg)?.exercises||[]).flatMap(e=>musOf82(e.name,e.muscles)))];return l.length?h.replace('<div class="stack mt16">',()=>musMap82(l,"mm-w")+'<div class="stack mt16">'):h};
+const _sess82=V.session;V.session=function(){const h=_sess82.apply(this,arguments),c=sess?.sets.find(s=>!s.done);if(!c)return h;const l=musOf82(c.exerciseName,c.muscles);if(!l.length)return h;
+ return h.replace(/<div class="card ws-card">(<h2>[\s\S]*?<\/h2>)(<div class="ws-tags">[\s\S]*?<\/div>)/,(_,a,b)=>`<div class="card ws-card"><div class="mm-h"><div>${a}${b}</div><button class="mm-s" data-act="info" data-arg="${esc(c.exerciseName)}" aria-label="השרירים בתרגיל: ${esc(musNames82(l))}">${musMap82(l)}</button></div>`)};
+const _info82=infoHtml;infoHtml=function(n){const h=_info82(n),l=musOf82(n,byName(n)?.muscles);if(!l.length)return h;const m=`<div class="mm-i">${musMap82(l)}<p>${esc(musNames82(l))}</p></div>`,k=h.indexOf('<div class="grid2');return k<0?h+m:h.slice(0,k)+m+h.slice(k)};
+
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
 /* ---------- trainee link from the welcome message: ?t=username opens the trainee login ---------- */
