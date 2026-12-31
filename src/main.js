@@ -4,6 +4,7 @@ import { empty } from "./store.js";
 import { buildPlan, splitLabel, scheme } from "./plan.js";
 import { Muscles } from "./muscles.js";
 import { musclesOf } from "./muscle-exercises.js";
+import { live } from "./live.js";
 import { LANG, LOC, tr, setLang, loadDict, watchRoot, ready as I18N_READY } from "./i18n.js";
 
 const APP_VERSION = "1.0.0";
@@ -107,6 +108,8 @@ let authMode="in",newCoach=false;let view="home",arg=null,sess=null,modal=null,r
 let role="athlete",trainees=[],traineesLoaded=false,tv={email:null,status:null};
 const NONAV=new Set(["session","login","onb"]);
 const app=document.getElementById("app"),mroot=document.getElementById("modal");
+/* the same screen or sheet is always updated in place, never rebuilt (see live.js) */
+live(app,h=>h.trimStart().startsWith('<div class="wrap')?role+"|"+view+"|"+(typeof arg==="object"?"":arg):null);live(mroot,()=>modal?.t||null);
 
 function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2200)}
 function celebrate(text){const e=document.getElementById("pr");let bits="";const cols=["#E11D2E","#ff3347","#fff","#8f0f1b"];
@@ -2287,7 +2290,7 @@ const _rm11=renderModal;renderModal=function(){const t=modal?.t||null,same=t&&t=
  const RM=()=>matchMedia("(prefers-reduced-motion: reduce)").matches,MAX=16;
  const ht=document.createElement("div"),hb=document.createElement("div");ht.className="hz12 t";hb.className="hz12 b";document.body.append(ht,hb);
  // keep fixed bars (workout footer, full-screen chat) outside the moving page
- function lift(){const w=app.querySelector(":scope > .wrap");if(!w)return;[...w.children].forEach(c=>{if(getComputedStyle(c).position==="fixed")app.appendChild(c)})}
+ function lift(){const w=app.querySelector(":scope > .wrap");if(!w)return;[...w.children].forEach(c=>{if(getComputedStyle(c).position==="fixed"){c._lift=1;app.appendChild(c)}})}
  const _r12=render;render=function(){const r=_r12.apply(this,arguments);lift();return r};
  const W=()=>app.querySelector(":scope > .wrap");
  let x=0,v=0,raf=null,drag=false,y0=0,start=0,ok=false;
@@ -4518,6 +4521,11 @@ const _r83=render;render=function(){const on=role==="coach"&&isDesk()&&!bad83&&!
  if(view==="ctrainee"&&ttab==="chat"){ttab="ov";v="messages";msg21=a}if(v==="messages")a=msg21;
  if(ST83[view]){D83.S.set=ST83[view];view="me"}const i=a?D83.index(a):null,s=D83.S;
  if(s.v!==v||v==="trainee"&&s.tr!==i||v==="messages"&&i!=null&&s.chat!==i){D83.go(v+(i!=null&&["trainee","messages"].includes(v)?"-"+i:""),v!=="newtr");if(v==="trainee"&&TB83[ttab]){s.tt=TB83[ttab];ttab="ov";D83.draw()}else if(v==="trainee"&&i==null)D83.go("trainees")}else D83.draw();renderModal()};
+
+/* ===== v84: the phone's new-trainee page is the same form as on the desktop ===== */
+let F84=null,bad84=false;const get84=()=>get84.p||(get84.p=import("./desk/phone.js").then(m=>{F84=m.phoneForm({app,X:X83,ic,esc,toast,go:v=>go(v),render:()=>render(),here:()=>view==="newtr"&&!isDesk()&&!bad84,index:em=>trainees.findIndex(t=>t.email===em),open:i=>go("tr:"+trainees[i].email)});loadDict("desk").catch(()=>{});render()}).catch(e=>{console.error(e);bad84=true;render()}));
+const _nt84=V.newtr;V.newtr=function(){if(isDesk()||bad84)return _nt84();if(!F84){get84();return`<div class="nt84"></div>`}return`<div class="nt84">${F84.newtr()}</div>`};
+const _go84=go;go=function(to){if(to==="newtr")F84?.fresh();return _go84.apply(this,arguments)};
 
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 

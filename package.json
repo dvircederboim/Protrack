@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "vite",
     "build": "node check-palette.mjs && vite build",
-    "preview": "vite preview"
+    "postbuild": "node tests/no-redraw.mjs --pr",
+    "preview": "vite preview",
+    "test:redraw": "node tests/no-redraw.mjs"
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "^2.0.0",
