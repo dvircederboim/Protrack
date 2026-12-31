@@ -2038,3 +2038,20 @@ muscle-map{display:block;width:100%}.mm-w{max-width:236px;margin:14px auto 0}.mm
 .mm-l>button{min-height:44px;text-align:start;background:none;border:0;color:var(--t2);font-size:14px;padding:0}.mm-l>button[aria-pressed=true]{color:inherit;font-weight:600}.mm-l .chips{flex-wrap:wrap;gap:6px}.mm-l .chip{min-height:44px}
 .mm-e{display:flex;flex-wrap:wrap;gap:8px}.mm-e .btn2,.mm-e .btn{flex:1 1 auto;width:auto;margin:0}.mm-e [hidden]{display:none}
 @media(min-width:900px){.mm-sh>div{max-width:880px!important;width:880px}.mm-d{grid-template-columns:380px minmax(0,1fr);gap:16px 28px}.mm-f muscle-map{max-width:380px}.mm-e{grid-column:1/-1;justify-content:flex-end}.mm-e .btn2,.mm-e .btn{flex:0 0 auto;min-width:120px}}
+
+/* v83: the coach's desktop (src/desk) shows the app's own pages and the live chat through slots; only these two need help from here */
+#desk83 #app>:not(.wrap){display:none}
+#desk83 #app{padding:0;margin:0;min-height:0}
+#desk83 #app>.wrap{margin:0;max-width:1180px;padding:0}
+.chat83{flex:1;min-height:0;display:flex;flex-direction:column}
+.chat83 .c6{flex:1;min-height:0;height:auto;max-height:none;display:flex;flex-direction:column;background:none;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+.chat83 :is(.c6-top,.st77){display:none}
+.chat83 .c8 :is(.c6-th,.c6-qr,#c6pre),.chat83 .c8-in{background:none}
+.chat83 .c8 .c6-th{gap:8px;padding:12px 0;min-height:0}
+.chat83 .c8 .c6-b,.chat83 .c8 .c6-b.me{max-width:66%;padding:11px 16px;border:0;box-shadow:none;background:#ffffff12;color:var(--ink);border-radius:20px 6px 20px 20px;margin-top:0}
+.chat83 .c8 .c6-b.me{background:color-mix(in oklab,var(--red) 34%,#121113);border-radius:6px 20px 20px 20px}
+.chat83 .c8 .c6-b p{font-size:15px}
+.chat83 .c8 .c6-b>small{color:var(--t2);font-size:12px}
+.chat83 .c8 .c6-sep{background:none;box-shadow:none;color:var(--t3);font-weight:400}
+.chat83 .c8-in{padding:8px 0 0;align-items:center}
+.chat83 .c8-pill{background:#ffffff10;box-shadow:none;min-height:56px;border-radius:99px;padding:0 8px}
