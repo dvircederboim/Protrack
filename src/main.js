@@ -4608,7 +4608,7 @@ function used85(){try{localStorage.removeItem("pt_h");localStorage.setItem("pt_i
 function newCoach85(u){const n=newCoach;newCoach=false;return n==="g"?!!u.metadata&&u.metadata.creationTime===u.metadata.lastSignInTime:n}
 const LG85='<svg class="lg85" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="lg85" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#fff"/><stop offset=".55" style="stop-color:color-mix(in oklab,var(--red) 58%,#fff)"/><stop offset="1" style="stop-color:var(--red)"/></linearGradient></defs><path d="M40 94V30H62A21 21 0 1 1 57.63 71.54" pathLength="100" stroke="url(#lg85)"/></svg>';
 const _login85=V.login;V.login=function(){if(!H85||authMode!=="up")return _login85();
- return`<div class="h85"><form class="auth-form" data-form="emailUp" novalidate><div class="h85-l"><img src="icons/icon-192.png" alt="">ProTrack</div><h1>פותחים חשבון</h1><p>החודש הראשון חינם</p>
+ return`<div class="h85"><form class="auth-form" data-form="emailUp" novalidate><div class="h85-l"><img src="icons/icon-192.png" alt="">ProTrack</div><h1>פותחים חשבון</h1><p>בחינם לכבוד השנה החדשה</p>
  <label>שם מלא<input id="lName" autocomplete="name" placeholder="השם שלך" value="${esc(H85.name)}"></label>
  <label>אימייל<input id="lEmail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="name@example.com"></label>
  <label>סיסמה<input id="lPw" type="password" autocomplete="new-password" dir="ltr" placeholder="לפחות 6 תווים"></label>
