@@ -4630,6 +4630,7 @@ const _mc85=meCoach77;meCoach77=function(){const h=_mc85.apply(this,arguments),i
 /* ================= v88: steps straight from the phone =================
    Only in the phone app: one approval, and the day's steps arrive by themselves every time the app is open.
    Only the daily number is read and kept (users/{uid}/health/steps); the linked coach can read it and nobody else.
+   iPhone: Apple Health. Android: the phone's own step sensor (android/.../StepsPlugin.java), no other app and no Google account.
    In a browser nothing changes: a website cannot read the phone's steps, so the number is typed by hand as before. */
 document.documentElement.classList.toggle("cap",CAP);
 const k88=()=>"pt_steps88_"+(user?.uid||"local");
@@ -4637,21 +4638,36 @@ let m88={k:null,d:null},busy88=false,pick88=null,ask88=false;
 const st88=()=>{const k=k88();if(m88.k!==k){let d=null;try{d=JSON.parse(localStorage.getItem(k))}catch(e){}m88={k,d:d||{on:false,asked:false,days:{},t:0,w:0}}}return m88.d};
 const keep88=()=>{try{localStorage.setItem(k88(),JSON.stringify(st88()))}catch(e){}};
 const own88=()=>CAP&&!!user&&role!=="coach"&&!store.DEMO;
+const AND88=CAP&&window.Capacitor.getPlatform?.()==="android";
+let p88=null;
 const health88=()=>import("@capgo/capacitor-health").then(m=>({H:m.Health}));
+/* wrapped in an object: a plugin returned straight from a promise is mistaken for a promise itself */
+const steps88=()=>p88?Promise.resolve(p88):import("@capacitor/core").then(m=>p88={P:m.registerPlugin("Steps")});
+/* both phones answer the same way: {"2027-01-01":6420}. null = access was taken back */
+async function read88(s){
+ if(AND88){const{P}=await steps88(),r=await P.read();if(!r.allowed)return null;
+  /* the phone keeps ten days and counts from the moment of connecting, so a day already known never goes down */
+  const d={...s.days},from=dayISO(new Date(Date.now()-13*864e5));
+  Object.entries(r.days||{}).forEach(([k,v])=>{d[k]=Math.max(d[k]||0,v)});Object.keys(d).forEach(k=>{if(k<from)delete d[k]});return d}
+ const{H}=await health88(),from=new Date();from.setHours(0,0,0,0);from.setDate(from.getDate()-13);
+ const r=await H.queryAggregated({dataType:"steps",startDate:from.toISOString(),endDate:new Date().toISOString(),bucket:"day",aggregation:"sum"}),d={};
+ (r.samples||[]).forEach(x=>{const v=Math.round(+x.value||0);if(v>0)d[dayISO(new Date(x.startDate))]=v});return d;
+}
 async function sync88(first){
  const s=st88(),k=k88();if(!own88()||!s.on||busy88)return;busy88=true;
  try{
-  const{H}=await health88(),from=new Date();from.setHours(0,0,0,0);from.setDate(from.getDate()-13);
-  const r=await H.queryAggregated({dataType:"steps",startDate:from.toISOString(),endDate:new Date().toISOString(),bucket:"day",aggregation:"sum"});
+  const days=await read88(s);
   if(k!==k88()||!st88().on)return;
-  const days={};(r.samples||[]).forEach(x=>{const v=Math.round(+x.value||0);if(v>0)days[dayISO(new Date(x.startDate))]=v});
+  const shut=!!s.no;s.no=!days;if(!days){keep88();if(!shut&&view==="steps88"&&!modal)render();return}
   const was=JSON.stringify(s.days),now=JSON.stringify(days);
   /* a locked phone or a taken-back approval answers with nothing: keep what we already have */
-  if(Object.keys(days).length){s.days=days;s.t=Date.now();const v=days[dayISO()];if(v)H17().s=v}
+  if(Object.keys(days).length){s.days=days;s.t=Date.now();const v=days[dayISO()],h=H17();
+   /* on the day of connecting, a number typed earlier may be higher than what was counted since */
+   if(v)h.s=AND88&&s.d0===dayISO()?Math.max(h.s||0,v):v}
   /* the coach's copy: at most one write every ten minutes; what was held back goes out on the next read */
   if(was!==now)s.due=true;
   if(Object.keys(days).length&&(first||(s.due&&Date.now()-s.w>6e5))){s.w=Date.now();s.due=false;store.stepsSave({days,t:new Date().toISOString()})}
-  keep88();if(was!==now&&["home","steps88"].includes(view)&&!modal&&!sess)render();
+  keep88();if((was!==now||shut)&&["home","steps88"].includes(view)&&!modal&&!sess)render();
  }catch(e){console.error("steps",e)}finally{busy88=false}
 }
 async function connect88(){
@@ -4659,6 +4675,10 @@ async function connect88(){
  /* if the phone never answers, the button comes back */
  setTimeout(()=>{if(b?.isConnected)b.disabled=false},12e3);
  try{
+  if(AND88){const{P}=await steps88(),r=await P.connect();
+   if(r.state==="update"){toast("צריך לעדכן את שירותי Google Play בטלפון");if(b)b.disabled=false;return}
+   if(r.state!=="on"){modal={t:"st88",no:true};renderModal();return}
+   const s=st88();s.d0=dayISO();s.on=true;s.no=false;s.asked=true;keep88();modal=null;renderModal();await sync88(true);pick88=null;go("steps88");return}
   const{H}=await health88(),av=await H.isAvailable();
   if(!av.available){toast("בטלפון הזה אין גישה לצעדים");if(b)b.disabled=false;return}
   await H.requestAuthorization({read:["steps"]});
@@ -4676,26 +4696,28 @@ V.steps88=function(){const s=st88(),t=dayISO(),k=pick88||t,v=s.days[k],goal=ST17
  return`<div class="st88"><header><button class="ib" data-act="go" data-arg="home" aria-label="חזרה">${ic("right")}</button><h1>צעדים</h1></header>
  <p class="st88-n" dir="ltr">${v?v.toLocaleString("en-US"):"—"}</p><p class="st88-s">${v?`${nm} · מתוך ${goal.toLocaleString("en-US")}`:`${nm} · לא התקבלו נתונים`}</p>
  <div class="st88-g"><i style="width:${v?Math.min(100,v/goal*100):0}%"></i></div>${bars88(s.days,goal,k,"day88")}
- ${Object.keys(s.days).length?"":`<p class="st88-h">לא התקבלו צעדים מהטלפון. אם לא אישרת גישה: הגדרות, בריאות, גישה לנתונים ומכשירים, ProTrack, ומדליקים ״צעדים״.</p>`}
- <div class="st88-r"><div><span>עודכן</span><span>${s.t?ago88(s.t):"עוד לא"}</span></div><div><span>מגיע מ־</span><span>אפליקציית הבריאות בטלפון</span></div><button data-act="off88">ניתוק</button></div></div>`};
+ ${s.no?`<p class="st88-h">הגישה לצעדים כבויה. <button class="lk88" data-act="set88">פתיחת ההגדרות</button></p>`:Object.keys(s.days).length?"":AND88?`<p class="st88-h">הספירה התחילה עכשיו. המספר יופיע אחרי כמה דקות הליכה.</p>`:`<p class="st88-h">לא התקבלו צעדים מהטלפון. אם לא אישרת גישה: הגדרות, בריאות, גישה לנתונים ומכשירים, ProTrack, ומדליקים ״צעדים״.</p>`}
+ <div class="st88-r"><div><span>עודכן</span><span>${s.t?ago88(s.t):"עוד לא"}</span></div><div><span>מגיע מ־</span><span>${AND88?"חיישן הצעדים בטלפון":"אפליקציית הבריאות בטלפון"}</span></div><button data-act="off88">ניתוק</button></div></div>`};
 Object.assign(A,{
  day88(k){pick88=k;render()},
  go88(){connect88()},
+ async set88(){const{P}=await steps88();P.settings()},
  later88(){const s=st88();s.asked=true;keep88();modal=null;renderModal()},
  hand88(){const s=st88();s.asked=true;keep88();modal={t:"hab17",k:"s"};renderModal()},
  off88(){modal={t:"off88"};renderModal()},
  offgo88(del){const s=st88();s.on=false;s.asked=true;
   if(del){s.days={};s.t=s.w=0;const h=S.settings.hab17||{};Object.values(h).forEach(x=>{x.s=0});hab17Save();store.stepsDelete()}
+  if(AND88)steps88().then(({P})=>P.disconnect()).catch(e=>console.error("steps",e));
   keep88();modal=null;renderModal();go("home");toast(del?"הצעדים נותקו ונמחקו":"הצעדים נותקו")}
 });
 const _hs88=A.hab17s;A.hab17s=function(){if(!own88())return _hs88();if(st88().on){pick88=null;go("steps88");sync88();return}modal={t:"st88"};renderModal()};
 const _rm88=renderModal;renderModal=function(){
  if(modal?.t==="st88"){const cn=esc((coachName()||"").split(" ")[0]||"המאמן");
-  mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="צעדים אוטומטיים"><h3>הצעדים נכנסים לבד</h3><p class="s14 mt8" style="line-height:1.6">הטלפון כבר סופר. מאשרים פעם אחת, ומאז המספר מתעדכן לבד.</p><p class="s14 mt8" style="line-height:1.6">בחלון הבא מדליקים ״צעדים״ ולוחצים ״אישור״.</p><p class="s14 m55 mt8" style="line-height:1.6">${cn} רואה רק את מספר הצעדים בכל יום. אפשר לנתק ולמחוק בכל רגע.</p><button id="s88go" class="btn mt16" data-act="go88">המשך</button><button class="ghost" data-act="hand88">להקליד ידנית</button><button class="ghost" data-act="later88">לא עכשיו</button></div></div>`;return}
+  mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="מעקב צעדים אוטומטי"><h3>מעקב צעדים אוטומטי</h3>${modal.no?`<p class="s14 mt8" style="line-height:1.6">הגישה לצעדים לא אושרה. בהגדרות: הרשאות, פעילות גופנית, ומאשרים.</p>`:`<p class="s14 mt8" style="line-height:1.6">${AND88?"הטלפון סופר לבד מרגע החיבור. מאשרים פעם אחת, והמספר מתעדכן לבד.":"הטלפון כבר סופר. מאשרים פעם אחת, ומאז המספר מתעדכן לבד."}</p><p class="s14 mt8" style="line-height:1.6">${AND88?"בחלון הבא מאשרים ל־ProTrack גישה לפעילות הגופנית.":"בחלון הבא מדליקים ״צעדים״ ולוחצים ״אישור״."}</p>`}<p class="s14 m55 mt8" style="line-height:1.6">${cn} רואה רק את מספר הצעדים בכל יום. אפשר לנתק ולמחוק בכל רגע.</p>${modal.no?`<button class="btn mt16" data-act="set88">פתיחת ההגדרות</button><button id="s88go" class="ghost" data-act="go88">אישרתי, לחבר</button>`:`<button id="s88go" class="btn mt16" data-act="go88">המשך</button>`}<button class="ghost" data-act="hand88">להקליד ידנית</button><button class="ghost" data-act="later88">לא עכשיו</button></div></div>`;return}
  if(modal?.t==="off88"){mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="ניתוק צעדים"><h3>לנתק את הצעדים?</h3><p class="s14 m55 mt8" style="line-height:1.6">הצעדים יפסיקו להתעדכן, והמאמן לא יראה ימים חדשים.</p><button class="btn mt16" data-act="offgo88">ניתוק</button><button class="ghost" data-act="offgo88" data-arg="1">ניתוק ומחיקת כל הצעדים</button><button class="ghost" data-act="close">ביטול</button></div></div>`;return}
  return _rm88()};
 /* the tile on the home screen says what a tap does */
-const _vh88=V.home;V.home=function(){const h=_vh88();return own88()&&!st88().on&&!H17().s?h.replace(/(data-act="hab17s"[^]*?<small>)צעדים/,"$1חיבור צעדים"):h};
+const _vh88=V.home;V.home=function(){const h=_vh88();return own88()&&!st88().on&&!H17().s?h.replace(/(data-act="hab17s"[^]*?<small>)צעדים/,"$1מעקב צעדים אוטומטי"):h};
 /* opens by itself once, on the first quiet moment at home; then reads again on every return to the app */
 if(CAP){setInterval(()=>{if(!own88()||document.hidden)return;const s=st88();
   if(s.on){if(Date.now()-(s.t||0)>3e5)sync88();return}
