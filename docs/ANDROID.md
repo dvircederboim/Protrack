@@ -2,7 +2,7 @@
 
 The same web app, wrapped with Capacitor, so it can read the phone's daily steps. In a browser nothing changes.
 
-**Building** needs a JDK 21 and the Android SDK (platform 37):
+**Building** needs a JDK 21 and the Android SDK (platform 37). On the owner's Mac both are in `~/develop/android-tools`; run `. ~/develop/android-tools/env.sh` first:
 ```
 npm ci
 npm run build && npx cap sync android
