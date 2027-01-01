@@ -1,0 +1,9 @@
+{
+  "appId": "il.co.protrackil.app",
+  "appName": "ProTrack",
+  "webDir": "dist",
+  "backgroundColor": "#0b0204",
+  "plugins": { "SystemBars": { "style": "DARK" } },
+  "ios": { "contentInset": "never", "backgroundColor": "#0b0204" },
+  "android": { "backgroundColor": "#0b0204", "includePlugins": [] }
+}

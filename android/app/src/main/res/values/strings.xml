@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ProTrack</string>
+    <string name="title_activity_main">ProTrack</string>
+    <string name="package_name">il.co.protrackil.app</string>
+    <string name="custom_url_scheme">il.co.protrackil.app</string>
+</resources>

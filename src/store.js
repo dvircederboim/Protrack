@@ -38,7 +38,10 @@ export async function init(onUser) {
     import("firebase/firestore"), import("firebase/storage"),
   ]);
   const app = appM.initializeApp(firebaseConfig);
-  const auth = authM.getAuth(app);
+  // inside the phone app the page is not on a web address, and the popup helper that getAuth loads would hang there
+  const auth = window.Capacitor?.isNativePlatform?.()
+    ? authM.initializeAuth(app, { persistence: authM.indexedDBLocalPersistence })
+    : authM.getAuth(app);
   let db;
   try {
     db = fsM.initializeFirestore(app, {
@@ -181,6 +184,18 @@ export function meta() {
     plan: S.plan || null, profile: S.profile || null,
     updated_at: new Date().toISOString(),
   }), { merge: true }));
+}
+
+// Steps read from the phone: one small document, daily numbers only. The linked coach may read it (firestore.rules).
+export function stepsSave(data) {
+  if (!cloud) return;
+  const { f, db } = F;
+  fire(f.setDoc(f.doc(db, "users", uid, "health", "steps"), clean(data)));
+}
+export function stepsDelete() {
+  if (!cloud) return;
+  const { f, db } = F;
+  fire(f.deleteDoc(f.doc(db, "users", uid, "health", "steps")));
 }
 
 export async function addPhoto(dataUrl, id, extra = {}) {
@@ -329,11 +344,12 @@ export async function loadTraineeData(traineeUid, light = false) {
     return (await f.getDocs(q)).docs.map((x) => x.data());
   };
   const doc = async (name) => { const d = await f.getDoc(f.doc(db, "users", traineeUid, "coach", name)).catch(() => null); return d?.exists() ? d.data() : null; };
-  const [workouts, weights, meals, plan, menu, messages, runs, measures, chat, photos] = await Promise.all([
+  const [workouts, weights, meals, plan, menu, messages, runs, measures, chat, photos, steps] = await Promise.all([
     get("workouts", L.workouts), get("weights", L.weights), get("meals", light ? 1 : L.meals).catch(() => []), doc("plan"), doc("menu"),
     get("messages", L.messages).catch(() => []), get("runs", L.runs).catch(() => []), get("measures", L.measures).catch(() => []), doc("chat"),
-    get("photos", L.photos).catch(() => [])]);
-  return { workouts, weights, meals, plan, menu, messages, runs, measures, chat, photos };
+    get("photos", L.photos).catch(() => []),
+    light ? null : f.getDoc(f.doc(db, "users", traineeUid, "health", "steps")).then((d) => (d.exists() ? d.data() : null)).catch(() => null)]);
+  return { workouts, weights, meals, plan, menu, messages, runs, measures, chat, photos, steps };
 }
 
 // Result cards: the first and the latest weight (2 reads) and, when asked, the first and latest photo (2 reads).

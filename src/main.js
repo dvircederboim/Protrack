@@ -451,7 +451,9 @@ let wake=null;
 async function holdWake(){try{wake=await navigator.wakeLock?.request("screen")}catch(e){wake=null}}
 function releaseWake(){try{wake?.release()}catch(e){}wake=null}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&sess&&!wake)holdWake()});
-const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+/* CAP: running inside the phone app (Capacitor), not in a browser. There the page's own address is internal, so links that go out use the live one */
+const CAP=!!window.Capacitor?.isNativePlatform?.(),APPURL=()=>CAP?"https://dvircederboim.github.io/Protrack/":location.origin+location.pathname;
+const standalone=()=>CAP||matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 function installHint(){if(standalone())return"";const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
  return`<div class="card p16 mt24"><p class="s13 m55">התקנה בטלפון</p><p class="s13 mt8" style="line-height:1.6">${ios?"ב-Safari: לחץ על כפתור השיתוף ובחר \"הוסף למסך הבית\".":"ב-Chrome: לחץ על ⋮ ובחר \"התקן אפליקציה\" או \"הוסף למסך הבית\"."}</p>
  ${deferredInstall?`<button class="btn mt12" data-act="install">התקן עכשיו</button>`:""}</div>`}
@@ -590,7 +592,7 @@ function newTraineeModal(){const n=newTr||{};return`<h3>מתאמן חדש</h3><p
  <label class="auth-l">סיסמה<span class="auth-pw"><input id="nPw" class="field sm" dir="ltr" value="${esc(n.password||genPw())}"><button type="button" class="auth-eye" data-act="genPw" aria-label="סיסמה חדשה">${ic("swap")}</button></span></label></div>
  <p id="nErr" class="s12 red mt8" style="min-height:18px" aria-live="polite"></p>
  <button class="btn mt8" data-act="issueTrainee">צור חשבון למתאמן</button><button class="ghost mt8" data-act="close">ביטול</button>`}
-function credsModal(){const c=modal.creds,msg=`היי ${c.name}, פתחתי לך חשבון ב-ProTrack:\n${location.origin+location.pathname}\nשם משתמש: ${c.username}\nסיסמה: ${c.password}`;
+function credsModal(){const c=modal.creds,msg=`היי ${c.name}, פתחתי לך חשבון ב-ProTrack:\n${APPURL()}\nשם משתמש: ${c.username}\nסיסמה: ${c.password}`;
  return`<h3>החשבון מוכן</h3><p class="s13 m40 mt4">שלח למתאמן את הפרטים. הסיסמה מוצגת עכשיו בלבד.</p>
  <div class="card p16 mt16"><div class="crm-kv"><span>שם משתמש</span><b dir="ltr">${esc(c.username)}</b></div><div class="crm-kv"><span>סיסמה</span><b dir="ltr">${esc(c.password)}</b></div></div>
  <a class="btn mt16" href="https://wa.me/${esc((c.phone||"").replace(/\D/g,"").replace(/^0/,"972"))}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">שליחה בוואטסאפ</a>
@@ -1573,7 +1575,7 @@ function wzSummary(i){const d=wz.d,tp=(S.tplPlans||[]).find(x=>x.id===d.plan),tm
   [goalLbl(d.goal),d.kg&&d.goalKg?`${d.kg} ← ${d.goalKg} קילו`:"",d.until?"עד "+dmy(d.until):"",d.height?d.height+" ס״מ":""].filter(Boolean).join(" · "),
   [d.plan?(tp?tp.name:d.plan.startsWith("gen")?`תבנית מוכנה · ${d.plan.slice(3)} ימים`:""):"תוכנית אחר כך",d.days.length?d.days.map(x=>DOW[x]+"׳").join(" "):"",d.menu?(tm?tm.name:""):"בלי תפריט"].filter(Boolean).join(" · "),
   [d.amount?`₪${d.amount}`:"",d.day?d.day+" בחודש":"",d.remind?"תזכורת 3 ימים לפני":""].filter(Boolean).join(" · ")][i]}
-function wzMsg(){const d=wz.d,url=location.origin+location.pathname+"?t="+encodeURIComponent(d.user||"");return d.msg||`היי ${d.first||""}! 👋 ברוך/ה הבא/ה ל-ProTrack\nהכניסה לאפליקציה:\n${url}\nשם משתמש: ${d.user}\nסיסמה: ${d.pw}\n${d.plan||d.menu?"התוכנית כבר מחכה לך 💪":"נדבר בקרוב 💪"}`}
+function wzMsg(){const d=wz.d,url=APPURL()+"?t="+encodeURIComponent(d.user||"");return d.msg||`היי ${d.first||""}! 👋 ברוך/ה הבא/ה ל-ProTrack\nהכניסה לאפליקציה:\n${url}\nשם משתמש: ${d.user}\nסיסמה: ${d.pw}\n${d.plan||d.menu?"התוכנית כבר מחכה לך 💪":"נדבר בקרוב 💪"}`}
 const wf=(id,l,v,o="")=>`<label class="c4-f"><span>${l}</span><input id="wz_${id}" class="field sm" value="${esc(v)}" ${o}></label>`;
 const wch=(id,opts,v)=>`<div class="chips">${opts.map(([k,l])=>`<button class="chip${v===k?" on":""}" data-act="wzSet" data-arg="${id}:${k}">${l}</button>`).join("")}</div><input type="hidden" id="wz_${id}" value="${esc(v)}">`;
 function wzStep(i){const d=wz.d;
@@ -4618,12 +4620,115 @@ V.hi85=function(){const n=(user?.displayName||"").trim().split(/\s+/)[0];
  return`<div class="h85 dn">${LG85}<h1>${n?esc(n)+", ":""}הכול מוכן</h1><p>מוסיפים מתאמן ראשון, ורואים איך המערכת עובדת.</p><button class="btn" data-act="go" data-arg="newtr">הוספת המתאמן הראשון</button><button class="h85-k" data-act="go" data-arg="overview">קודם לראות את המערכת</button></div>`};
 A.google85=()=>{newCoach="g";store.signInGoogle().catch(e=>{newCoach=false;authErr(e)})};
 /* the owner's side: a first name, and the message goes out on WhatsApp. The link moves to the app's own address by itself once that address answers */
-let n85="",base85=new URL("./",location.href).href.replace(/[?#].*/,"");const OWN85="https://app.protrackil.co.il/";
+let n85="",base85=CAP?APPURL():new URL("./",location.href).href.replace(/[?#].*/,"");const OWN85="https://app.protrackil.co.il/";
 const url85=()=>base85+"h/"+(encName(n85)?"?"+encName(n85):""),wa85=()=>"https://wa.me/?text="+encodeURIComponent(inviteText(n85.trim())+"\n"+url85());
 function probe85(){if(probe85.on||base85===OWN85||store.DEMO)return;probe85.on=1;const i=new Image();i.onload=()=>{base85=OWN85;IN.inv85(n85)};i.src=OWN85+"icons/icon-192.png?"+dayISO()}
 V.invite85=()=>{if(!own80())return V.me();probe85();return sub77("הזמנת מאמן",`<div class="inv85"><label>שם פרטי<input data-in="inv85" maxlength="20" autocomplete="off" value="${esc(n85)}"></label><p class="inv85-t"><span id="tx85">${esc(inviteText(n85.trim()))}</span>\n<bdi id="ur85" dir="ltr">${esc(url85())}</bdi></p><a class="btn" id="wa85" href="${esc(wa85())}" target="_blank" rel="noopener">שליחה בוואטסאפ</a></div>`)};
 IN.inv85=v=>{n85=v;const $=i=>document.getElementById(i);if(!$("tx85"))return;$("tx85").textContent=inviteText(n85.trim());$("ur85").textContent=url85();$("wa85").href=wa85()};
 const _mc85=meCoach77;meCoach77=function(){const h=_mc85.apply(this,arguments),i=h.indexOf('data-arg="stats80"');if(i<0)return h;const j=h.lastIndexOf("<button",i);return h.slice(0,j)+mrow77("send","הזמנת מאמן","","go","invite85")+h.slice(j)};
+
+/* ================= v88: steps straight from the phone =================
+   Only in the phone app: one approval, and the day's steps arrive by themselves every time the app is open.
+   Only the daily number is read and kept (users/{uid}/health/steps); the linked coach can read it and nobody else.
+   iPhone: Apple Health. Android: the phone's own step sensor (android/.../StepsPlugin.java), no other app and no Google account.
+   In a browser nothing changes: a website cannot read the phone's steps, so the number is typed by hand as before. */
+document.documentElement.classList.toggle("cap",CAP);
+const k88=()=>"pt_steps88_"+(user?.uid||"local");
+let m88={k:null,d:null},busy88=false,pick88=null,ask88=false;
+const st88=()=>{const k=k88();if(m88.k!==k){let d=null;try{d=JSON.parse(localStorage.getItem(k))}catch(e){}m88={k,d:d||{on:false,asked:false,days:{},t:0,w:0}}}return m88.d};
+const keep88=()=>{try{localStorage.setItem(k88(),JSON.stringify(st88()))}catch(e){}};
+const own88=()=>CAP&&!!user&&role!=="coach"&&!store.DEMO;
+const AND88=CAP&&window.Capacitor.getPlatform?.()==="android";
+let p88=null;
+const health88=()=>import("@capgo/capacitor-health").then(m=>({H:m.Health}));
+/* wrapped in an object: a plugin returned straight from a promise is mistaken for a promise itself */
+const steps88=()=>p88?Promise.resolve(p88):import("@capacitor/core").then(m=>p88={P:m.registerPlugin("Steps")});
+/* both phones answer the same way: {"2027-01-01":6420}. null = access was taken back */
+async function read88(s){
+ if(AND88){const{P}=await steps88(),r=await P.read();if(!r.allowed)return null;
+  /* the phone keeps ten days and counts from the moment of connecting, so a day already known never goes down */
+  const d={...s.days},from=dayISO(new Date(Date.now()-13*864e5));
+  Object.entries(r.days||{}).forEach(([k,v])=>{d[k]=Math.max(d[k]||0,v)});Object.keys(d).forEach(k=>{if(k<from)delete d[k]});return d}
+ const{H}=await health88(),from=new Date();from.setHours(0,0,0,0);from.setDate(from.getDate()-13);
+ const r=await H.queryAggregated({dataType:"steps",startDate:from.toISOString(),endDate:new Date().toISOString(),bucket:"day",aggregation:"sum"}),d={};
+ (r.samples||[]).forEach(x=>{const v=Math.round(+x.value||0);if(v>0)d[dayISO(new Date(x.startDate))]=v});return d;
+}
+async function sync88(first){
+ const s=st88(),k=k88();if(!own88()||!s.on||busy88)return;busy88=true;
+ try{
+  const days=await read88(s);
+  if(k!==k88()||!st88().on)return;
+  const shut=!!s.no;s.no=!days;if(!days){keep88();if(!shut&&view==="steps88"&&!modal)render();return}
+  const was=JSON.stringify(s.days),now=JSON.stringify(days);
+  /* a locked phone or a taken-back approval answers with nothing: keep what we already have */
+  if(Object.keys(days).length){s.days=days;s.t=Date.now();const v=days[dayISO()],h=H17();
+   /* on the day of connecting, a number typed earlier may be higher than what was counted since */
+   if(v)h.s=AND88&&s.d0===dayISO()?Math.max(h.s||0,v):v}
+  /* the coach's copy: at most one write every ten minutes; what was held back goes out on the next read */
+  if(was!==now)s.due=true;
+  if(Object.keys(days).length&&(first||(s.due&&Date.now()-s.w>6e5))){s.w=Date.now();s.due=false;store.stepsSave({days,t:new Date().toISOString()})}
+  keep88();if((was!==now||shut)&&["home","steps88"].includes(view)&&!modal&&!sess)render();
+ }catch(e){console.error("steps",e)}finally{busy88=false}
+}
+async function connect88(){
+ const b=document.getElementById("s88go");if(b)b.disabled=true;
+ /* if the phone never answers, the button comes back */
+ setTimeout(()=>{if(b?.isConnected)b.disabled=false},12e3);
+ try{
+  if(AND88){const{P}=await steps88(),r=await P.connect();
+   if(r.state==="update"){toast("צריך לעדכן את שירותי Google Play בטלפון");if(b)b.disabled=false;return}
+   if(r.state!=="on"){modal={t:"st88",no:true};renderModal();return}
+   const s=st88();s.d0=dayISO();s.on=true;s.no=false;s.asked=true;keep88();modal=null;renderModal();await sync88(true);pick88=null;go("steps88");return}
+  const{H}=await health88(),av=await H.isAvailable();
+  if(!av.available){toast("בטלפון הזה אין גישה לצעדים");if(b)b.disabled=false;return}
+  await H.requestAuthorization({read:["steps"]});
+  const s=st88();s.on=true;s.asked=true;keep88();modal=null;renderModal();await sync88(true);
+  pick88=null;go("steps88");
+ }catch(e){console.error(e);if(b)b.disabled=false;toast("החיבור לא הושלם. אפשר לנסות שוב")}
+}
+const ago88=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?"עכשיו":m<60?`לפני ${m} דק׳`:new Date(t).toLocaleString(LOC,{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})};
+const DN88=["יום ראשון","יום שני","יום שלישי","יום רביעי","יום חמישי","יום שישי","שבת"],DS88=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
+/* seven bars, Sunday to Saturday. A day with no data is a thin line, never a zero */
+const bars88=(days,goal,pick,act)=>{const w=weekDates(),t=dayISO(),top=Math.max(goal,...w.map(d=>days[dayISO(d)]||0));
+ return`<div class="st88-b">${w.map((d,i)=>{const k=dayISO(d),v=days[k];return`<button type="button" data-act="${act}" data-arg="${k}" ${k>t?"disabled":""} class="${k===t?"now ":""}${k===pick?"pk ":""}${v?"":"no"}" aria-pressed="${k===pick}" aria-label="${DN88[i]}: ${v?v.toLocaleString("en-US")+" צעדים":"אין נתונים"}"><i style="height:${v?Math.max(6,Math.round(v/top*100)):0}%"></i><span>${DS88[i]}</span></button>`}).join("")}</div>`};
+NONAV.add("steps88");
+V.steps88=function(){const s=st88(),t=dayISO(),k=pick88||t,v=s.days[k],goal=ST17(),nm=k===t?"היום":DN88[new Date(k+"T12:00").getDay()];
+ return`<div class="st88"><header><button class="ib" data-act="go" data-arg="home" aria-label="חזרה">${ic("right")}</button><h1>צעדים</h1></header>
+ <p class="st88-n" dir="ltr">${v?v.toLocaleString("en-US"):"—"}</p><p class="st88-s">${v?`${nm} · מתוך ${goal.toLocaleString("en-US")}`:`${nm} · לא התקבלו נתונים`}</p>
+ <div class="st88-g"><i style="width:${v?Math.min(100,v/goal*100):0}%"></i></div>${bars88(s.days,goal,k,"day88")}
+ ${s.no?`<p class="st88-h">הגישה לצעדים כבויה. <button class="lk88" data-act="set88">פתיחת ההגדרות</button></p>`:Object.keys(s.days).length?"":AND88?`<p class="st88-h">הספירה התחילה עכשיו. המספר יופיע אחרי כמה דקות הליכה.</p>`:`<p class="st88-h">לא התקבלו צעדים מהטלפון. אם לא אישרת גישה: הגדרות, בריאות, גישה לנתונים ומכשירים, ProTrack, ומדליקים ״צעדים״.</p>`}
+ <div class="st88-r"><div><span>עודכן</span><span>${s.t?ago88(s.t):"עוד לא"}</span></div><div><span>מגיע מ־</span><span>${AND88?"חיישן הצעדים בטלפון":"אפליקציית הבריאות בטלפון"}</span></div><button data-act="off88">ניתוק</button></div></div>`};
+Object.assign(A,{
+ day88(k){pick88=k;render()},
+ go88(){connect88()},
+ async set88(){const{P}=await steps88();P.settings()},
+ later88(){const s=st88();s.asked=true;keep88();modal=null;renderModal()},
+ off88(){modal={t:"off88"};renderModal()},
+ offgo88(del){const s=st88();s.on=false;s.asked=true;
+  if(del){s.days={};s.t=s.w=0;const h=S.settings.hab17||{};Object.values(h).forEach(x=>{x.s=0});hab17Save();store.stepsDelete()}
+  if(AND88)steps88().then(({P})=>P.disconnect()).catch(e=>console.error("steps",e));
+  keep88();modal=null;renderModal();go("home");toast(del?"הצעדים נותקו ונמחקו":"הצעדים נותקו")}
+});
+const _hs88=A.hab17s;A.hab17s=function(){if(!own88())return _hs88();if(st88().on){pick88=null;go("steps88");sync88();return}modal={t:"st88"};renderModal()};
+const _rm88=renderModal;renderModal=function(){
+ if(modal?.t==="st88"){
+  mroot.innerHTML=`<div class="sheet"><div class="st88-m" role="dialog" aria-modal="true" aria-label="מעקב צעדים אוטומטי"><h3>מעקב צעדים אוטומטי</h3>${modal.no?`<p>הגישה לצעדים לא אושרה. בהגדרות: הרשאות, פעילות גופנית, ומאשרים.</p><button class="btn" data-act="set88">פתיחת ההגדרות</button><button id="s88go" class="ghost" data-act="go88">אישרתי, לחבר</button>`:`<button id="s88go" class="btn" data-act="go88">חיבור</button>`}<button class="lt88" data-act="later88">מאוחר יותר</button></div></div>`;return}
+ if(modal?.t==="off88"){mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="ניתוק צעדים"><h3>לנתק את הצעדים?</h3><p class="s14 m55 mt8" style="line-height:1.6">הצעדים יפסיקו להתעדכן, והמאמן לא יראה ימים חדשים.</p><button class="btn mt16" data-act="offgo88">ניתוק</button><button class="ghost" data-act="offgo88" data-arg="1">ניתוק ומחיקת כל הצעדים</button><button class="ghost" data-act="close">ביטול</button></div></div>`;return}
+ return _rm88()};
+/* the tile on the home screen says what a tap does */
+const _vh88=V.home;V.home=function(){const h=_vh88();return own88()&&!st88().on&&!H17().s?h.replace(/(data-act="hab17s"[^]*?<small>)צעדים/,"$1מעקב צעדים אוטומטי"):h};
+/* opens by itself once, on the first quiet moment at home; then reads again on every return to the app */
+if(CAP){setInterval(()=>{if(!own88()||document.hidden)return;const s=st88();
+  if(s.on){if(Date.now()-(s.t||0)>3e5)sync88();return}
+  if(!s.asked&&!ask88&&view==="home"&&!modal&&!sess){ask88=true;modal={t:"st88"};renderModal()}},1500);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync88()})}
+/* coach: a card on the trainee's page, only when the trainee's phone is connected */
+let cp88=null;
+function card88(){const x=tv.data?.steps;if(!x?.days||!Object.keys(x.days).length)return"";const w=weekDates().map(d=>dayISO(d)).filter(k=>x.days[k]),goal=+tv.data.menu?.steps||8000,i=cp88?new Date(cp88+"T12:00").getDay():0,v=cp88?x.days[cp88]:w.length?Math.round(w.reduce((a,k)=>a+x.days[k],0)/w.length):0;
+ return`<div class="card c4-p st88-c"><h3>צעדים</h3><p class="st88-t"><b dir="ltr">${v?v.toLocaleString("en-US"):"—"}</b><span>${cp88?(v?`צעדים · ${DN88[i]}`:`${DN88[i]} · לא התקבלו נתונים`):`צעדים ביום בממוצע · היעד ${goal.toLocaleString("en-US")}`}</span></p>${bars88(x.days,goal,cp88,"cday88")}<p class="s12 m40 mt8">${x.t?`התקבל מהטלפון ${ago88(Date.parse(x.t))}`:""}</p></div>`}
+A.cday88=k=>{cp88=cp88===k?null:k;render()};
+const _tOv88=tOv;tOv=function(t){const h=_tOv88(t),c=card88();if(!c)return h;const a='<div class="stack"><div class="card c4-p"><h3>משקל</h3>',i=h.indexOf(a);return i<0?h+c:h.slice(0,i)+a.slice(0,19)+c+h.slice(i+19)};
+const _ot88=openTrainee;openTrainee=function(){cp88=null;return _ot88.apply(this,arguments)};
 
 store.bind(()=>S,e=>toast(e?.message==="storage-full"?"האחסון במכשיר מלא, חלק מהנתונים לא נשמרו":"השמירה נכשלה. בדוק את החיבור לאינטרנט"));
 
