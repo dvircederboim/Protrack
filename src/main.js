@@ -4703,7 +4703,6 @@ Object.assign(A,{
  go88(){connect88()},
  async set88(){const{P}=await steps88();P.settings()},
  later88(){const s=st88();s.asked=true;keep88();modal=null;renderModal()},
- hand88(){const s=st88();s.asked=true;keep88();modal={t:"hab17",k:"s"};renderModal()},
  off88(){modal={t:"off88"};renderModal()},
  offgo88(del){const s=st88();s.on=false;s.asked=true;
   if(del){s.days={};s.t=s.w=0;const h=S.settings.hab17||{};Object.values(h).forEach(x=>{x.s=0});hab17Save();store.stepsDelete()}
@@ -4712,8 +4711,8 @@ Object.assign(A,{
 });
 const _hs88=A.hab17s;A.hab17s=function(){if(!own88())return _hs88();if(st88().on){pick88=null;go("steps88");sync88();return}modal={t:"st88"};renderModal()};
 const _rm88=renderModal;renderModal=function(){
- if(modal?.t==="st88"){const cn=esc((coachName()||"").split(" ")[0]||"המאמן");
-  mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="מעקב צעדים אוטומטי"><h3>מעקב צעדים אוטומטי</h3>${modal.no?`<p class="s14 mt8" style="line-height:1.6">הגישה לצעדים לא אושרה. בהגדרות: הרשאות, פעילות גופנית, ומאשרים.</p>`:`<p class="s14 mt8" style="line-height:1.6">${AND88?"הטלפון סופר לבד מרגע החיבור. מאשרים פעם אחת, והמספר מתעדכן לבד.":"הטלפון כבר סופר. מאשרים פעם אחת, ומאז המספר מתעדכן לבד."}</p><p class="s14 mt8" style="line-height:1.6">${AND88?"בחלון הבא מאשרים ל־ProTrack גישה לפעילות הגופנית.":"בחלון הבא מדליקים ״צעדים״ ולוחצים ״אישור״."}</p>`}<p class="s14 m55 mt8" style="line-height:1.6">${cn} רואה רק את מספר הצעדים בכל יום. אפשר לנתק ולמחוק בכל רגע.</p>${modal.no?`<button class="btn mt16" data-act="set88">פתיחת ההגדרות</button><button id="s88go" class="ghost" data-act="go88">אישרתי, לחבר</button>`:`<button id="s88go" class="btn mt16" data-act="go88">המשך</button>`}<button class="ghost" data-act="hand88">להקליד ידנית</button><button class="ghost" data-act="later88">לא עכשיו</button></div></div>`;return}
+ if(modal?.t==="st88"){
+  mroot.innerHTML=`<div class="sheet"><div class="st88-m" role="dialog" aria-modal="true" aria-label="מעקב צעדים אוטומטי"><h3>מעקב צעדים אוטומטי</h3>${modal.no?`<p>הגישה לצעדים לא אושרה. בהגדרות: הרשאות, פעילות גופנית, ומאשרים.</p><button class="btn" data-act="set88">פתיחת ההגדרות</button><button id="s88go" class="ghost" data-act="go88">אישרתי, לחבר</button>`:`<button id="s88go" class="btn" data-act="go88">חיבור</button>`}<button class="lt88" data-act="later88">מאוחר יותר</button></div></div>`;return}
  if(modal?.t==="off88"){mroot.innerHTML=`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="ניתוק צעדים"><h3>לנתק את הצעדים?</h3><p class="s14 m55 mt8" style="line-height:1.6">הצעדים יפסיקו להתעדכן, והמאמן לא יראה ימים חדשים.</p><button class="btn mt16" data-act="offgo88">ניתוק</button><button class="ghost" data-act="offgo88" data-arg="1">ניתוק ומחיקת כל הצעדים</button><button class="ghost" data-act="close">ביטול</button></div></div>`;return}
  return _rm88()};
 /* the tile on the home screen says what a tap does */
